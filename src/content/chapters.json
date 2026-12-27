@@ -4,5 +4,6 @@
   { "id": "stream-hall", "number": 3, "title": "The Stream Hall", "about": "IGMP snooping, queriers and fast leave: how one video stream reaches many screens." },
   { "id": "link-bridge", "number": 4, "title": "The Link Bridge", "about": "Loops, spanning tree and LAGs: spare cables that help and do not hurt." },
   { "id": "gateway", "number": 5, "title": "The Gateway", "about": "From one VLAN to another: routing, DHCP and multicast routing." },
-  { "id": "clock-tower", "number": 6, "title": "The Clock Tower", "about": "PTP, the clock leader and transparent clocks: why sound over a network needs one time." }
+  { "id": "clock-tower", "number": 6, "title": "The Clock Tower", "about": "PTP, the clock leader and transparent clocks: why sound over a network needs one time." },
+  { "id": "sound-stage", "number": 7, "title": "The Sound Stage", "about": "Dante, AES67, AVB and QoS: how sound gets through a busy network without a click." }
 ]

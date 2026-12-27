@@ -1,0 +1,205 @@
+{
+  "id": 706,
+  "rev": 1,
+  "chapter": "sound-stage",
+  "title": "The sound stage",
+  "boss": true,
+  "xp": 150,
+  "story": [
+    "18:30. Tonight, everything comes together: the Dante system of the house, the AES67 sound of the broadcast van, and a new switch for the hall next door.",
+    "The stage clicks. The sound of the van clicks. The hall is silent. \"And the backup starts early today,\" says the office. \"It is running already.\"",
+    "You know all the pieces now. Go through the way of the sound, switch by switch."
+  ],
+  "facts": [
+    "Three switches in a row: FOH-SW1, port 0/10 to STAGE-SW2, port 0/9 to HALL-SW3. Sound is in VLAN 30, the office is in VLAN 10.",
+    "MIXER-1 sends Dante to AMP-1, AMP-2 and AMP-3. VAN-1 sends AES67 to AMP-V in the hall.",
+    "The backup from PC-1 to NAS-1 goes the whole way, and must keep running.",
+    "FOH-SW1 was set up for Dante, and works well. The other two switches were done in a hurry.",
+    "In this game, `dante vlan 30` sets the ports that are in VLAN 30 at that moment."
+  ],
+  "setup": {
+    "clock": "18:30",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Office", "30": "Audio" },
+        "access": { "10": ["0/7-0/8"], "30": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "qos": { "queues": { "46": 5, "48": 5, "56": 6 }, "ready": ["0/1-0/6", "0/10"] },
+        "portConfig": { "0/10": { "member": [1, 10, 30], "tagged": [10, 30] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "30": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.30.0.1", "interval": 30, "vlans": [30] }
+        }
+      },
+      {
+        "name": "STAGE-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Office", "30": "Audio" },
+        "access": { "10": ["0/7-0/8"], "30": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "qos": { "queues": { "46": 5, "48": 5, "56": 6 }, "eee": ["0/10"] },
+        "portConfig": { "0/9": { "member": [1, 10, 30], "tagged": [10, 30] }, "0/10": { "member": [1, 10, 30], "tagged": [10, 30] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "30": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.30.0.2", "interval": 30, "vlans": [30] }
+        }
+      },
+      {
+        "name": "HALL-SW3",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Office", "30": "Audio" },
+        "access": { "10": ["0/7-0/8"], "30": ["0/2-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.3" },
+        "qos": { "queues": { "46": 5, "48": 5, "56": 6 }, "ready": ["0/2-0/6", "0/9"] },
+        "portConfig": { "0/9": { "member": [1, 10, 30], "tagged": [10, 30] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "30": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.30.0.3", "interval": 30, "vlans": [30] }
+        }
+      }
+    ],
+    "links": [{ "a": ["FOH-SW1", "0/10"], "b": ["STAGE-SW2", "0/10"] }, { "a": ["STAGE-SW2", "0/9"], "b": ["HALL-SW3", "0/9"] }],
+    "endpoints": [
+      { "name": "MIXER-1", "kind": "mixer", "sw": "FOH-SW1", "port": "0/1", "ip": "10.30.0.11", "mac": "02:70:00:00:30:11" },
+      { "name": "VAN-1", "kind": "mixer", "sw": "FOH-SW1", "port": "0/2", "ip": "10.30.0.12", "mac": "02:70:00:00:30:12" },
+      {
+        "name": "AMP-1",
+        "kind": "speaker",
+        "sw": "FOH-SW1",
+        "port": "0/3",
+        "ip": "10.30.0.21",
+        "mac": "02:70:00:00:30:21",
+        "plays": "MIXER-1",
+        "system": "dante",
+        "screen": "Foyer"
+      },
+      {
+        "name": "AMP-2",
+        "kind": "speaker",
+        "sw": "STAGE-SW2",
+        "port": "0/1",
+        "ip": "10.30.0.22",
+        "mac": "02:70:00:00:30:22",
+        "plays": "MIXER-1",
+        "system": "dante",
+        "screen": "Stage"
+      },
+      {
+        "name": "AMP-3",
+        "kind": "speaker",
+        "sw": "HALL-SW3",
+        "port": "0/1",
+        "ip": "10.30.0.23",
+        "mac": "02:70:00:00:30:23",
+        "plays": "MIXER-1",
+        "system": "dante",
+        "screen": "Hall next door"
+      },
+      {
+        "name": "AMP-V",
+        "kind": "speaker",
+        "sw": "HALL-SW3",
+        "port": "0/2",
+        "ip": "10.30.0.31",
+        "mac": "02:70:00:00:30:31",
+        "plays": "VAN-1",
+        "system": "aes67",
+        "screen": "Sound of the van"
+      },
+      {
+        "name": "PC-1",
+        "kind": "laptop",
+        "sw": "FOH-SW1",
+        "port": "0/7",
+        "ip": "10.10.10.50",
+        "mac": "02:70:00:00:10:50",
+        "copies": { "to": "NAS-1", "mbps": 940 },
+        "screen": "Backup"
+      },
+      { "name": "NAS-1", "kind": "server", "sw": "HALL-SW3", "port": "0/7", "ip": "10.10.10.60", "mac": "02:70:00:00:10:60" }
+    ]
+  },
+  "goals": [
+    { "type": "awakeports", "text": "All speakers are connected, and no port that carries sound uses EEE" },
+    { "type": "first", "text": "All sound goes first at every switch, Dante and AES67", "names": ["AMP-1", "AMP-2", "AMP-3", "AMP-V"] },
+    { "type": "held", "text": "The sound is clear for 15 minutes, and the backup still runs", "minutes": 15 }
+  ],
+  "commands": [
+    "streams",
+    "sounds",
+    "connect HALL-SW3",
+    "enable",
+    "show vlan port all",
+    "show green-mode",
+    "show classofservice ip-dscp-mapping",
+    "show classofservice trust 0/10",
+    "show interfaces cos-queue 0/9",
+    "connect STAGE-SW2",
+    "enable",
+    "configure",
+    "dante vlan 30",
+    "interface 0/10",
+    "wait 15m"
+  ],
+  "hints": [
+    "Work from the bottom to the top. The hall is silent: in which VLAN is port 0/1 of HALL-SW3? Then the clicks: does a port sleep, and does the sound go first at each port? Last: does each switch know the marks of the van?",
+    "There are four faults. Port 0/1 of HALL-SW3 is not in VLAN 30. STAGE-SW2 uses EEE on port 0/10, and never got `dante vlan 30`. And no switch has a good queue for DSCP 34.",
+    "HALL-SW3: `interface 0/1`, `vlan participation include 30`, `vlan pvid 30`, `exit`, and `dante vlan 30` again, for the new port. STAGE-SW2: `dante vlan 30`, `interface 0/10`, `no green-mode eee`. On all three switches: `classofservice ip-dscp-mapping 34 5`. Then `wait 15m`."
+  ],
+  "debrief": [
+    "Four faults on the way of the sound: a wrong VLAN, a port that sleeps, a switch that did not trust the marks, and marks that no switch had a queue for. Silence was the easiest one. Clicks can have many reasons.",
+    "The order of the repair mattered. The port in the hall joined VLAN 30 after `dante vlan 30`, so it needed the command once more. After each change, look at the whole way again.",
+    "Your list for sound over IP: the same VLAN, no EEE, DSCP trusted at the entrance, the right queue for each mark, that queue first at the exit, at every switch. And then a test with the cables full."
+  ],
+  "askCustomer": [
+    "Can you draw the way from the mixer to the speaker that clicks, with every switch and port?",
+    "Does it click all the time, or only when other traffic is heavy?"
+  ]
+}

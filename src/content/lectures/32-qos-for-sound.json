@@ -1,0 +1,165 @@
+{
+  "id": 32,
+  "order": 31,
+  "part": "Part 3: From networks to ProAV",
+  "title": "QoS for sound",
+  "about": "Trust, queues and strict priority, and the two Dante commands of an M4250.",
+  "before": [702, 703, 704, 706],
+  "terms": [
+    ["QoS", "Quality of service: deciding which packets go first when a link is full."],
+    ["DSCP", "A mark from 0 to 63 in the IP header of each packet."],
+    ["Trust", "The setting that says which mark a port believes."],
+    ["Queue", "A waiting line at the port where packets leave. An M4250 port has eight, 0 to 7. The manual also says traffic class."],
+    ["Strict priority", "This queue is always served first."],
+    ["EF and AF41", "Names for DSCP values: EF is 46, AF41 is 34."]
+  ],
+  "scenes": [
+    {
+      "say": [
+        "Sound is small, but it cannot wait. A backup is huge, and it can wait.",
+        "When both share one cable, somebody must decide who goes first. That is QoS, quality of service."
+      ],
+      "see": { "type": "title", "big": "QoS for sound", "small": "Small, but in a hurry" }
+    },
+    {
+      "say": [
+        "It begins in the audio device. It puts a mark on every packet, the DSCP value.",
+        "Dante devices mark the clock with 56, and the sound with 46.",
+        "AES67 recommends 46 for the clock, and 34 for the sound. So the same number can mean different things.",
+        "Many switches also use names for these numbers. EF is 46, and AF41 is 34."
+      ],
+      "see": {
+        "type": "table",
+        "title": "DSCP values",
+        "head": ["System", "Clock", "Sound"],
+        "rows": [{ "at": 2, "cells": ["Dante", "56", "46"], "tone": "reply" }, { "at": 3, "cells": ["AES67", "46", "34"], "tone": "ask" }]
+      }
+    },
+    {
+      "say": [
+        "The first question at the switch is trust. Does the port believe the mark?",
+        "By default, an M4250 port trusts the CoS value in the VLAN tag, and not DSCP.",
+        "So the best mark from the device does nothing, until you change the trust setting."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Step 1: trust",
+        "items": [
+          { "at": 2, "term": "Default", "text": "classofservice trust dot1p" },
+          { "at": 3, "term": "For sound", "text": "classofservice trust ip-dscp" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "The second step is a table. It says which mark goes to which queue.",
+        "An M4250 port has eight queues, from 0 to 7.",
+        "For Dante, 46 goes to queue 5, and 56 to queue 6."
+      ],
+      "see": {
+        "type": "table",
+        "title": "Step 2: from mark to queue",
+        "head": ["DSCP", "Queue"],
+        "rows": [
+          { "at": 3, "cells": ["46, Dante sound", "5"], "tone": "reply" },
+          { "at": 3, "cells": ["56, Dante clock", "6"], "tone": "reply" },
+          { "at": 1, "cells": ["0, everything else", "a normal queue"] }
+        ]
+      }
+    },
+    {
+      "say": [
+        "The third step happens at the exit, the port where the packets leave.",
+        "Queues with strict priority are always served first. All others share what is left.",
+        "This is safe for sound, because sound is small. Never do it with a big video."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "m", "kind": "mixer", "x": 130, "y": 100, "label": "Mixer" },
+          { "id": "k", "kind": "laptop", "x": 130, "y": 320, "label": "Backup" },
+          { "id": "s", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+          { "id": "t", "kind": "switch", "x": 670, "y": 210, "label": "Next switch" }
+        ],
+        "links": [{ "a": "m", "b": "s" }, { "a": "k", "b": "s" }, { "a": "s", "b": "t" }],
+        "flows": [
+          { "path": ["m", "s", "t"], "text": "sound first", "at": 1, "tone": "reply" },
+          { "path": ["k", "s", "t"], "text": "then files", "at": 2, "then": true }
+        ],
+        "notes": [{ "x": 535, "y": 160, "text": "the queues are here", "at": 1, "tone": "data" }]
+      }
+    },
+    {
+      "say": [
+        "M4250 switches have a short way for Dante.",
+        "The command dante sets the table for 46 and 56. It also lets the querier ask every 30 seconds.",
+        "The command dante vlan, with a number, sets trust and strict priority on all ports of that VLAN.",
+        "But it does not know the 34 of AES67. That one you add yourself."
+      ],
+      "see": {
+        "type": "points",
+        "title": "The short way",
+        "items": [
+          { "at": 2, "term": "dante", "text": "The table, and the query interval" },
+          { "at": 3, "term": "dante vlan 30", "text": "Trust and strict priority on the ports" },
+          { "at": 4, "term": "For AES67", "text": "classofservice ip-dscp-mapping 34 5" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "QoS works at each switch by itself. No switch tells the next one what to do.",
+        "So one forgotten port is enough. And you hear it only when the cable is full.",
+        "That is why you should test with heavy traffic, before the audience arrives."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "m", "kind": "mixer", "x": 80, "y": 210, "label": "Mixer" },
+          { "id": "a", "kind": "switch", "x": 240, "y": 210, "label": "Switch 1", "sub": "ready" },
+          { "id": "b", "kind": "switch", "x": 400, "y": 210, "label": "Switch 2", "sub": "forgotten" },
+          { "id": "c", "kind": "switch", "x": 560, "y": 210, "label": "Switch 3", "sub": "ready" },
+          { "id": "x", "kind": "speaker", "x": 720, "y": 210, "label": "Speaker" }
+        ],
+        "links": [{ "a": "m", "b": "a" }, { "a": "a", "b": "b" }, { "a": "b", "b": "c" }, { "a": "c", "b": "x" }],
+        "notes": [{ "x": 480, "y": 140, "text": "waits here", "at": 2, "tone": "ask" }]
+      }
+    },
+    {
+      "say": [
+        "So ask three questions at every switch.",
+        "Does the entrance trust DSCP? Does each mark have the right queue? Is that queue first at the exit?",
+        "Three times yes, and the backup can start whenever it wants."
+      ],
+      "see": {
+        "type": "points",
+        "title": "At every switch",
+        "items": [
+          { "at": 2, "term": "Trust", "text": "At the entrance" },
+          { "at": 2, "term": "Queue", "text": "For every mark" },
+          { "at": 2, "term": "First", "text": "At the exit" }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "A Dante device marks its sound with DSCP 46. The port still has the default setting. What does an M4250 do with the mark?",
+      "options": ["It sends the packet first", "It does not look at it, because the port trusts CoS", "It drops the packet"],
+      "answer": 1,
+      "why": "The default is trust dot1p. You must change it to ip-dscp."
+    },
+    {
+      "q": "What does strict priority mean?",
+      "options": ["This queue is always served first", "This queue is always empty", "This queue may use half of the link"],
+      "answer": 0,
+      "why": "That is why only small and urgent traffic belongs there."
+    },
+    {
+      "q": "A network has five switches in a row. Where must QoS be set up?",
+      "options": ["On the first one", "On the biggest one", "On all five"],
+      "answer": 2,
+      "why": "Each switch decides by itself. One forgotten port is enough for clicks."
+    }
+  ]
+}

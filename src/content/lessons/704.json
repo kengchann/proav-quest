@@ -1,0 +1,70 @@
+{
+  "mission": 704,
+  "title": "AES67: a common language",
+  "scenes": [
+    {
+      "say": "There are many systems for sound over IP. AES67 is a standard that lets them exchange sound. Many Dante devices can also speak it, when you turn on their AES67 mode.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "mixer", "x": 130, "y": 110, "label": "Broadcast van", "sub": "AES67" },
+            { "id": "b", "kind": "mixer", "x": 130, "y": 310, "label": "House mixer", "sub": "Dante" },
+            { "id": "s", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+            { "id": "x", "kind": "speaker", "x": 670, "y": 210, "label": "Speaker" }
+          ],
+          "links": [{ "a": "a", "b": "s" }, { "a": "b", "b": "s" }, { "a": "s", "b": "x" }],
+          "flows": [{ "path": ["a", "s", "x"], "text": "AES67", "tone": "reply" }, { "path": ["b", "s", "x"], "text": "Dante" }]
+        }
+      },
+      "try": "sounds"
+    },
+    {
+      "say": "But both use different DSCP marks. In AES67, 46 is the clock, and the sound has 34. In Dante, 46 is the sound.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "title": "DSCP values",
+          "head": ["", "Clock", "Sound"],
+          "rows": [{ "cells": ["Dante", "56", "46"], "tone": "reply" }, { "cells": ["AES67", "46", "34"], "tone": "ask" }]
+        }
+      }
+    },
+    {
+      "say": "The switch has a table: which mark goes to which queue. If a mark has no good place there, its packets wait with all others.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["DSCP", "Queue", "Served first?"],
+          "rows": [
+            { "cells": ["56", "6", "yes"], "tone": "reply" },
+            { "cells": ["46", "5", "yes"], "tone": "reply" },
+            { "cells": ["34", "2", "no"], "tone": "ask" }
+          ]
+        }
+      },
+      "try": "show classofservice ip-dscp-mapping"
+    },
+    {
+      "say": "So give the new mark a queue that goes first. Do it on every switch along the way.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "A place for the guest",
+          "items": [{ "term": "Command", "text": "classofservice ip-dscp-mapping 34 5" }, { "term": "Where", "text": "Config mode, on every switch" }]
+        }
+      },
+      "try": "classofservice ip-dscp-mapping 34 5"
+    }
+  ],
+  "quiz": {
+    "q": "Dante is clear, but the AES67 sound clicks when the cable is full. What do you check first?",
+    "options": ["Which queue the DSCP value of AES67 goes to", "The volume of the speaker", "The length of the cable"],
+    "answer": 0,
+    "why": "AES67 uses other marks. A switch that is set up only for Dante treats its sound like normal traffic."
+  }
+}

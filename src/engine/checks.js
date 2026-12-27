@@ -2,6 +2,7 @@
 import { allCabled, lagBetween, rootSeen } from './tree.js';
 import { vlanOf, hasLink, connected, portUp } from './reach.js';
 import { corrects } from './clock.js';
+import { listeners, firstAllWay, reservedAllWay, awakeAllWay } from './audio.js';
 import { snoops } from './spread.js';
 import { clone } from './state.js';
 import { ipNum, sameNet } from './ip.js';
@@ -85,6 +86,12 @@ export const GOALS = {
   } },
   // every switch corrects the PTP messages, on every port that is in use
   transparent: { needs: [], test: lab => Object.values(lab.switches).every(sw => corrects(sw, ...Object.keys(sw.ports).filter(p => portUp(lab, sw.name, p)))) },
+  // sound and clock of these speakers go first at every switch on the way, also when no link is full
+  first: { needs: ['names'], test: (lab, g) => g.names.every(n => firstAllWay(lab, device(lab, n))) },
+  // no port that carries sound saves energy
+  awakeports: { needs: [], test: lab => listeners(lab).every(e => awakeAllWay(lab, e)) },
+  // AVB: every switch on the way to these speakers has a reservation for them
+  reserved: { needs: ['names'], test: (lab, g) => g.names.every(n => reservedAllWay(lab, device(lab, n))) },
   // both ends of a link send this VLAN with a tag, and still carry the VLAN they use without one
   trunk: { needs: ['vlan', 'ends'], test: (lab, g) => g.ends.every(([sw, port]) => { const p = lab.switches[sw].ports[port]; return p.admin && p.member.includes(g.vlan) && p.tagged.includes(g.vlan) && p.member.includes(p.pvid) && p.pvid !== g.vlan; }) },
   // answered with "submit"; the game remembers the right answer

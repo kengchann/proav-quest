@@ -8,6 +8,7 @@ import { clone } from './state.js';
 import { refreshTree, cableAt, activeMembers, roleOf } from './tree.js';
 import { snoops, spread } from './spread.js';
 import { groupsOf, timing } from './clock.js';
+import { copying, hearing } from './audio.js';
 import { endpointsAt, linkAt, portUp, hasLink, carries, vlanOf, reach, reachFrom } from './reach.js';
 import { leaseAll, forget, routerTalks, routerQueriers } from './routing.js';
 
@@ -87,7 +88,8 @@ export function evaluate(lab) {
   });
   // A laptop or touch panel only suffers from video that it never asked for.
   const swamped = lab.endpoints.filter(e => !e.wants && !e.sends.length && load[e.sw + '|' + e.port] > 0).map(e => e.name);
-  return { streams, load, swamped, clocks: timing(lab, load) };
+  const copies = copying(lab, load), clocks = timing(lab, load);
+  return { streams, load, swamped, clocks, copies, sounds: [...clocks.filter(c => c.sound), ...hearing(lab, load)] };
 }
 
 const NEW_PATH = 2;   // seconds without a picture when RSTP changes to another path
@@ -115,7 +117,7 @@ export function simulate(before, seconds = 0) {
       ep.status = s.status;
       if (s.status !== 'none') ep.had = true;
     }
-    for (const c of result.clocks.filter(x => x.sound)) {
+    for (const c of result.sounds) {
       const ep = lab.endpoints.find(e => e.name === c.name);
       if (ep.sound !== null && ep.sound !== c.sound) events.push({ at: lab.now, receiver: c.name, from: ep.sound, to: c.sound });
       ep.sound = c.sound;
@@ -125,7 +127,7 @@ export function simulate(before, seconds = 0) {
       if (ep.on !== null && ep.on !== on) events.push({ at: lab.now, receiver: ep.name, from: ep.on ? 'on' : 'off', to: on ? 'on' : 'off' });
       ep.on = on;
     }
-    if (!result.streams.every(s => s.status === 'ok') || !result.clocks.every(c => !c.sound || c.sound === 'clean')) lab.okSince = null;
+    if (!result.streams.every(s => s.status === 'ok') || !result.sounds.every(c => c.sound === 'clean') || !result.copies.every(c => c.ok)) lab.okSince = null;
     else if (lab.okSince === null) lab.okSince = lab.now;
   };
   look();

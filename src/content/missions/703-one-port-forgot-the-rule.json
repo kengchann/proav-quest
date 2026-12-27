@@ -1,0 +1,183 @@
+{
+  "id": 703,
+  "rev": 1,
+  "chapter": "sound-stage",
+  "title": "One port forgot the rule",
+  "xp": 100,
+  "story": [
+    "19:30. The balcony was connected last week, with a third switch. The stage is clear. The balcony clicks as soon as the backup runs.",
+    "\"We typed the Dante commands on all switches,\" says the installer, \"right on the first day.\" On the first day, there was no balcony.",
+    "A setting is not a promise for the future. Find the port that nobody told."
+  ],
+  "facts": [
+    "The switches are in a row: FOH-SW1, then STAGE-SW2, then BAL-SW3.",
+    "FOH-SW1 to STAGE-SW2 is port 0/10 at both ends. STAGE-SW2 to BAL-SW3 is port 0/9 at both ends.",
+    "The backup goes the whole way, from PC-1 to NAS-1. It must keep running.",
+    "In this game, `dante vlan 30` sets the ports that are in VLAN 30 at that moment.",
+    "Each port has its own settings: which mark it trusts, and which queues it serves first."
+  ],
+  "setup": {
+    "clock": "19:30",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Office", "30": "Audio" },
+        "access": { "10": ["0/7-0/8"], "30": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "qos": { "queues": { "46": 5, "48": 5, "56": 6 }, "ready": ["0/1-0/6", "0/10"] },
+        "portConfig": { "0/10": { "member": [1, 10, 30], "tagged": [10, 30] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "30": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.30.0.1", "interval": 30, "vlans": [30] }
+        }
+      },
+      {
+        "name": "STAGE-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Office", "30": "Audio" },
+        "access": { "10": ["0/7-0/8"], "30": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "qos": { "queues": { "46": 5, "48": 5, "56": 6 }, "ready": ["0/1-0/6", "0/10"] },
+        "portConfig": { "0/9": { "member": [1, 10, 30], "tagged": [10, 30] }, "0/10": { "member": [1, 10, 30], "tagged": [10, 30] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "30": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.30.0.2", "interval": 30, "vlans": [30] }
+        }
+      },
+      {
+        "name": "BAL-SW3",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Office", "30": "Audio" },
+        "access": { "10": ["0/7-0/8"], "30": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.3" },
+        "qos": { "queues": { "46": 5, "48": 5, "56": 6 }, "ready": ["0/1-0/6", "0/9"] },
+        "portConfig": { "0/9": { "member": [1, 10, 30], "tagged": [10, 30] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "30": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.30.0.3", "interval": 30, "vlans": [30] }
+        }
+      }
+    ],
+    "links": [{ "a": ["FOH-SW1", "0/10"], "b": ["STAGE-SW2", "0/10"] }, { "a": ["STAGE-SW2", "0/9"], "b": ["BAL-SW3", "0/9"] }],
+    "endpoints": [
+      { "name": "MIXER-1", "kind": "mixer", "sw": "FOH-SW1", "port": "0/1", "ip": "10.30.0.11", "mac": "02:70:00:00:30:11" },
+      {
+        "name": "AMP-1",
+        "kind": "speaker",
+        "sw": "STAGE-SW2",
+        "port": "0/1",
+        "ip": "10.30.0.21",
+        "mac": "02:70:00:00:30:21",
+        "plays": "MIXER-1",
+        "system": "dante",
+        "screen": "Stage"
+      },
+      {
+        "name": "AMP-2",
+        "kind": "speaker",
+        "sw": "BAL-SW3",
+        "port": "0/1",
+        "ip": "10.30.0.22",
+        "mac": "02:70:00:00:30:22",
+        "plays": "MIXER-1",
+        "system": "dante",
+        "screen": "Balcony left"
+      },
+      {
+        "name": "AMP-3",
+        "kind": "speaker",
+        "sw": "BAL-SW3",
+        "port": "0/2",
+        "ip": "10.30.0.23",
+        "mac": "02:70:00:00:30:23",
+        "plays": "MIXER-1",
+        "system": "dante",
+        "screen": "Balcony right"
+      },
+      {
+        "name": "PC-1",
+        "kind": "laptop",
+        "sw": "FOH-SW1",
+        "port": "0/7",
+        "ip": "10.10.10.50",
+        "mac": "02:70:00:00:10:50",
+        "copies": { "to": "NAS-1", "mbps": 940 },
+        "screen": "Backup"
+      },
+      { "name": "NAS-1", "kind": "server", "sw": "BAL-SW3", "port": "0/7", "ip": "10.10.10.60", "mac": "02:70:00:00:10:60" }
+    ]
+  },
+  "goals": [
+    { "type": "first", "text": "Sound and clock go first at every switch, all the way to the balcony", "names": ["AMP-1", "AMP-2", "AMP-3"] },
+    { "type": "held", "text": "The sound is clear for 10 minutes, and the backup still runs", "minutes": 10 }
+  ],
+  "commands": [
+    "sounds",
+    "connect STAGE-SW2",
+    "enable",
+    "show classofservice trust 0/9",
+    "show interfaces cos-queue 0/9",
+    "show interfaces cos-queue 0/10",
+    "configure",
+    "dante vlan 30",
+    "connect BAL-SW3",
+    "wait 10m"
+  ],
+  "hints": [
+    "Use the speakers as a map. The stage is clear, the balcony is not. So the sound has to wait somewhere between STAGE-SW2 and the balcony.",
+    "The queue is on the port where the packets leave. On STAGE-SW2, compare `show interfaces cos-queue 0/10` with `show interfaces cos-queue 0/9`. Look at the column Scheduler Type for queues 5 and 6.",
+    "On STAGE-SW2: `enable`, `configure`, `dante vlan 30`. Now it also sets port 0/9. Then `wait 10m`."
+  ],
+  "debrief": [
+    "Port 0/9 of STAGE-SW2 joined VLAN 30 after somebody had typed `dante vlan 30`. So it still had the default settings: all queues share the port, and no queue goes first.",
+    "QoS works at each port by itself. The switch reads the mark where the packet comes in, and chooses who goes first where it goes out. One port without the setting is enough, and it only shows when the cable is full.",
+    "When you add a switch or a cable, check QoS on both ends, and test with heavy traffic. An empty network forgives everything."
+  ],
+  "askCustomer": ["Which switches or cables were added after the first installation?", "Was the sound tested while other traffic filled the cables?"]
+}

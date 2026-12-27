@@ -1,0 +1,76 @@
+{
+  "mission": 701,
+  "title": "Dante, and a port that sleeps",
+  "scenes": [
+    {
+      "say": "Dante is a system for sound over a normal network. It comes from the company Audinate, and many makers build it into their devices. Mixers, amplifiers and microphones just plug into the switch.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "m", "kind": "mixer", "x": 130, "y": 110, "label": "Mixer" },
+            { "id": "k", "kind": "laptop", "x": 130, "y": 310, "label": "Dante Controller" },
+            { "id": "s", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+            { "id": "a", "kind": "speaker", "x": 670, "y": 110, "label": "Speaker" },
+            { "id": "b", "kind": "speaker", "x": 670, "y": 310, "label": "Speaker" }
+          ],
+          "links": [{ "a": "m", "b": "s" }, { "a": "k", "b": "s" }, { "a": "s", "b": "a" }, { "a": "s", "b": "b" }],
+          "flows": [{ "path": ["m", "s", "a"], "text": "sound" }, { "path": ["m", "s", "b"], "text": "sound" }]
+        }
+      },
+      "try": "sounds"
+    },
+    {
+      "say": "Everything is fast. A usual setting is one millisecond from the mixer to the speaker. In that time, the packet must go through all switches.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "bars",
+          "max": 20,
+          "unit": "milliseconds",
+          "note": "One picture, at 50 pictures per second, lasts 20 milliseconds.",
+          "items": [{ "label": "Dante, usual setting", "value": 1, "tone": "reply" }, { "label": "One picture of a video", "value": 20 }]
+        }
+      }
+    },
+    {
+      "say": "Energy Efficient Ethernet, EEE, lets a port sleep between packets. Waking up takes a moment, and not always the same one. The clocks of Dante do not like that.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Packet", "Port", "Leaves"],
+          "rows": [
+            { "cells": ["1", "awake", "at once"] },
+            { "cells": ["2", "asleep", "a little later"], "tone": "ask" },
+            { "cells": ["3", "awake", "at once"] }
+          ]
+        }
+      },
+      "try": "show green-mode"
+    },
+    {
+      "say": "So turn EEE off on every port that carries Dante. On M4250 switches, that is the default. On many small unmanaged switches, you cannot turn it off.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "EEE and Dante",
+          "items": [
+            { "term": "Off", "text": "on every port with sound, also between switches" },
+            { "term": "Allowed", "text": "on ports without sound" },
+            { "term": "Careful", "text": "unmanaged switches under a desk" }
+          ]
+        }
+      },
+      "try": "no green-mode eee"
+    }
+  ],
+  "quiz": {
+    "q": "Why is Energy Efficient Ethernet a problem for Dante?",
+    "options": ["The port wakes up a little late, at uneven times", "It makes the sound louder", "It uses too much bandwidth"],
+    "answer": 0,
+    "why": "Dante needs exact times. A port that sleeps and wakes up adds a delay that changes."
+  }
+}

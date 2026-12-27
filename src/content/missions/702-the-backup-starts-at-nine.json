@@ -1,0 +1,156 @@
+{
+  "id": 702,
+  "rev": 1,
+  "chapter": "sound-stage",
+  "title": "The backup starts at nine",
+  "xp": 100,
+  "story": [
+    "21:00. The show runs well. Then the backup of the office starts, and the speakers on the stage begin to click.",
+    "\"The backup is important,\" says the office. \"The show is important,\" says the stage manager. Both need the same cable, and both are right.",
+    "There is enough room for the sound. It only needs to go first."
+  ],
+  "facts": [
+    "FOH-SW1 and STAGE-SW2 are joined by port 0/10, 1 Gbps. Sound is in VLAN 30, the office is in VLAN 10.",
+    "PC-1 copies its files to NAS-1. A copy job takes all the room that it can get. It must keep running.",
+    "Dante devices mark their packets with DSCP: 46 for the sound, 56 for the clock. By default, the switch does not look at it.",
+    "M4250 switches have two commands for this: `dante`, and `dante vlan 30`. Read the lesson to see what they do.",
+    "A path is only as good as its worst switch. Set up both."
+  ],
+  "setup": {
+    "clock": "21:00",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Office", "30": "Audio" },
+        "access": { "10": ["0/7-0/8"], "30": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "qos": {  },
+        "portConfig": { "0/10": { "member": [1, 10, 30], "tagged": [10, 30] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "30": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.30.0.1", "interval": 60, "vlans": [30] }
+        }
+      },
+      {
+        "name": "STAGE-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Office", "30": "Audio" },
+        "access": { "10": ["0/7-0/8"], "30": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "qos": {  },
+        "portConfig": { "0/10": { "member": [1, 10, 30], "tagged": [10, 30] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "30": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.30.0.2", "interval": 60, "vlans": [30] }
+        }
+      }
+    ],
+    "links": [{ "a": ["FOH-SW1", "0/10"], "b": ["STAGE-SW2", "0/10"] }],
+    "endpoints": [
+      { "name": "MIXER-1", "kind": "mixer", "sw": "FOH-SW1", "port": "0/1", "ip": "10.30.0.11", "mac": "02:70:00:00:30:11" },
+      {
+        "name": "AMP-1",
+        "kind": "speaker",
+        "sw": "FOH-SW1",
+        "port": "0/2",
+        "ip": "10.30.0.21",
+        "mac": "02:70:00:00:30:21",
+        "plays": "MIXER-1",
+        "system": "dante",
+        "screen": "Control room"
+      },
+      {
+        "name": "AMP-2",
+        "kind": "speaker",
+        "sw": "STAGE-SW2",
+        "port": "0/1",
+        "ip": "10.30.0.22",
+        "mac": "02:70:00:00:30:22",
+        "plays": "MIXER-1",
+        "system": "dante",
+        "screen": "Stage left"
+      },
+      {
+        "name": "AMP-3",
+        "kind": "speaker",
+        "sw": "STAGE-SW2",
+        "port": "0/2",
+        "ip": "10.30.0.23",
+        "mac": "02:70:00:00:30:23",
+        "plays": "MIXER-1",
+        "system": "dante",
+        "screen": "Stage right"
+      },
+      {
+        "name": "PC-1",
+        "kind": "laptop",
+        "sw": "FOH-SW1",
+        "port": "0/7",
+        "ip": "10.10.10.50",
+        "mac": "02:70:00:00:10:50",
+        "copies": { "to": "NAS-1", "mbps": 940 },
+        "screen": "Backup"
+      },
+      { "name": "NAS-1", "kind": "server", "sw": "STAGE-SW2", "port": "0/7", "ip": "10.10.10.60", "mac": "02:70:00:00:10:60" }
+    ]
+  },
+  "goals": [
+    { "type": "first", "text": "Sound and clock go first on both switches", "names": ["AMP-1", "AMP-2", "AMP-3"] },
+    { "type": "held", "text": "The sound is clear for 10 minutes, and the backup still runs", "minutes": 10 }
+  ],
+  "commands": [
+    "streams",
+    "sounds",
+    "enable",
+    "show interface 0/10",
+    "show classofservice trust 0/1",
+    "show interfaces cos-queue 0/10",
+    "configure",
+    "dante",
+    "dante vlan 30",
+    "connect STAGE-SW2",
+    "wait 10m"
+  ],
+  "hints": [
+    "Which speakers click, and which cable leads to them? Look at it with `show interface 0/10`. Then look if the switch believes the DSCP mark: `show classofservice trust 0/1`.",
+    "Three things are needed: trust the DSCP mark, put 46 and 56 into queues of their own, and serve these queues first. `dante` does the second one, and `dante vlan 30` does the other two.",
+    "On FOH-SW1: `enable`, `configure`, `dante`, `dante vlan 30`. Then `connect STAGE-SW2` and the same four commands. Then `wait 10m`."
+  ],
+  "debrief": [
+    "The backup filled the cable, and the sound had to wait in the same queue. Live sound cannot wait: the speaker needs the next piece within about a millisecond.",
+    "`dante` puts DSCP 46 into queue 5 and DSCP 56 into queue 6. `dante vlan 30` lets all ports of VLAN 30 trust DSCP, and serves queues 5 and 6 first. The backup now takes what is left, which is still almost everything.",
+    "QoS made no cable faster. It only decided who goes first. That works because sound is small. Do not give everything the highest priority, or nothing has it."
+  ],
+  "askCustomer": ["What else uses the same cables as the sound, and when does it start?", "Do the switches trust the DSCP marks of the Dante devices?"]
+}

@@ -2,6 +2,7 @@
 // Everything is plain data, so it can be copied, saved and compared.
 import { newTree, newDrill, refreshTree } from './tree.js';
 import { newL3, newFace, newPool } from './ip.js';
+import { newQueues } from './audio.js';
 
 export const clone = x => JSON.parse(JSON.stringify(x));
 
@@ -26,6 +27,8 @@ function makeSwitch(spec) {
   for (const name of expandPorts(spec.ports)) {
     ports[name] = { admin: true, speed: spec.speed || 1000, desc: '', pvid: 1, member: [1], tagged: [], fastLeave: false,
       ...(spec.ptp && { ptp: !(spec.ptp.off || []).includes(name) }),
+      ...(spec.qos && { trust: 'dot1p', strict: [], eee: (spec.qos.eee || []).flatMap(expandPorts).includes(name) }),
+      ...(spec.avb && { msrp: (spec.avb.ports || []).flatMap(expandPorts).includes(name) }),
       ...(spec.stp && { edge: false, guarded: false, lag: null }),
       ...(spec.poe && { poe: { on: true, limitType: 'class', limit: MAX_POE } }) };
   }
@@ -42,10 +45,13 @@ function makeSwitch(spec) {
     for (const p of list.flatMap(expandPorts)) Object.assign(ports[p], { pvid: Number(id), member: [Number(id)] });
   }
   for (const [p, change] of Object.entries(spec.portConfig || {})) Object.assign(ports[p], clone(change));
+  // ready: ports that already trust DSCP and serve queues 5 and 6 first
+  for (const p of (spec.qos?.ready || []).flatMap(expandPorts)) Object.assign(ports[p], { trust: 'ip-dscp', strict: [5, 6] });
   return { name: spec.name, model: spec.model, ports, vlans, igmp: clone(spec.igmp), ...(spec.mgmt && { mgmt: clone(spec.mgmt) }),
     ...(spec.version && { version: spec.version }), ...(spec.mac && { mac: spec.mac }),
     ...(spec.stp && { stp: { on: true, priority: 32768, guard: false, ...clone(spec.stp) } }), ...(spec.guest && { guest: true }),
-    ...(spec.l3 && { l3: newL3(clone(spec.l3)) }), ...(spec.ptp && { ptp: { on: spec.ptp.on !== false } }) };
+    ...(spec.l3 && { l3: newL3(clone(spec.l3)) }), ...(spec.ptp && { ptp: { on: spec.ptp.on !== false } }),
+    ...(spec.qos && { qos: { trust: 'dot1p', strict: [], queues: Object.assign(newQueues(), spec.qos.queues) } }), ...(spec.avb && { avb: { as: !!spec.avb.as, msrp: !!spec.avb.msrp } }) };
 }
 
 export function makeLab(mission) {
@@ -58,7 +64,7 @@ export function makeLab(mission) {
     startClock: s.clock || '18:00',
     switches,
     links: clone(s.links || []),  // [{ a: [switch, port], b: [switch, port] }]
-    endpoints: s.endpoints.map(e => Object.assign({ sends: [], wants: null, had: false, status: null, ...(e.ptp && { sound: null }), ...(e.power && { on: null }), ...(stp && e.wants && { route: '', heal: 0 }), ...(l3 && { ip: '', mask: '', gw: '', dhcp: 0, server: '' }) }, clone(e))),
+    endpoints: s.endpoints.map(e => Object.assign({ sends: [], wants: null, had: false, status: null, ...((e.ptp || e.plays) && { sound: null }), ...(e.power && { on: null }), ...(stp && e.wants && { route: '', heal: 0 }), ...(l3 && { ip: '', mask: '', gw: '', dhcp: 0, server: '' }) }, clone(e))),
     memberships: [],              // { sw, vlan, group, port, expires }
     queriers: [],                 // active queriers at the last look, as "switch|vlan"
     nextQuery: null,

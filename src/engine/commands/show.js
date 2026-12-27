@@ -7,7 +7,8 @@ import { queries, subscribers, rates, answers, heardQuerier, neighbour, stpState
 import { faces, faceUp, pimWorks, igmpWorks, routedTo } from '../routing.js';
 import { maskBits, rangeOf, ipText } from '../ip.js';
 import { corrects } from '../clock.js';
-import { NO_PTP } from './config.js';
+import { QUEUES } from '../audio.js';
+import { NO_PTP, NO_QOS, NO_AVB } from './config.js';
 import { bridgeId, portId, rootSeen, activeMembers } from '../tree.js';
 
 const row = (label, value) => label.padEnd(47, '.') + ' ' + value;
@@ -44,6 +45,14 @@ const stpPorts = (lab, sw, id, ports) => {
 const vlanPorts = (sw, ports) => ({ out: table(
   [['', 'Port VLAN ID', 'Port VLAN ID', 'Acceptable', 'Ingress', '', 'Default'], ['Interface', 'Configured', 'Current', 'Frame Types', 'Filtering', 'GVRP', 'Priority']],
   ports.map(p => [p, sw.ports[p].pvid, sw.ports[p].pvid, 'Admit All', 'Disable', 'Disable', 0])) });
+
+// QoS, energy saving and AVB: only where the mission has them.
+const TRUSTS = { dot1p: 'Dot1P', 'ip-dscp': 'IP DSCP', untrusted: 'Untrusted' };
+const qosShow = fn => (ctx, [p]) => !ctx.sw.qos ? NO_QOS : p && !ctx.sw.ports[p] ? noPort(ctx.sw, p) : { out: fn(ctx, p, p ? ctx.sw.ports[p] : ctx.sw.qos) };
+const trustOut = qosShow((ctx, p, x) => row('Class of Service Trust Mode', TRUSTS[x.trust]));
+const queueOut = qosShow((ctx, p, x) => (p ? row('Interface', p) : 'Global Configuration') + '\n' + row('Interface Shaping Rate', 0) + '\n\n' +
+  table([['Queue Id', 'Minimum Bandwidth', 'Maximum Bandwidth', 'Scheduler Type', 'Queue Management Type']], Array.from({ length: QUEUES }, (_, q) => [q, 0, 0, x.strict.includes(q) ? 'Strict' : 'Weighted', 'Tail Drop'])));
+const avbShow = fn => ctx => ctx.sw.avb ? { out: fn(ctx) } : NO_AVB;
 
 export const SHOW = [
   { modes, words: 'show igmpsnooping', about: 'IGMP snooping: is it on, and for which VLANs', run: ({ sw }) => ({ out: [
@@ -161,6 +170,20 @@ export const SHOW = [
 
   { modes, words: 'show ptp clock e2e-transparent', about: 'Is the PTP transparent clock on, for the switch and for each port', run: ({ lab, sw }) => sw.ptp ? { out:
     row('PTP TC mode', enabled(sw.ptp.on)) + '\n\n' + table([['Interface', 'Configured Mode', 'Operational Mode']], Object.keys(sw.ports).map(p => [p, enabled(sw.ports[p].ptp), enabled(corrects(sw, p) && portUp(lab, sw.name, p))])) } : NO_PTP },
+
+  { modes, words: 'show classofservice ip-dscp-mapping', about: 'Which queue each DSCP value goes to', run: qosShow(({ sw }) => table([['IP DSCP', 'Traffic Class']], sw.qos.queues.map((q, d) => [d, q]))) },
+  { modes, words: 'show classofservice trust', about: 'Which mark the switch believes. This is the setting of the whole switch', run: trustOut },
+  { modes, words: 'show classofservice trust <port>', about: 'The same, for one port', run: trustOut },
+  { modes, words: 'show interfaces cos-queue', about: 'How the queues are served. This is the setting of the whole switch', run: queueOut },
+  { modes, words: 'show interfaces cos-queue <port>', about: 'The same, for one port', run: queueOut },
+  { modes, words: 'show green-mode', about: 'Which ports save energy', run: qosShow(({ sw }) => 'Unit    Green Ethernet Features Supported\n----    ---------------------------------\n1       Energy-Detect EEE\n\n' +
+    table([['Interface', 'Energy-Detect', '', 'EEE'], ['', 'Config', 'Opr', 'Config']], Object.keys(sw.ports).map(p => [p, 'Disabled', 'Inactive', enabled(sw.ports[p].eee)]))) },
+  { modes, words: 'show dot1as summary', about: 'AVB: is 802.1AS on, the clock of AVB', run: avbShow(({ sw }) => row('802.1AS Global Admin Mode', enabled(sw.avb.as)) + '\n' + row('Grandmaster Capable', sw.avb.as ? 'Yes' : 'No')) },
+  { modes, words: 'show msrp summary', about: 'AVB: does this switch reserve bandwidth for streams', run: avbShow(({ sw }) => [
+    row('MSRP Global Admin Mode', enabled(sw.avb.msrp)), row('MSRP Talker Pruning', 'Disabled'), row('MSRP Maximum Fan-in Ports', Object.keys(sw.ports).length), row('MSRP Boundary Propagation', 'Disabled'),
+    row('QAV class A priority', 3), row('QAV class A remap priority', 1), row('QAV class B priority', 2), row('QAV class B remap priority', 1)].join('\n')) },
+  { modes, words: 'show msrp interface summary', about: 'The same, for each port', run: avbShow(({ sw }) =>
+    table([['Intf', 'Mode', 'SrPVID', 'A-Prio', 'A-Remap', 'B-Prio', 'B-Remap']], Object.keys(sw.ports).map(p => [p, enabled(sw.ports[p].msrp), 2, 3, 1, 2, 1]))) },
 
   { modes: anyMode, words: 'show spanning-tree', about: 'Spanning tree on this switch: its bridge ID, and who the root is', run: ({ lab, sw }) => {
     if (!sw.stp) return NO_STP;

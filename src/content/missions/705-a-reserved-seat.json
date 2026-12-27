@@ -1,0 +1,166 @@
+{
+  "id": 705,
+  "rev": 1,
+  "chapter": "sound-stage",
+  "title": "A reserved seat",
+  "xp": 100,
+  "story": [
+    "14:00. A rental company brings loudspeakers with the Milan logo. They use AVB. The one next to the mixer plays. The two on the stage are silent.",
+    "\"Is the cable full? Then give us priority,\" says the rental technician. \"No,\" says their colleague, \"AVB does not ask for priority. It books a seat.\"",
+    "A booking only counts if every switch on the way accepts it."
+  ],
+  "facts": [
+    "FOH-SW1 and STAGE-SW2 are joined by port 0/10. AVB uses VLAN 2 here, the office uses VLAN 10.",
+    "AVB needs two things on each switch: 802.1AS for the clock (`dot1as`), and MSRP for the reservation (`msrp`).",
+    "MSRP has a setting for the switch, and one for each port. Both must be on.",
+    "AVB and the PTP transparent clock cannot work together on one switch. The transparent clock is on by default.",
+    "The backup from PC-1 to NAS-1 fills the cable. It must keep running."
+  ],
+  "setup": {
+    "clock": "14:00",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "2": "AVB", "10": "Office" },
+        "access": { "2": ["0/1-0/6"], "10": ["0/7-0/8"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "ptp": { "on": false },
+        "avb": { "as": true, "msrp": true, "ports": ["0/1-0/6"] },
+        "portConfig": { "0/10": { "member": [1, 2, 10], "tagged": [2, 10] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "30": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.30.0.1", "interval": 60, "vlans": [30] }
+        }
+      },
+      {
+        "name": "STAGE-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "2": "AVB", "10": "Office" },
+        "access": { "2": ["0/1-0/6"], "10": ["0/7-0/8"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "ptp": {  },
+        "avb": {  },
+        "portConfig": { "0/10": { "member": [1, 2, 10], "tagged": [2, 10] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "30": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.30.0.2", "interval": 60, "vlans": [30] }
+        }
+      }
+    ],
+    "links": [{ "a": ["FOH-SW1", "0/10"], "b": ["STAGE-SW2", "0/10"] }],
+    "endpoints": [
+      { "name": "MIXER-1", "kind": "mixer", "sw": "FOH-SW1", "port": "0/1", "ip": "10.2.0.11", "mac": "02:70:00:00:30:11" },
+      {
+        "name": "AMP-1",
+        "kind": "speaker",
+        "sw": "FOH-SW1",
+        "port": "0/2",
+        "ip": "10.2.0.21",
+        "mac": "02:70:00:00:30:21",
+        "plays": "MIXER-1",
+        "system": "avb",
+        "screen": "Control room"
+      },
+      {
+        "name": "AMP-2",
+        "kind": "speaker",
+        "sw": "STAGE-SW2",
+        "port": "0/1",
+        "ip": "10.2.0.22",
+        "mac": "02:70:00:00:30:22",
+        "plays": "MIXER-1",
+        "system": "avb",
+        "screen": "Stage left"
+      },
+      {
+        "name": "AMP-3",
+        "kind": "speaker",
+        "sw": "STAGE-SW2",
+        "port": "0/2",
+        "ip": "10.2.0.23",
+        "mac": "02:70:00:00:30:23",
+        "plays": "MIXER-1",
+        "system": "avb",
+        "screen": "Stage right"
+      },
+      {
+        "name": "PC-1",
+        "kind": "laptop",
+        "sw": "FOH-SW1",
+        "port": "0/7",
+        "ip": "10.10.10.50",
+        "mac": "02:70:00:00:10:50",
+        "copies": { "to": "NAS-1", "mbps": 940 },
+        "screen": "Backup"
+      },
+      { "name": "NAS-1", "kind": "server", "sw": "STAGE-SW2", "port": "0/7", "ip": "10.10.10.60", "mac": "02:70:00:00:10:60" }
+    ]
+  },
+  "goals": [
+    { "type": "reserved", "text": "Every switch on the way has a reservation for all three loudspeakers", "names": ["AMP-1", "AMP-2", "AMP-3"] },
+    { "type": "held", "text": "The sound is clear for 10 minutes, and the backup still runs", "minutes": 10 }
+  ],
+  "commands": [
+    "streams",
+    "sounds",
+    "enable",
+    "show dot1as summary",
+    "show msrp summary",
+    "show msrp interface summary",
+    "connect STAGE-SW2",
+    "enable",
+    "configure",
+    "no ptp clock e2e-transparent",
+    "dot1as",
+    "msrp",
+    "interface 0/1-0/2",
+    "msrp",
+    "connect FOH-SW1",
+    "wait 10m"
+  ],
+  "hints": [
+    "AMP-1 plays, so FOH-SW1 knows AVB. Compare the two switches: `show dot1as summary`, `show msrp summary` and `show msrp interface summary`.",
+    "On STAGE-SW2, everything is missing, and the transparent clock is in the way. And look at FOH-SW1 again: MSRP is on for the ports of the devices. What about port 0/10?",
+    "STAGE-SW2, Config mode: `no ptp clock e2e-transparent`, `dot1as`, `msrp`, then `interface 0/1-0/10` and `msrp`. FOH-SW1, Config mode: `interface 0/10`, `msrp`. Then `wait 10m`."
+  ],
+  "debrief": [
+    "With AVB, the sender announces a stream, and the receiver asks for it. Each switch on the way checks if there is room, and books it. If one switch does not take part, there is no booking, and no sound at all.",
+    "That is the big difference. With QoS, a mistake may stay hidden until the cable is full. With AVB, it is silent at once. But when it plays, the bandwidth is yours. The backup could not touch it.",
+    "AVB works at layer 2, so it stays inside its VLAN, and every switch must support it. Milan is a set of rules on top of AVB, so that devices of different makers work together. Decide early if a network is for AVB or for PTP with a transparent clock."
+  ],
+  "askCustomer": [
+    "Does every switch between the AVB devices support AVB, and is it turned on?",
+    "Do other systems on the same switches need the PTP transparent clock?"
+  ]
+}

@@ -1,0 +1,153 @@
+{
+  "id": 31,
+  "order": 30,
+  "part": "Part 3: From networks to ProAV",
+  "title": "Dante and AES67: sound on a normal network",
+  "about": "How sound travels as packets, what latency is, and how two systems meet.",
+  "before": [701, 704, 706],
+  "terms": [
+    ["Audio over IP", "Sound as packets on a normal network, instead of one cable for each channel."],
+    ["Dante", "A widely used system for audio over IP, made by the company Audinate."],
+    ["Channel", "One single sound, for example one microphone."],
+    ["Flow", "A stream of packets that carries some channels from one sender."],
+    ["Latency", "The time from the sender to the receiver."],
+    ["AES67", "A standard that lets different audio systems exchange sound."],
+    ["EEE", "Energy Efficient Ethernet: a port rests when little is sent. Not for Dante."]
+  ],
+  "scenes": [
+    {
+      "say": [
+        "In the past, every microphone needed its own cable, all the way to the mixer.",
+        "A big show had a cable as thick as an arm.",
+        "With audio over IP, one thin network cable carries hundreds of channels."
+      ],
+      "see": { "type": "title", "big": "Audio over IP", "small": "Sound on a normal network" }
+    },
+    {
+      "say": [
+        "Dante is one of the best-known systems for this. It is made by the company Audinate.",
+        "Many makers build Dante into their mixers, amplifiers and microphones.",
+        "With an app, Dante Controller, you choose which receiver gets which channel. Nobody moves a cable."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "m", "kind": "mixer", "x": 130, "y": 100, "label": "Mixer" },
+          { "id": "k", "kind": "laptop", "x": 130, "y": 310, "label": "Dante Controller", "at": 3 },
+          { "id": "s", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+          { "id": "a", "kind": "speaker", "x": 670, "y": 100, "label": "Amplifier 1" },
+          { "id": "b", "kind": "speaker", "x": 670, "y": 310, "label": "Amplifier 2" }
+        ],
+        "links": [{ "a": "m", "b": "s" }, { "a": "k", "b": "s", "at": 3 }, { "a": "s", "b": "a" }, { "a": "s", "b": "b" }],
+        "flows": [{ "path": ["m", "s", "a"], "text": "sound", "at": 1 }, { "path": ["k", "s", "b"], "text": "take channel 5", "at": 3, "tone": "ask" }]
+      }
+    },
+    {
+      "say": [
+        "The sound travels in flows. A flow is a stream of packets that carries some channels.",
+        "Normally a flow is unicast: it goes from one sender to one receiver.",
+        "If many receivers need the same channels, you can choose multicast. Then you need IGMP snooping and a querier, as for video."
+      ],
+      "see": {
+        "type": "table",
+        "title": "Flows",
+        "head": ["Flow", "For", "Needs"],
+        "rows": [
+          { "at": 2, "cells": ["Unicast", "one receiver", "nothing special"] },
+          { "at": 3, "cells": ["Multicast", "many receivers", "IGMP snooping, querier"], "tone": "data" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "The most important number is the latency: the time from the sender to the receiver.",
+        "You set it on the receiver. A usual value in Dante is one millisecond, one thousandth of a second.",
+        "If a packet needs longer than that, it is too late. The speaker has nothing to play, and you hear a click."
+      ],
+      "see": {
+        "type": "bars",
+        "max": 1.5,
+        "unit": "milliseconds",
+        "note": "Example: the receiver waits for 1 millisecond",
+        "items": [
+          { "label": "Quiet network", "value": 0.2, "tone": "reply", "at": 1 },
+          { "label": "Set in the receiver", "value": 1, "tone": "data", "at": 2 },
+          { "label": "Packet in a long queue", "value": 1.4, "tone": "ask", "at": 3 }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Each switch on the way takes a little time.",
+        "Audinate says that one millisecond is enough for a gigabit network with up to ten switches in a row.",
+        "But that is true only if the sound does not have to wait in a queue. That is the job of QoS."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "m", "kind": "mixer", "x": 80, "y": 210, "label": "Mixer" },
+          { "id": "a", "kind": "switch", "x": 240, "y": 210, "label": "Switch 1" },
+          { "id": "b", "kind": "switch", "x": 400, "y": 210, "label": "Switch 2" },
+          { "id": "c", "kind": "switch", "x": 560, "y": 210, "label": "Switch 3" },
+          { "id": "x", "kind": "speaker", "x": 720, "y": 210, "label": "Speaker" }
+        ],
+        "links": [{ "a": "m", "b": "a" }, { "a": "a", "b": "b" }, { "a": "b", "b": "c" }, { "a": "c", "b": "x" }],
+        "flows": [{ "path": ["m", "a", "b", "c", "x"], "text": "sound", "at": 1 }]
+      }
+    },
+    {
+      "say": [
+        "Two things around Dante surprise people.",
+        "First, energy saving. A port with Energy Efficient Ethernet, EEE, rests and wakes up again. That disturbs the clocks, so turn it off.",
+        "Second, the clock. Dante uses PTP, and one device is the clock leader for all others."
+      ],
+      "see": {
+        "type": "points",
+        "title": "For every Dante network",
+        "items": [{ "at": 2, "term": "EEE", "text": "Off, on every port with sound" }, { "at": 3, "term": "Clock", "text": "One leader for all devices" }]
+      }
+    },
+    {
+      "say": [
+        "What if a device does not speak Dante?",
+        "AES67 is a standard that many systems understand. It is like a common language for sound over IP.",
+        "Many Dante devices have an AES67 mode. You must turn it on.",
+        "AES67 needs PTP version 2, and Dante devices send it as multicast."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "v", "kind": "mixer", "x": 130, "y": 210, "label": "Other system", "sub": "AES67" },
+          { "id": "s", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+          { "id": "x", "kind": "speaker", "x": 670, "y": 210, "label": "Dante device", "sub": "AES67 mode on", "at": 3 }
+        ],
+        "links": [{ "a": "v", "b": "s" }, { "a": "s", "b": "x", "at": 3 }],
+        "flows": [{ "path": ["v", "s", "x"], "text": "AES67", "at": 3 }]
+      }
+    },
+    {
+      "say": ["So for sound over IP, remember three words: clock, latency, and priority.", "You know the clock already. Next comes the priority."],
+      "see": { "type": "title", "big": "Clock, latency, priority", "small": "Next: QoS for sound" }
+    }
+  ],
+  "questions": [
+    {
+      "q": "What happens when a packet arrives after the latency that is set in the receiver?",
+      "options": ["The sound gets louder", "It is too late, and you hear a click", "The switch sends it again"],
+      "answer": 1,
+      "why": "The receiver has already needed that piece of sound."
+    },
+    {
+      "q": "What is AES67?",
+      "options": ["A special network cable", "A standard that lets different audio systems exchange sound", "A new name for Dante"],
+      "answer": 1,
+      "why": "It is a common language. Many Dante devices speak it when their AES67 mode is on."
+    },
+    {
+      "q": "What should you do with EEE on ports that carry Dante?",
+      "options": ["Turn it off", "Turn it on", "It does not matter"],
+      "answer": 0,
+      "why": "A port that rests and wakes up adds uneven delays, and disturbs the clocks."
+    }
+  ]
+}

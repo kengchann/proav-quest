@@ -1,0 +1,150 @@
+{
+  "id": 33,
+  "order": 32,
+  "part": "Part 3: From networks to ProAV",
+  "title": "AVB and Milan: booking a place",
+  "about": "How AVB reserves bandwidth, and what every switch must do for it.",
+  "before": [705],
+  "terms": [
+    ["AVB", "Audio Video Bridging: a group of IEEE standards for sound and video on Ethernet."],
+    ["Talker and listener", "The names for sender and receiver in AVB."],
+    ["MSRP", "Multiple Stream Reservation Protocol: books bandwidth on every switch along the way."],
+    ["802.1AS, gPTP", "The clock protocol of AVB. It is a form of PTP."],
+    ["Reservation", "Bandwidth that is kept free for one stream."],
+    ["Milan", "Rules on top of AVB, so that devices of different makers work together."]
+  ],
+  "scenes": [
+    {
+      "say": [
+        "With QoS, the sound goes first. That is good, but it is not a promise.",
+        "What if too many important streams come at the same time?",
+        "AVB, Audio Video Bridging, has another idea. It books a place, before the sound begins."
+      ],
+      "see": { "type": "title", "big": "AVB", "small": "Book first, then play" }
+    },
+    {
+      "say": [
+        "In AVB, the sender is called the talker, and the receiver is the listener.",
+        "The talker announces: I have a stream, and it needs this much bandwidth.",
+        "The listener answers: I want it. This protocol is MSRP."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "m", "kind": "mixer", "x": 80, "y": 210, "label": "Talker" },
+          { "id": "a", "kind": "switch", "x": 290, "y": 210, "label": "Switch 1" },
+          { "id": "b", "kind": "switch", "x": 510, "y": 210, "label": "Switch 2" },
+          { "id": "x", "kind": "speaker", "x": 710, "y": 210, "label": "Listener" }
+        ],
+        "links": [{ "a": "m", "b": "a" }, { "a": "a", "b": "b" }, { "a": "b", "b": "x" }],
+        "flows": [
+          { "path": ["m", "a", "b", "x"], "text": "I have a stream", "at": 2, "to": 2 },
+          { "path": ["x", "b", "a", "m"], "text": "I want it", "at": 3, "tone": "reply" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "On the way, each switch looks at its ports. Is there still room for this stream?",
+        "If yes, it books the bandwidth. From now on, nobody else can take it.",
+        "If there is no room, the listener gets no stream. That is better than a stream that clicks for everybody."
+      ],
+      "see": {
+        "type": "table",
+        "title": "What each switch decides",
+        "head": ["Room on the port?", "Answer"],
+        "rows": [{ "at": 2, "cells": ["Yes", "booked, the sound plays"], "tone": "reply" }, { "at": 3, "cells": ["No", "refused, no sound"], "tone": "ask" }]
+      }
+    },
+    {
+      "say": [
+        "AVB does not take the whole cable. By default, it can book up to 75 percent.",
+        "The rest stays free for normal traffic, such as the files of the office.",
+        "And normal traffic may also use what is booked, while nobody needs it."
+      ],
+      "see": {
+        "type": "bars",
+        "max": 100,
+        "unit": "percent of the link",
+        "items": [{ "label": "AVB may book up to", "value": 75, "tone": "reply", "at": 1 }, { "label": "Always free for others", "value": 25, "at": 2 }]
+      }
+    },
+    {
+      "say": [
+        "AVB also needs one clock. It uses 802.1AS, also called gPTP. It is a form of PTP.",
+        "Here the switches take part in the clock themselves.",
+        "On M4250 switches, AVB and the PTP transparent clock cannot work together. You must choose one."
+      ],
+      "see": {
+        "type": "points",
+        "title": "The clock of AVB",
+        "items": [
+          { "at": 1, "term": "802.1AS", "text": "A form of PTP, on every switch" },
+          { "at": 3, "term": "Not together with", "text": "ptp clock e2e-transparent" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "So AVB has a price: every switch on the way must support it.",
+        "A switch without AVB in the middle means no reservation, and no sound.",
+        "And AVB works at layer 2. It stays inside its VLAN, and no router passes it on."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "m", "kind": "mixer", "x": 80, "y": 210, "label": "Talker" },
+          { "id": "a", "kind": "switch", "x": 290, "y": 210, "label": "Switch 1", "sub": "AVB" },
+          { "id": "b", "kind": "switch", "x": 510, "y": 210, "label": "Switch 2", "sub": "no AVB" },
+          { "id": "x", "kind": "speaker", "x": 710, "y": 210, "label": "Listener" }
+        ],
+        "links": [{ "a": "m", "b": "a" }, { "a": "a", "b": "b" }, { "a": "b", "b": "x" }],
+        "notes": [{ "x": 610, "y": 150, "text": "silent", "at": 2, "tone": "ask" }]
+      }
+    },
+    {
+      "say": [
+        "You may see the name Milan on loudspeakers and mixers.",
+        "Milan is a set of rules on top of AVB. The makers agreed on it, so that their devices understand each other.",
+        "For the network, Milan needs the same as AVB."
+      ],
+      "see": { "type": "title", "big": "Milan", "small": "AVB, with rules for all makers" }
+    },
+    {
+      "say": [
+        "On an M4250, you turn on three things, on every switch.",
+        "First the clock, with dot1as. Then the reservation for the switch, with msrp.",
+        "And then msrp again, on each port that carries the sound. Do not forget the ports between the switches."
+      ],
+      "see": {
+        "type": "points",
+        "title": "On every switch",
+        "items": [
+          { "at": 2, "term": "dot1as", "text": "In Config mode" },
+          { "at": 2, "term": "msrp", "text": "In Config mode" },
+          { "at": 3, "term": "msrp", "text": "On each port, uplinks too" }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "What does MSRP do?",
+      "options": ["It books bandwidth for a stream on every switch", "It makes the sound louder", "It gives each device an IP address"],
+      "answer": 0,
+      "why": "MSRP is the Multiple Stream Reservation Protocol."
+    },
+    {
+      "q": "One switch on the way does not support AVB. What do you hear?",
+      "options": ["A few clicks", "Nothing, because there is no reservation", "Everything, but later"],
+      "answer": 1,
+      "why": "Every switch must take part. That is the price of the promise."
+    },
+    {
+      "q": "What is Milan?",
+      "options": ["A network cable", "A kind of transparent clock", "Rules on top of AVB, so that devices of different makers work together"],
+      "answer": 2,
+      "why": "The network below it is AVB."
+    }
+  ]
+}

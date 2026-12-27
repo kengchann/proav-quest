@@ -1,5 +1,6 @@
 // Commands that move between modes or change the switch.
 import { expandPorts, MAX_POE } from '../state.js';
+import { newQueues, QUEUES } from '../audio.js';
 import { replugged } from '../traffic.js';
 import { newFace, newPool, sameNet, isHost } from '../ip.js';
 
@@ -68,8 +69,39 @@ const include = needL3(({ sw }, [low, high = low]) => { sw.l3.dhcp.excluded = sw
 // PTP: only where the mission has clocks.
 export const NO_PTP = { err: 'This mission does not simulate PTP.' };
 const needPtp = fn => ctx => ctx.sw.ptp ? fn(ctx) || {} : NO_PTP;
-const ptpAll = on => needPtp(({ sw }) => { sw.ptp.on = on; });
+const ptpAll = on => needPtp(({ sw }) => {
+  if (on && sw.avb && sw.avb.as) return { err: 'The transparent clock and AVB cannot work together. Turn 802.1AS off first: no dot1as' };
+  sw.ptp.on = on;
+});
 const ptpPort = on => needPtp(ctx => { for (const p of ctx.lab.console.ports) ctx.sw.ports[p].ptp = on; });
+// QoS and energy saving: only where the mission has them.
+export const NO_QOS = { err: 'This mission does not simulate QoS or energy saving.' };
+const needQos = fn => (ctx, args) => ctx.sw.qos ? fn(ctx, args) || {} : NO_QOS;
+// In Config mode, a setting goes to every port. In Interface mode, only to the ports you are on.
+const qosPorts = ctx => ctx.lab.console.mode === 'config' ? [ctx.sw.qos, ...Object.values(ctx.sw.ports)] : ctx.lab.console.ports.map(p => ctx.sw.ports[p]);
+const trustMark = value => needQos(ctx => { for (const p of qosPorts(ctx)) p.trust = value; });
+const strict = on => needQos((ctx, list) => {
+  if (list.some(q => q >= QUEUES)) return { err: 'The queues go from 0 to ' + (QUEUES - 1) + '.' };
+  for (const p of qosPorts(ctx)) p.strict = on ? [...new Set([...p.strict, ...list])].sort() : p.strict.filter(q => !list.includes(q));
+});
+const queueFor = needQos(({ sw }, [dscp, queue]) => {
+  if (queue >= QUEUES) return { err: 'The queues go from 0 to ' + (QUEUES - 1) + '.' };
+  sw.qos.queues[dscp] = queue;
+});
+const DANTE_QUEUES = { 46: 5, 48: 5, 56: 6 };
+const danteVlan = on => needQos(needVlan(({ sw }, [id]) => {
+  for (const p of Object.values(sw.ports).filter(x => x.member.includes(id))) Object.assign(p, on ? { trust: 'ip-dscp', strict: [...new Set([...p.strict, 5, 6])].sort() } : { trust: 'dot1p', strict: [] });
+}));
+const saving = on => needQos(ctx => { for (const p of ctx.lab.console.ports) ctx.sw.ports[p].eee = on; });
+// AVB: only where the mission has it.
+export const NO_AVB = { err: 'This mission does not simulate AVB.' };
+const needAvb = fn => ctx => ctx.sw.avb ? fn(ctx) || {} : NO_AVB;
+const gptp = on => needAvb(({ sw }) => {
+  if (on && sw.ptp && sw.ptp.on) return { err: 'AVB and the PTP transparent clock cannot work together. Turn the transparent clock off first: no ptp clock e2e-transparent' };
+  sw.avb.as = on;
+});
+const msrpAll = on => needAvb(({ sw }) => { sw.avb.msrp = on; });
+const msrpPort = on => needAvb(ctx => { for (const p of ctx.lab.console.ports) ctx.sw.ports[p].msrp = on; });
 const unquote = t => t.replace(/^"|"$/g, '');
 const ALL = ['user', 'priv', 'vlan', 'config', 'if', 'ifvlan', 'pool'];
 const UP = { user: 'user', priv: 'user', vlan: 'priv', config: 'priv', if: 'config', ifvlan: 'config', pool: 'config' };
@@ -151,6 +183,28 @@ export const CONFIG = [
   { modes: ['config'], words: 'no ptp clock e2e-transparent', about: 'Turn the transparent clock off for the whole switch', run: ptpAll(false) },
   { modes: ['if'], words: 'ptp clock e2e-transparent', about: 'Use the transparent clock on this port', run: ptpPort(true) },
   { modes: ['if'], words: 'no ptp clock e2e-transparent', about: 'Do not use it on this port', run: ptpPort(false) },
+
+  { modes: ['config'], words: 'dante', about: 'Prepare the switch for Dante: queues for its DSCP marks, and a query every 30 seconds', run: needQos(({ sw }) => { Object.assign(sw.qos.queues, DANTE_QUEUES); sw.igmp.querier.interval = 30; }) },
+  { modes: ['config'], words: 'no dante', about: 'The DSCP queues and the query interval back to their defaults', run: needQos(({ sw }) => { sw.qos.queues = newQueues(); sw.igmp.querier.interval = 60; }) },
+  { modes: ['config'], words: 'dante vlan <vlan>', about: 'On all ports of this VLAN: trust DSCP, and serve queues 5 and 6 first', run: danteVlan(true) },
+  { modes: ['config'], words: 'no dante vlan <vlan>', about: 'On all ports of this VLAN: trust and queues back to their defaults', run: danteVlan(false) },
+  { modes: ['config'], words: 'classofservice ip-dscp-mapping <dscp> <number>', about: 'The queue for a DSCP value: classofservice ip-dscp-mapping 46 5', run: queueFor },
+  { modes: ['config'], words: 'no classofservice ip-dscp-mapping', about: 'All DSCP values back to their default queues', run: needQos(({ sw }) => { sw.qos.queues = newQueues(); }) },
+  { modes: ['config', 'if'], words: 'classofservice trust ip-dscp', about: 'Believe the DSCP mark of incoming packets', run: trustMark('ip-dscp') },
+  { modes: ['config', 'if'], words: 'classofservice trust dot1p', about: 'Believe the CoS value in the VLAN tag (the default)', run: trustMark('dot1p') },
+  { modes: ['config', 'if'], words: 'classofservice trust untrusted', about: 'Believe no mark at all', run: trustMark('untrusted') },
+  { modes: ['config', 'if'], words: 'no classofservice trust', about: 'Trust back to the default, dot1p', run: trustMark('dot1p') },
+  ...['<number>', '<number> <number>', '<number> <number> <number>'].flatMap(q => [
+    { modes: ['config', 'if'], words: 'cos-queue strict ' + q, about: 'Always serve these queues first: cos-queue strict 5 6', run: strict(true) },
+    { modes: ['config', 'if'], words: 'no cos-queue strict ' + q, about: 'These queues share the port with the others again', run: strict(false) }]),
+  { modes: ['if'], words: 'green-mode eee', about: 'Let the port save energy when little is sent (Energy Efficient Ethernet)', run: saving(true) },
+  { modes: ['if'], words: 'no green-mode eee', about: 'Keep the port awake all the time', run: saving(false) },
+  { modes: ['config'], words: 'dot1as', about: 'AVB: turn 802.1AS on, the clock of AVB', run: gptp(true) },
+  { modes: ['config'], words: 'no dot1as', about: 'Turn 802.1AS off', run: gptp(false) },
+  { modes: ['config'], words: 'msrp', about: 'AVB: let the switch reserve bandwidth for streams', run: msrpAll(true) },
+  { modes: ['config'], words: 'no msrp', about: 'Turn reservations off for the whole switch', run: msrpAll(false) },
+  { modes: ['if'], words: 'msrp', about: 'AVB: allow reservations on this port', run: msrpPort(true) },
+  { modes: ['if'], words: 'no msrp', about: 'No reservations on this port', run: msrpPort(false) },
 
   { modes: ['if'], words: 'spanning-tree edgeport', about: 'This port leads to a device, never to a switch', run: stpPort(p => { p.edge = true; }) },
   { modes: ['if'], words: 'no spanning-tree edgeport', about: 'This port may lead to a switch', run: stpPort(p => { p.edge = false; }) },
