@@ -35,6 +35,16 @@ for (const [line, modes, page] of [
   ['show poe port info all', ['user', 'priv'], 1482], ['show poe port info 0/1', ['user', 'priv'], 1482], ['poe', ['if'], 1472], ['no poe', ['if'], 1472], ['poe reset', ['if'], 1478],
   ['poe power limit user-defined 20000', ['if'], 1474], ['poe power limit class-based', ['if'], 1474], ['no poe power limit', ['if'], 1475], ['vlan name 1 "Old name"', ['vlan'], 543]
 ]) test('manual p. ' + page + ': ' + line, () => assert.deepEqual(worksAt(105, line), modes));
+// Chapter 4: spanning tree and LAGs.
+const LOW = ['user', 'priv'];
+for (const [line, modes, page] of [
+  ['spanning-tree', ['config'], 496], ['no spanning-tree', ['config'], 497], ['spanning-tree bpduguard', ['config'], 500], ['no spanning-tree bpduguard', ['config'], 500],
+  ['spanning-tree edgeport', ['if'], 503], ['no spanning-tree edgeport', ['if'], 503], ['spanning-tree mst priority 0 4096', ['config'], 507], ['no spanning-tree mst priority 0', ['config'], 508],
+  ['show spanning-tree', LOW, 517], ['show spanning-tree summary', LOW, 532], ['show spanning-tree mst port summary 0 all', LOW, 529], ['show spanning-tree mst port summary 0 0/1', LOW, 529],
+  ['interface lag 1', ['config'], 20], ['addport lag 1', ['if'], 674], ['addport 3/1', ['if'], 674], ['deleteport lag 1', ['if'], 675], ['deleteport 3/1', ['if'], 675],
+  ['show port-channel all', DEEP, 693], ['show interfaces status err-disabled', DEEP, 868]
+]) test('manual p. ' + page + ': ' + line, () => assert.deepEqual(worksAt(404, line), modes));
+
 test('PoE commands say so when a switch gives no power', () => { for (const l of ['show poe port info all', 'show poe port info 0/1']) assert.match(errorOf(begin(mission(101)), l), /does not give power/); });
 
 test('manual p. 327: ping works at the > and # prompts', () => {

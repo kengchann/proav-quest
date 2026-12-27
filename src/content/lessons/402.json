@@ -1,0 +1,70 @@
+{
+  "mission": 402,
+  "title": "Who is the centre of the tree?",
+  "scenes": [
+    {
+      "say": "Spanning tree needs a centre: the root bridge. Every other switch keeps its best path to the root, and blocks what makes a loop.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "switch", "x": 400, "y": 90, "label": "Root" },
+            { "id": "b", "kind": "switch", "x": 190, "y": 300, "label": "Switch B" },
+            { "id": "c", "kind": "switch", "x": 610, "y": 300, "label": "Switch C" }
+          ],
+          "links": [{ "a": "a", "b": "b" }, { "a": "b", "b": "c", "off": true }, { "a": "c", "b": "a" }],
+          "notes": [{ "x": 400, "y": 285, "text": "blocked", "tone": "ask" }]
+        }
+      }
+    },
+    {
+      "say": "Each switch has a bridge ID: a priority and its MAC address. The lowest one becomes the root.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Switch", "Priority", "MAC address"],
+          "rows": [
+            { "cells": ["A", "32768", "...:0C:44"] },
+            { "cells": ["B", "32768", "...:03:12"], "tone": "ask" },
+            { "cells": ["C", "32768", "...:0F:90"] }
+          ]
+        }
+      },
+      "try": "show spanning-tree"
+    },
+    {
+      "say": "If nobody sets a priority, chance decides. The root may be an old, slow switch, and then the traffic takes the slow way.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "switch", "x": 400, "y": 90, "label": "Old switch" },
+            { "id": "b", "kind": "switch", "x": 190, "y": 300, "label": "Rack" },
+            { "id": "c", "kind": "switch", "x": 610, "y": 300, "label": "Stage" }
+          ],
+          "links": [{ "a": "a", "b": "b" }, { "a": "b", "b": "c", "off": true }, { "a": "c", "b": "a" }],
+          "flows": [{ "path": ["b", "a", "c"], "text": "video", "tone": "ask" }],
+          "notes": [{ "x": 400, "y": 285, "text": "fast, but blocked" }]
+        }
+      }
+    },
+    {
+      "say": "So choose the root yourself. Give your central switch a lower priority. It goes in steps of 4096.",
+      "see": {
+        "type": "term",
+        "prompt": "(DEMO-SW) #",
+        "lines": [["$", "configure"], ["o", "(DEMO-SW) (Config)# spanning-tree mst priority 0 4096"]]
+      },
+      "try": "spanning-tree mst priority 0 4096"
+    }
+  ],
+  "quiz": {
+    "q": "Three switches have the priorities 32768, 8192 and 4096. Which one is the root bridge?",
+    "options": ["The one with 32768", "The one with 4096", "The one with the lowest MAC address"],
+    "answer": 1,
+    "why": "The lowest priority wins. The MAC address only decides when the priorities are the same."
+  }
+}

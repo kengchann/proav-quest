@@ -1,0 +1,213 @@
+{
+  "id": 406,
+  "rev": 1,
+  "chapter": "link-bridge",
+  "title": "Ready for the forklift",
+  "boss": true,
+  "xp": 150,
+  "story": [
+    "15:00. Gala tonight. Last year, a forklift cut a network cable in the middle of the show, and the stage was dark for ten minutes.",
+    "\"This year we have two cables to the stage, and a third way through the conference room,\" says the technical manager. \"So we are safe. Aren't we?\" The picture on the stage is breaking up while they say it.",
+    "Repair the network. Then prove it: pull a cable while the video plays."
+  ],
+  "facts": [
+    "RACK-SW1 and STAGE-SW2 are joined by ports 0/9 and 0/10, 1 Gbps each. They should be LAG 1, with LACP.",
+    "The spare way: port 0/8 of RACK-SW1 and of STAGE-SW2 go to CONF-SW3, at only 100 Mbps.",
+    "There are two videos of 400 Mbps, in VLAN 20. RACK-SW1 should be the root bridge.",
+    "`pull 0/9` unplugs a cable at the switch you are on. `plug 0/9` puts it back.",
+    "When spanning tree changes to another path, pictures stop for about two seconds. When a LAG loses one of its cables, they do not."
+  ],
+  "setup": {
+    "clock": "15:00",
+    "switches": [
+      {
+        "name": "RACK-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "mac": "02:10:00:00:b1:01",
+        "vlans": { "20": "AV-Video" },
+        "access": { "20": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "stp": {},
+        "portConfig": { "0/8": { "member": [1, 20], "tagged": [20], "speed": 100 } },
+        "lags": { "1": { "ports": ["0/9-0/10"], "member": [1, 20], "tagged": [20], "static": false } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20] }
+        }
+      },
+      {
+        "name": "STAGE-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "mac": "02:10:00:00:b2:02",
+        "vlans": { "20": "AV-Video" },
+        "access": { "20": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "stp": {},
+        "portConfig": { "0/8": { "member": [1, 20], "tagged": [20], "speed": 100 }, "0/10": { "member": [1, 20], "tagged": [20] } },
+        "lags": { "1": { "ports": ["0/9"], "static": false } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.20.0.2", "interval": 60, "vlans": [] }
+        }
+      },
+      {
+        "name": "CONF-SW3",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "mac": "02:10:00:00:0a:03",
+        "vlans": { "20": "AV-Video" },
+        "access": { "20": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.3" },
+        "stp": {},
+        "portConfig": {
+          "0/9": { "member": [1, 20], "tagged": [20], "speed": 100 },
+          "0/10": { "member": [1, 20], "tagged": [20], "speed": 100 }
+        },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.20.0.3", "interval": 60, "vlans": [] }
+        }
+      }
+    ],
+    "links": [
+      { "a": ["RACK-SW1", "0/9"], "b": ["STAGE-SW2", "0/9"] },
+      { "a": ["RACK-SW1", "0/10"], "b": ["STAGE-SW2", "0/10"] },
+      { "a": ["RACK-SW1", "0/8"], "b": ["CONF-SW3", "0/9"] },
+      { "a": ["STAGE-SW2", "0/8"], "b": ["CONF-SW3", "0/10"] }
+    ],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "RACK-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:20:00:00:00:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 400 }]
+      },
+      {
+        "name": "ENC-2",
+        "kind": "encoder",
+        "sw": "RACK-SW1",
+        "port": "0/2",
+        "ip": "10.20.0.12",
+        "mac": "02:20:00:00:00:13",
+        "sends": [{ "group": "239.1.1.2", "mbps": 400 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "STAGE-SW2",
+        "port": "0/4",
+        "ip": "10.20.0.21",
+        "mac": "02:20:00:00:00:21",
+        "wants": "239.1.1.1",
+        "screen": "Stage left"
+      },
+      {
+        "name": "DEC-2",
+        "kind": "decoder",
+        "sw": "STAGE-SW2",
+        "port": "0/5",
+        "ip": "10.20.0.22",
+        "mac": "02:20:00:00:00:22",
+        "wants": "239.1.1.2",
+        "screen": "Stage right"
+      }
+    ]
+  },
+  "goals": [
+    {
+      "type": "root",
+      "text": "RACK-SW1 is the root bridge for all switches, and every cable is connected",
+      "sw": "RACK-SW1"
+    },
+    {
+      "type": "bundle",
+      "text": "LAG 1 joins RACK-SW1 and STAGE-SW2 with two working cables and LACP",
+      "between": ["RACK-SW1", "STAGE-SW2"],
+      "members": 2,
+      "lacp": true
+    },
+    { "type": "survive", "text": "You pulled one cable of the LAG for a minute, and no picture stopped" },
+    { "type": "held", "text": "Both displays play for 10 minutes without a break", "minutes": 10 }
+  ],
+  "commands": [
+    "show spanning-tree",
+    "show spanning-tree mst port summary 0 all",
+    "enable",
+    "show port-channel all",
+    "show vlan 20",
+    "configure",
+    "spanning-tree mst priority 0 4096",
+    "connect STAGE-SW2",
+    "enable",
+    "configure",
+    "interface 0/10",
+    "addport lag 1",
+    "exit",
+    "interface lag 1",
+    "wait 10m",
+    "pull 0/9",
+    "wait 2m",
+    "plug 0/9"
+  ],
+  "hints": [
+    "There are three faults. Start with the way of the video: which switch is the root (`show spanning-tree`)? Then compare the LAG on both switches: its ports (`show port-channel all`) and its VLANs (`show vlan 20`).",
+    "CONF-SW3 is the root. On STAGE-SW2, port 0/10 is not in LAG 1, and LAG 1 is not in VLAN 20. When all of that is right, wait until both pictures are good, and only then pull a cable.",
+    "RACK-SW1, Config mode: `spanning-tree mst priority 0 4096`. STAGE-SW2: `interface 0/10`, `addport lag 1`, `exit`, `interface lag 1`, `vlan participation include 20`, `vlan tagging 20`. Then `wait 1m`, `pull 0/9`, `wait 2m`, `plug 0/9`, `wait 10m`."
+  ],
+  "debrief": [
+    "Three faults, one after the other: the root bridge was in the conference room, one cable was missing in the LAG, and the LAG did not carry the video VLAN. Each repair showed the next fault. That is normal.",
+    "You have two kinds of safety now. If one cable of the LAG breaks, the other one carries both videos, without a gap. If both break, spanning tree opens the way through the conference room. But that way has only 100 Mbps, so the video would not fit.",
+    "So redundancy is also a question of size: what is left must be able to carry everything. And a spare way that nobody has tested is only a hope. Pull a cable before the show, not during it."
+  ],
+  "askCustomer": [
+    "If this cable breaks now, which way does the video take, and is that way big enough?",
+    "When did somebody last test it by pulling a cable?"
+  ]
+}

@@ -1,4 +1,5 @@
 // Goal checks. Goals look at the state of the lab, never at what was typed.
+import { allCabled, lagBetween, rootSeen } from './tree.js';
 import { queries, snoops, evaluate, answers, vlanOf, hasLink, connected } from './traffic.js';
 
 const device = (lab, name) => lab.endpoints.find(e => e.name === name);
@@ -15,6 +16,8 @@ const inside = (lab, g) => {
   const here = lab.endpoints.filter(e => vlanOf(lab, e) === g.vlan);
   return here.length === g.names.length && here.every(e => g.names.includes(e.name) && (!g.only || portOf(lab, e).member.every(v => v === g.vlan)));
 };
+
+const rootFor = (lab, name) => Object.values(lab.switches).every(s => s.guest || rootSeen(lab, s.name)?.root === name);
 
 export const GOALS = {
   // the console is past user mode
@@ -41,6 +44,18 @@ export const GOALS = {
   playing: { needs: [], test: lab => { const r = evaluate(lab); return !r.swamped.length && r.streams.every(s => s.status === 'ok' || s.status === 'flooding'); } },
   // a PoE device is on, and the moment when it needs more power has passed
   awake: { needs: ['name'], test: (lab, g) => { const ep = device(lab, g.name); return lab.now >= ep.power.at && hasLink(lab, ep); } },
+  // spanning tree is on everywhere, every cable is connected, and there is no storm: one cable waits as a spare
+  spare: { needs: [], test: lab => Object.values(lab.switches).every(s => s.stp.on) && allCabled(lab) && !lab.tree.storm.length },
+  // this switch is the root for all others, with every cable connected
+  root: { needs: ['sw'], test: (lab, g) => allCabled(lab) && rootFor(lab, g.sw) },
+  // these ports are edge ports, protected by BPDU guard
+  guarded: { needs: ['sw', 'ports'], test: (lab, g) => { const s = lab.switches[g.sw]; return s.stp.on && s.stp.guard && g.ports.every(p => s.ports[p].edge); } },
+  // after this many seconds, this switch is still the root and every display plays
+  after: { needs: ['seconds', 'sw'], test: (lab, g) => lab.now >= g.seconds && rootFor(lab, g.sw) && evaluate(lab).streams.every(s => s.status === 'ok') },
+  // a LAG with enough working cables joins these two switches. With "lacp", both ends use LACP
+  bundle: { needs: ['between', 'members'], test: (lab, g) => { const e = lagBetween(lab, ...g.between); return !!e && e.members.length >= g.members && (!g.lacp || !lab.switches[e.a[0]].ports[e.a[1]].static); } },
+  // somebody pulled a cable of a LAG for a minute or more, and no picture stopped
+  survive: { needs: [], test: lab => lab.drill.at !== null && lab.drill.lag && lab.now - lab.drill.at >= 60 && lab.okSince !== null && lab.okSince <= lab.drill.at },
   // both ends of a link send this VLAN with a tag, and still carry the VLAN they use without one
   trunk: { needs: ['vlan', 'ends'], test: (lab, g) => g.ends.every(([sw, port]) => { const p = lab.switches[sw].ports[port]; return p.admin && p.member.includes(g.vlan) && p.tagged.includes(g.vlan) && p.member.includes(p.pvid) && p.pvid !== g.vlan; }) },
   // answered with "submit"; the game remembers the right answer

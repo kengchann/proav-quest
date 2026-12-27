@@ -1,0 +1,159 @@
+{
+  "id": 405,
+  "rev": 1,
+  "chapter": "link-bridge",
+  "title": "Half a handshake",
+  "xp": 100,
+  "story": [
+    "16:20. Yesterday two people set up the link to the stage. One of them did the rack, the other one did the stage. Today the stage has no picture at all.",
+    "\"My side is right,\" says the first one. \"LAG 1, ports 9 and 10, VLAN 20.\" \"Mine too,\" says the second. \"Exactly the same.\"",
+    "Almost exactly."
+  ],
+  "facts": [
+    "RACK-SW1 and STAGE-SW2 are joined by ports 0/9 and 0/10. On both switches they are in LAG 1.",
+    "A LAG has a type. \"Static\" means: just use all ports. \"Dyn.\" means: use LACP, and ask the other side first.",
+    "The house rule is LACP on every LAG, because it finds wrong cables and wrong settings.",
+    "Auto-LAG is off."
+  ],
+  "setup": {
+    "clock": "16:20",
+    "switches": [
+      {
+        "name": "RACK-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "mac": "02:10:00:00:b1:01",
+        "vlans": { "20": "AV-Video" },
+        "access": { "20": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "stp": {},
+        "lags": { "1": { "ports": ["0/9-0/10"], "member": [1, 20], "tagged": [20], "static": false } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20] }
+        }
+      },
+      {
+        "name": "STAGE-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "mac": "02:10:00:00:b2:02",
+        "vlans": { "20": "AV-Video" },
+        "access": { "20": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "stp": {},
+        "lags": { "1": { "ports": ["0/9-0/10"], "member": [1, 20], "tagged": [20], "static": true } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.20.0.2", "interval": 60, "vlans": [] }
+        }
+      }
+    ],
+    "links": [
+      { "a": ["RACK-SW1", "0/9"], "b": ["STAGE-SW2", "0/9"] },
+      { "a": ["RACK-SW1", "0/10"], "b": ["STAGE-SW2", "0/10"] }
+    ],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "RACK-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:20:00:00:00:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 700 }]
+      },
+      {
+        "name": "ENC-2",
+        "kind": "encoder",
+        "sw": "RACK-SW1",
+        "port": "0/2",
+        "ip": "10.20.0.12",
+        "mac": "02:20:00:00:00:13",
+        "sends": [{ "group": "239.1.1.2", "mbps": 700 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "STAGE-SW2",
+        "port": "0/4",
+        "ip": "10.20.0.21",
+        "mac": "02:20:00:00:00:21",
+        "wants": "239.1.1.1",
+        "screen": "Stage left"
+      },
+      {
+        "name": "DEC-2",
+        "kind": "decoder",
+        "sw": "STAGE-SW2",
+        "port": "0/5",
+        "ip": "10.20.0.22",
+        "mac": "02:20:00:00:00:22",
+        "wants": "239.1.1.2",
+        "screen": "Stage right"
+      }
+    ]
+  },
+  "goals": [
+    {
+      "type": "bundle",
+      "text": "The LAG works with two cables, and uses LACP at both ends",
+      "between": ["RACK-SW1", "STAGE-SW2"],
+      "members": 2,
+      "lacp": true
+    },
+    { "type": "held", "text": "Both displays play for 5 minutes without a break", "minutes": 5 }
+  ],
+  "commands": [
+    "enable",
+    "show port all",
+    "show port-channel all",
+    "show vlan 20",
+    "connect STAGE-SW2",
+    "enable",
+    "configure",
+    "interface lag 1",
+    "no port-channel static",
+    "wait 6m",
+    "streams"
+  ],
+  "hints": [
+    "All cables have a link: see `show port all`. But the LAG is down. Compare `show port-channel all` on both switches, one column after the other.",
+    "RACK-SW1 shows \"Dyn.\" and STAGE-SW2 shows \"Static\". RACK-SW1 asks with LACP and never gets an answer, so it does not use the ports.",
+    "On STAGE-SW2: `enable`, `configure`, `interface lag 1`, `no port-channel static`. Then `wait 6m`."
+  ],
+  "debrief": [
+    "One end used LACP, the other end was static. LACP asks \"are you there, and are you set up like me?\". The static side never answers, so the LAG did not come up.",
+    "Each side looked right when you saw it alone. A LAG is an agreement between two switches, so always compare both ends: the type, the member ports, the speed and the VLANs.",
+    "Two static ends work too, but they trust blindly. If a cable is in the wrong port, a static LAG sends traffic into nowhere, or makes a loop. LACP notices it."
+  ],
+  "askCustomer": ["Is the LAG static or LACP, at both ends?", "How many member ports are active, not only configured?"]
+}

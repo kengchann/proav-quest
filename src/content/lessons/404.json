@@ -1,0 +1,77 @@
+{
+  "mission": 404,
+  "title": "Make one link out of two",
+  "scenes": [
+    {
+      "say": "You need more bandwidth, so you add a second cable. But spanning tree sees a loop, and blocks it.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "switch", "x": 190, "y": 210, "label": "Switch A" },
+            { "id": "b", "kind": "switch", "x": 610, "y": 210, "label": "Switch B" }
+          ],
+          "links": [{ "a": "a", "b": "b", "shift": -20 }, { "a": "a", "b": "b", "shift": 20, "off": true }],
+          "notes": [{ "x": 400, "y": 275, "text": "blocked", "tone": "ask" }]
+        }
+      }
+    },
+    {
+      "say": "A LAG, a link aggregation group, joins both cables into one logical link. Then there is no loop, and both cables work.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "switch", "x": 190, "y": 210, "label": "Switch A" },
+            { "id": "b", "kind": "switch", "x": 610, "y": 210, "label": "Switch B" }
+          ],
+          "links": [{ "a": "a", "b": "b", "shift": -20 }, { "a": "a", "b": "b", "shift": 20 }],
+          "flows": [
+            { "path": ["a", "b"], "text": "video 1", "shift": -20 },
+            { "path": ["a", "b"], "text": "video 2", "shift": 20, "tone": "reply" }
+          ],
+          "notes": [{ "x": 400, "y": 120, "text": "LAG 1" }]
+        }
+      },
+      "try": "addport lag 1"
+    },
+    {
+      "say": "The VLANs belong to the LAG, not to its ports. So you set the membership and the tagging on the LAG.",
+      "see": {
+        "type": "term",
+        "prompt": "(DEMO-SW) (Config)#",
+        "lines": [
+          ["$", "interface lag 1"],
+          ["o", "(DEMO-SW) (Interface lag 1)# vlan participation include 30"],
+          ["o", "(DEMO-SW) (Interface lag 1)# vlan tagging 30"]
+        ]
+      },
+      "try": "interface lag 1"
+    },
+    {
+      "say": "Each stream stays on one cable. Two cables of one gigabit are not one cable of two gigabits.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "bars",
+          "max": 1500,
+          "limit": 1000,
+          "limitText": "one cable",
+          "items": [
+            { "label": "Stream of 700 Mbps: fits", "value": 700, "tone": "reply" },
+            { "label": "Stream of 1400 Mbps: never fits", "value": 1400, "tone": "ask" }
+          ]
+        }
+      },
+      "try": "show port-channel all"
+    }
+  ],
+  "quiz": {
+    "q": "A LAG has two cables of 1 Gbps. What is the fastest single stream that it can carry?",
+    "options": ["1 Gbps", "2 Gbps", "500 Mbps"],
+    "answer": 0,
+    "why": "One stream always stays on one cable, so its packets arrive in order. The LAG helps when there are several streams."
+  }
+}

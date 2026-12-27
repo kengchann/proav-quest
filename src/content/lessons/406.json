@@ -1,0 +1,78 @@
+{
+  "mission": 406,
+  "title": "Plan for the broken cable",
+  "scenes": [
+    {
+      "say": "Cables break, and people unplug the wrong one. So ask one question for each cable: what happens if it is gone?",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "switch", "x": 190, "y": 210, "label": "Rack" },
+            { "id": "b", "kind": "switch", "x": 610, "y": 210, "label": "Stage" }
+          ],
+          "links": [{ "a": "a", "b": "b", "off": true }],
+          "notes": [{ "x": 400, "y": 170, "text": "and now?", "tone": "ask" }]
+        }
+      }
+    },
+    {
+      "say": "In a LAG, the other cable carries on, without a visible gap. With spanning tree, the switches must first open another path. That takes a moment.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["One cable breaks", "The picture"],
+          "rows": [
+            { "cells": ["LAG", "carries on"], "tone": "reply" },
+            { "cells": ["Spanning tree", "stops for a moment"], "tone": "data" },
+            { "cells": ["No spare", "is gone"], "tone": "ask" }
+          ]
+        }
+      }
+    },
+    {
+      "say": "What is left must carry everything. Two videos of 600 fill a LAG well, but they do not fit on the one cable that remains.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "bars",
+          "max": 1400,
+          "limit": 1000,
+          "limitText": "the cable that is left",
+          "items": [
+            { "label": "Two videos of 400 Mbps", "value": 800, "tone": "reply" },
+            { "label": "Two videos of 600 Mbps", "value": 1200, "tone": "ask" }
+          ]
+        }
+      }
+    },
+    {
+      "say": "And test it. Pull a cable while the video plays, before the audience is there. Then put it back.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "The test",
+          "items": [
+            { "term": "1", "text": "all pictures are good" },
+            { "term": "2", "text": "pull one cable, and watch" },
+            { "term": "3", "text": "put it back, and watch again" }
+          ]
+        }
+      },
+      "try": "pull 0/9"
+    }
+  ],
+  "quiz": {
+    "q": "A LAG has two cables of 1 Gbps and carries two videos of 600 Mbps. One cable breaks. What happens?",
+    "options": [
+      "Nothing, that is what the LAG is for",
+      "Both videos share one cable, and do not fit",
+      "Spanning tree doubles the speed of the other cable"
+    ],
+    "answer": 1,
+    "why": "1200 Mbps do not fit on 1000 Mbps. The link survives, but the pictures break up. Plan for what is left."
+  }
+}

@@ -4,9 +4,7 @@
   "part": "Part 2: Building real networks",
   "title": "Loops and Spanning Tree (STP)",
   "about": "Why a spare cable can stop a whole network, and the protocol that prevents it.",
-  "before": [
-
-  ],
+  "before": [401, 402],
   "terms": [
     ["Redundancy", "A spare path or device that takes over when the first one fails."],
     ["Loop", "A layer 2 path that leads back to where it started."],

@@ -39,11 +39,13 @@ export function missionProblems(m, chapters) {
   for (const e of s.endpoints) need(has(e.sw, e.port), e.name + ' is on ' + e.sw + ' port ' + e.port + ', which does not exist');
   for (const l of s.links || []) for (const x of [l.a, l.b]) need(has(...x), 'a link uses ' + x.join(' port ') + ', which does not exist');
   const names = s.endpoints.map(e => e.name);
+  if (s.switches.some(x => x.stp)) for (const x of s.switches) need(!!x.stp && isText(x.mac), x.name + ': with spanning tree, every switch needs stp and mac');
   for (const e of s.endpoints) if (e.power) need(e.power.mw > 0 && !!s.switches.find(x => x.name === e.sw)?.poe, e.name + ' needs PoE, so its switch needs "poe": true');
   for (const g of m.goals || []) {
     for (const n of [...(g.names || []), ...Object.keys(g.labels || {}), ...(g.name ? [g.name] : [])]) need(names.includes(n) || (g.type === 'labels' && (s.links || []).some(l => l.b[0] === n)), 'the ' + g.type + ' goal names ' + n + ', which does not exist');
     for (const x of g.ends || []) need(has(...x), 'the ' + g.type + ' goal uses ' + x.join(' port ') + ', which does not exist');
-    for (const p of g.sw ? g.ports : []) need(has(g.sw, p), 'the ' + g.type + ' goal uses ' + g.sw + ' port ' + p + ', which does not exist');
+    for (const n of [...(g.between || []), ...(g.sw ? [g.sw] : [])]) need(s.switches.some(x => x.name === n), 'the ' + g.type + ' goal names switch ' + n + ', which does not exist');
+    for (const p of g.sw ? g.ports || [] : []) need(has(g.sw, p), 'the ' + g.type + ' goal uses ' + g.sw + ' port ' + p + ', which does not exist');
     if (g.type === 'awake') need(s.endpoints.find(e => e.name === g.name)?.power?.at > 0, 'the awake goal needs a device with power.at and power.later');
     if (g.type === 'ping') need(!!s.switches.find(x => x.name === g.from)?.mgmt, 'the ping goal starts from ' + g.from + ', which has no mgmt address');
   }

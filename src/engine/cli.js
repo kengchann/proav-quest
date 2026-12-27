@@ -18,12 +18,13 @@ const PARAM = {
   '<port>': t => /^\d+\/\d+(\/\d+)?$/.test(t) ? t : undefined,
   '<range>': t => /^\d+\/\d+(\/\d+)?(-\d+\/\d+(\/\d+)?)?$/.test(t) ? t : undefined,
   '<time>': t => { const m = t.match(/^(\d{1,5})(s|m|h)$/i); return m ? +m[1] * { s: 1, m: 60, h: 3600 }[m[2].toLowerCase()] : undefined; },
+  '<number>': t => /^\d{1,5}$/.test(t) ? +t : undefined,
   '<mw>': t => /^\d{1,6}$/.test(t) ? +t : undefined,
   '<name>': t => t,
   '<text>': t => t
 };
 const isParam = w => w !== undefined && w[0] === '<';
-const PARAM_HELP = { '<vlan>': 'VLAN number, 1 to 4093', '<ip>': 'IP address', '<port>': 'port, for example 0/5', '<range>': 'port or ports, for example 0/5 or 0/1-0/4', '<time>': 'time: 30s, 10m or 1h', '<mw>': 'power in milliwatts, 3000 to 32000', '<name>': 'name', '<text>': 'your answer' };
+const PARAM_HELP = { '<vlan>': 'VLAN number, 1 to 4093', '<ip>': 'IP address', '<port>': 'port, for example 0/5', '<range>': 'port or ports, for example 0/5 or 0/1-0/4', '<time>': 'time: 30s, 10m or 1h', '<number>': 'number', '<mw>': 'power in milliwatts, 3000 to 32000', '<name>': 'name', '<text>': 'your answer' };
 
 // Follow the typed words through a list of commands. Short forms work when only one word fits.
 function follow(cmds, typed) {

@@ -1,5 +1,6 @@
 // Commands that belong to the game, not to a switch. They work in every mode and must be typed in full.
 import { clockText } from '../state.js';
+import { activeMembers, newDrill } from '../tree.js';
 import { evaluate, moveEndpoint, changeSource, hasLink } from '../traffic.js';
 
 const LOOKS = { ok: 'playing', degraded: 'breaking up', flooding: 'playing' };
@@ -8,6 +9,19 @@ export function duration(sec) {
   const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60;
   return [h && h + ' h', m && m + ' min', s && s + ' s'].filter(Boolean).join(' ') || '0 s';
 }
+// The cables between switches: pull one out, or put it back.
+const cable = (lab, port, out) => {
+  const { sw } = lab.console;
+  if (!lab.tree) return { err: 'In this mission, the cables between the switches stay where they are.' };
+  const link = lab.links.find(l => [l.a, l.b].some(e => e[0] === sw && e[1] === port) && (l.from === undefined || lab.now >= l.from));
+  if (!link) return { err: 'No cable to another switch on port ' + port + ' of ' + sw + '.' };
+  if (!!link.out === out) return { err: 'That cable is already ' + (out ? 'out.' : 'in.') };
+  const far = link.a[0] === sw && link.a[1] === port ? link.b : link.a, { lag } = lab.switches[sw].ports[port];
+  if (out) lab.drill = { at: lab.now, lag: !!lag && activeMembers(lab, sw, lag).includes(port) };
+  else if (lab.drill.at !== null && lab.now - lab.drill.at < 60) lab.drill = newDrill();
+  link.out = out;
+  return { out: 'The cable from ' + sw + ' port ' + port + ' to ' + far.join(' port ') + ' is ' + (out ? 'out. Put it back with: plug ' + port : 'in again.') };
+};
 const MAX_WAIT = 4 * 3600;
 
 export const GAME = [
@@ -29,8 +43,8 @@ export const GAME = [
     return { out: ep.name + ' now asks for ' + src.name + ' (' + src.sends[0].group + ').' };
   } },
   { words: 'connect <name>', about: 'Move the console to another switch', run: ({ lab }, [name]) => {
-    const sw = Object.keys(lab.switches).find(n => n.toLowerCase() === name.toLowerCase());
-    if (!sw) return { err: 'No switch called ' + name + '. Here: ' + Object.keys(lab.switches).join(', ') };
+    const ours = Object.keys(lab.switches).filter(n => !lab.switches[n].guest), sw = ours.find(n => n.toLowerCase() === name.toLowerCase());
+    if (!sw) return { err: 'No switch called ' + name + '. Here: ' + ours.join(', ') };
     lab.console = { sw, mode: 'user', ports: [] };
     return { out: 'Console connected to ' + sw + '.' };
   } },
@@ -43,6 +57,8 @@ export const GAME = [
     moveEndpoint(lab, ep.name, port);
     return { out: ep.name + ' is patched into ' + port + '.' };
   } },
+  { words: 'pull <port>', about: 'Unplug a cable between two switches, at the switch you are on', run: ({ lab }, [p]) => cable(lab, p, true) },
+  { words: 'plug <port>', about: 'Put that cable back', run: ({ lab }, [p]) => cable(lab, p, false) },
   { words: 'submit <text>', about: 'Answer a goal that asks for one', run: ({ game }, [a]) => game.submit(a) },
   { words: 'hint', about: 'Show the next hint', run: ({ game }) => game.hint() },
   { words: 'lesson', about: 'Watch the lesson again', run: ({ game }) => game.lesson() }

@@ -1,0 +1,83 @@
+{
+  "mission": 401,
+  "title": "When two cables are one too many",
+  "scenes": [
+    {
+      "say": "A second cable between two switches looks safer. But together, the two cables make a loop: a path that leads back to its start.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "switch", "x": 190, "y": 210, "label": "Switch A" },
+            { "id": "b", "kind": "switch", "x": 610, "y": 210, "label": "Switch B" }
+          ],
+          "links": [{ "a": "a", "b": "b", "shift": -20 }, { "a": "a", "b": "b", "shift": 20 }]
+        }
+      }
+    },
+    {
+      "say": "A switch floods every broadcast. In a loop, the copy comes back, and is flooded again. This is a broadcast storm. In seconds, all links are full.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "switch", "x": 400, "y": 90, "label": "Switch A" },
+            { "id": "b", "kind": "switch", "x": 190, "y": 300, "label": "Switch B" },
+            { "id": "c", "kind": "switch", "x": 610, "y": 300, "label": "Switch C" }
+          ],
+          "links": [{ "a": "a", "b": "b" }, { "a": "b", "b": "c" }, { "a": "c", "b": "a" }],
+          "flows": [
+            { "path": ["a", "b", "c", "a"], "text": "copy", "tone": "ask" },
+            { "path": ["a", "c", "b", "a"], "text": "copy", "tone": "ask" }
+          ]
+        }
+      },
+      "try": "show interface 0/9"
+    },
+    {
+      "say": "The Spanning Tree Protocol, STP, finds the loop and blocks one port. The cable stays connected, as a spare.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "switch", "x": 400, "y": 90, "label": "Switch A" },
+            { "id": "b", "kind": "switch", "x": 190, "y": 300, "label": "Switch B" },
+            { "id": "c", "kind": "switch", "x": 610, "y": 300, "label": "Switch C" }
+          ],
+          "links": [{ "a": "a", "b": "b" }, { "a": "b", "b": "c", "off": true }, { "a": "c", "b": "a" }],
+          "flows": [{ "path": ["b", "a", "c"], "text": "video" }],
+          "notes": [{ "x": 400, "y": 285, "text": "blocked", "tone": "ask" }]
+        }
+      },
+      "try": "spanning-tree"
+    },
+    {
+      "say": "You can see it in the port list. Forwarding means that the port carries traffic. Discarding means that it is blocked, and waits.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Port", "STP State", "Port Role"],
+          "rows": [
+            { "cells": ["0/1", "Forwarding", "Root"], "tone": "reply" },
+            { "cells": ["0/2", "Discarding", "Alternate"], "tone": "ask" }
+          ]
+        }
+      },
+      "try": "show spanning-tree mst port summary 0 all"
+    }
+  ],
+  "quiz": {
+    "q": "What does spanning tree do with a loop?",
+    "options": [
+      "It sends the traffic over both cables",
+      "It blocks one port, and opens it when another path breaks",
+      "It turns off the slower switch"
+    ],
+    "answer": 1,
+    "why": "The blocked port carries no normal traffic, so there is no loop. The cable is ready if it is needed."
+  }
+}

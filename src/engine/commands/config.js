@@ -25,6 +25,26 @@ const poePort = fn => (ctx, args) => {
   for (const p of ctx.lab.console.ports) { fn(ctx.sw.ports[p].poe, args[0]); replugged(ctx.lab, ctx.sw.name, p); }
   return {};
 };
+// Spanning tree and LAG commands: only where the mission has them.
+const needStp = fn => (ctx, args) => ctx.sw.stp ? fn(ctx, args) || {} : { err: 'This mission does not simulate spanning tree or LAGs.' };
+const lagName = t => 'lag ' + String(t).replace(/^3\//, '');       // 3/1 is another name for lag 1
+const members = fn => needStp((ctx, [t]) => {
+  const name = lagName(t), { ports } = ctx.lab.console;
+  if (!ctx.sw.ports[name]) return { err: 'There is no ' + name + ' on ' + ctx.sw.name + '. Here: lag 1, lag 2.' };
+  if (ports.some(p => p.startsWith('lag'))) return { err: 'Use this on the ports that go into the LAG, not on the LAG itself.' };
+  for (const p of ports) fn(ctx.sw.ports[p], name);
+});
+const onLag = fn => needStp(ctx => {
+  const { ports } = ctx.lab.console;
+  if (!ports.every(p => p.startsWith('lag'))) return { err: 'This belongs to a LAG. In Config mode, type interface lag 1.' };
+  for (const p of ports) fn(ctx.sw.ports[p]);
+});
+const stpPort = fn => needStp(ctx => { for (const p of ctx.lab.console.ports) fn(ctx.sw.ports[p]); });
+const setPriority = (ctx, id, value) => {
+  if (id !== 0) return { err: 'This simulator has one spanning tree: number 0.' };
+  if (value > 61440) return { err: 'The priority goes from 0 to 61440, in steps of 4096.' };
+  ctx.sw.stp.priority = Math.floor(value / 4096) * 4096;
+};
 const unquote = t => t.replace(/^"|"$/g, '');
 const ALL = ['user', 'priv', 'vlan', 'config', 'if'];
 const UP = { user: 'user', priv: 'user', vlan: 'priv', config: 'priv', if: 'config' };
@@ -53,6 +73,23 @@ export const CONFIG = [
   { modes: ['config'], words: 'set igmp querier address <ip>', about: 'The address the querier asks from', run: ({ sw }, [ip]) => { sw.igmp.querier.address = ip; return {}; } },
   { modes: ['config'], words: 'interface <range>', about: 'Work on one port, or several: interface 0/1-0/4', run: (ctx, [r]) => pick(r)(ctx) },
 
+  { modes: ['config'], words: 'interface lag <number>', about: 'Work on a LAG: interface lag 1', run: needStp((ctx, [n]) => pick('lag ' + n)(ctx)) },
+  { modes: ['config'], words: 'spanning-tree', about: 'Turn spanning tree on for the whole switch', run: needStp(({ sw }) => { sw.stp.on = true; }) },
+  { modes: ['config'], words: 'no spanning-tree', about: 'Turn spanning tree off for the whole switch', run: needStp(({ sw }) => { sw.stp.on = false; }) },
+  { modes: ['config'], words: 'spanning-tree mst priority <number> <number>', about: 'Bridge priority. The first number is always 0 here: spanning-tree mst priority 0 4096', run: needStp((ctx, [id, value]) => setPriority(ctx, id, value)) },
+  { modes: ['config'], words: 'no spanning-tree mst priority <number>', about: 'Bridge priority back to 32768', run: needStp((ctx, [id]) => setPriority(ctx, id, 32768)) },
+  { modes: ['config'], words: 'spanning-tree bpduguard', about: 'Turn off an edge port as soon as it hears another switch', run: needStp(({ sw }) => { sw.stp.guard = true; }) },
+  { modes: ['config'], words: 'no spanning-tree bpduguard', about: 'Turn BPDU guard off', run: needStp(({ sw }) => { sw.stp.guard = false; }) },
+
+  { modes: ['if'], words: 'spanning-tree edgeport', about: 'This port leads to a device, never to a switch', run: stpPort(p => { p.edge = true; }) },
+  { modes: ['if'], words: 'no spanning-tree edgeport', about: 'This port may lead to a switch', run: stpPort(p => { p.edge = false; }) },
+  { modes: ['if'], words: 'addport lag <number>', about: 'Put the port in a LAG: addport lag 1', run: members((p, name) => { p.lag = name; }) },
+  { modes: ['if'], words: 'addport <port>', about: 'The same, with the other name of the LAG: 3/1 is lag 1', run: members((p, name) => { p.lag = name; }) },
+  { modes: ['if'], words: 'deleteport lag <number>', about: 'Take the port out of a LAG', run: members((p, name) => { if (p.lag === name) p.lag = null; }) },
+  { modes: ['if'], words: 'deleteport <port>', about: 'The same, with the other name of the LAG', run: members((p, name) => { if (p.lag === name) p.lag = null; }) },
+  { modes: ['if'], words: 'port-channel static', about: 'The LAG works without LACP. Both ends must be static', run: onLag(p => { p.static = true; }) },
+  { modes: ['if'], words: 'no port-channel static', about: 'The LAG uses LACP. Both ends must use it', run: onLag(p => { p.static = false; }) },
+
   { modes: ['if'], words: 'vlan participation include <vlan>', about: 'Make the port a member of a VLAN', run: needVlan(eachPort((p, id) => { if (!p.member.includes(id)) p.member.push(id); })) },
   { modes: ['if'], words: 'vlan participation exclude <vlan>', about: 'Take the port out of a VLAN', run: needVlan(eachPort((p, id) => { p.member = without(p.member, id); p.tagged = without(p.tagged, id); })) },
   { modes: ['if'], words: 'set igmp fast-leave', about: 'Stop a stream at once when a display on this port leaves', run: eachPort(p => { p.fastLeave = true; }) },
@@ -69,5 +106,5 @@ export const CONFIG = [
   { modes: ['if'], words: 'poe power limit class-based', about: 'Let the class of the device decide the limit (the default)', run: poePort(p => { p.limitType = 'class'; p.limit = MAX_POE; }) },
   { modes: ['if'], words: 'no poe power limit', about: 'Back to the default limit', run: poePort(p => { p.limitType = 'class'; p.limit = MAX_POE; }) },
   { modes: ['if'], words: 'shutdown', about: 'Turn the port off', run: eachPort(p => { p.admin = false; }) },
-  { modes: ['if'], words: 'no shutdown', about: 'Turn the port on', run: eachPort((p, _, ctx, name) => { if (!p.admin) { p.admin = true; replugged(ctx.lab, ctx.sw.name, name); } }) }
+  { modes: ['if'], words: 'no shutdown', about: 'Turn the port on', run: eachPort((p, _, ctx, name) => { if (p.guarded) p.guarded = false; if (!p.admin) { p.admin = true; replugged(ctx.lab, ctx.sw.name, name); } }) }
 ];
