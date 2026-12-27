@@ -1,9 +1,12 @@
 // Goal checks. Goals look at the state of the lab, never at what was typed.
 import { allCabled, lagBetween, rootSeen } from './tree.js';
-import { vlanOf, hasLink } from './reach.js';
+import { vlanOf, hasLink, connected, portUp } from './reach.js';
+import { corrects } from './clock.js';
+import { snoops } from './spread.js';
+import { clone } from './state.js';
 import { ipNum, sameNet } from './ip.js';
 import { talks } from './routing.js';
-import { queries, snoops, evaluate, answers, connected } from './traffic.js';
+import { queries, evaluate, answers } from './traffic.js';
 
 const device = (lab, name) => lab.endpoints.find(e => e.name === name);
 const portOf = (lab, ep) => lab.switches[ep.sw].ports[ep.port];
@@ -71,6 +74,17 @@ export const GOALS = {
   }) },
   // these displays play, each one in its own VLAN, and no other device gets video
   viewing: { needs: ['names'], test: (lab, g) => { const r = evaluate(lab); return atHome(lab, g) && !r.swamped.length && r.streams.filter(s => g.names.includes(s.receiver)).every(s => s.status === 'ok'); } },
+  // these devices all follow this clock. With "backup": if it disappears, they all follow that one instead
+  clock: { needs: ['names', 'leader'], test: (lab, g) => {
+    const all = (l, names, leader) => { const { clocks } = evaluate(l); return names.every(n => hasLink(l, device(l, n)) && clocks.find(c => c.name === n)?.leader === leader); };
+    if (!all(lab, g.names, g.leader)) return false;
+    if (!g.backup) return true;
+    const without = clone(lab);
+    delete device(without, g.leader).ptp;
+    return all(without, g.names.filter(n => n !== g.leader), g.backup);
+  } },
+  // every switch corrects the PTP messages, on every port that is in use
+  transparent: { needs: [], test: lab => Object.values(lab.switches).every(sw => corrects(sw, ...Object.keys(sw.ports).filter(p => portUp(lab, sw.name, p)))) },
   // both ends of a link send this VLAN with a tag, and still carry the VLAN they use without one
   trunk: { needs: ['vlan', 'ends'], test: (lab, g) => g.ends.every(([sw, port]) => { const p = lab.switches[sw].ports[port]; return p.admin && p.member.includes(g.vlan) && p.tagged.includes(g.vlan) && p.member.includes(p.pvid) && p.pvid !== g.vlan; }) },
   // answered with "submit"; the game remembers the right answer
@@ -90,7 +104,7 @@ export const GOALS = {
     const { at, name, left } = lab.change;
     return at !== null && lab.okSince !== null && lab.okSince <= at && (!g.names || (g.names.includes(name) && left.some(n => g.names.includes(n))));
   } },
-  // every stream has been ok, without a break, for this long
+  // every picture and every sound has been ok, without a break, for this long
   held: { needs: ['minutes'], test: (lab, g) => lab.okSince !== null && lab.now - lab.okSince >= g.minutes * 60 }
 };
 export const goalMet = (goal, lab) => GOALS[goal.type].test(lab, goal);

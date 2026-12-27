@@ -119,7 +119,7 @@ test('damaged progress never breaks the game', async () => {
 test('missions open in order in each chapter, and a new player starts at the first', async () => {
   const g = await fresh({}), open = () => g.missionList().filter(m => m.open).map(m => m.id);
   assert.deepEqual([g.mission().id, open(), g.chooseMission(102), g.chooseMission(999)], [101, [101], false, false]);
-  assert.deepEqual(g.chapterList().map(c => [c.number, c.done, c.all, c.here]), [[1, 0, 5, true], [2, 0, 5, false], [3, 0, 6, false], [4, 0, 6, false], [5, 0, 6, false]]);
+  assert.deepEqual(g.chapterList().map(c => [c.number, c.done, c.all, c.here]), [[1, 0, 5, true], [2, 0, 5, false], [3, 0, 6, false], [4, 0, 6, false], [5, 0, 6, false], [6, 0, 6, false]]);
   assert.deepEqual(['rack-room', 'zones', 'stream-hall'].map(g.chapterStart), [101, 201, 301]);
   assert.equal(g.chooseMission(301), true);
   assert.equal(type(g, ['enable', 'vlan database', 'set igmp 20']).won, 60);
@@ -127,7 +127,7 @@ test('missions open in order in each chapter, and a new player starts at the fir
   assert.deepEqual([g.chapterStart('stream-hall'), g.chapterList()[2].done], [302, 1]);
 });
 test('after the last mission of a chapter comes the next chapter', async () => {
-  for (const [id, next] of [[105, 201], [205, 301], [306, 401], [406, 501], [506, undefined]]) assert.equal((await fresh({ cur: id, seen: { [id]: true } })).nextMission()?.id, next);
+  for (const [id, next] of [[105, 201], [205, 301], [306, 401], [406, 501], [506, 601], [606, undefined]]) assert.equal((await fresh({ cur: id, seen: { [id]: true } })).nextMission()?.id, next);
 });
 test('a camera that lost its power is still off after a refresh', async () => {
   let g = await fresh({ cur: 104, seen: { 104: true } });

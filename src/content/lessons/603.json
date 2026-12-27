@@ -1,0 +1,65 @@
+{
+  "mission": 603,
+  "title": "In and out",
+  "scenes": [
+    {
+      "say": "To know how long a message stayed, the switch looks at its clock twice: when the message comes in, and when it goes out.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "c", "kind": "clock", "x": 150, "y": 210, "label": "Leader" },
+            { "id": "s", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+            { "id": "a", "kind": "speaker", "x": 650, "y": 210, "label": "Speaker" }
+          ],
+          "links": [{ "a": "c", "b": "s" }, { "a": "s", "b": "a" }],
+          "flows": [{ "path": ["c", "s", "a"], "text": "time" }],
+          "notes": [{ "x": 290, "y": 160, "text": "in", "tone": "reply" }, { "x": 510, "y": 160, "text": "out", "tone": "reply" }]
+        }
+      }
+    },
+    {
+      "say": "So the transparent clock has two settings: one for the whole switch, and one for each port. If one of them is off, there is no correction.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Whole switch", "Port", "Result"],
+          "rows": [
+            { "cells": ["on", "on", "corrected"], "tone": "reply" },
+            { "cells": ["on", "off", "not corrected"], "tone": "ask" },
+            { "cells": ["off", "on", "not corrected"], "tone": "ask" }
+          ]
+        }
+      },
+      "try": "show ptp clock e2e-transparent"
+    },
+    {
+      "say": "With several switches in a row, use the devices as a map. The first bad one tells you where to look: just before it.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "c", "kind": "clock", "x": 80, "y": 210, "label": "Leader" },
+            { "id": "a", "kind": "switch", "x": 260, "y": 210, "label": "Switch 1" },
+            { "id": "b", "kind": "switch", "x": 450, "y": 210, "label": "Switch 2" },
+            { "id": "d", "kind": "switch", "x": 640, "y": 210, "label": "Switch 3" },
+            { "id": "x", "kind": "speaker", "x": 450, "y": 70, "label": "Good" },
+            { "id": "y", "kind": "speaker", "x": 640, "y": 70, "label": "Bad" }
+          ],
+          "links": [{ "a": "c", "b": "a" }, { "a": "a", "b": "b" }, { "a": "b", "b": "d" }, { "a": "b", "b": "x" }, { "a": "d", "b": "y" }],
+          "notes": [{ "x": 545, "y": 180, "text": "here?", "tone": "ask" }]
+        }
+      },
+      "try": "clocks"
+    }
+  ],
+  "quiz": {
+    "q": "Speakers on switch 2 are fine, speakers on switch 3 click. All switches are in a row, and the leader is on switch 1. Where do you look first?",
+    "options": ["At switch 1", "At the ports between switch 2 and switch 3", "At the leader"],
+    "answer": 1,
+    "why": "Up to switch 2, the time is right. So it gets lost after that."
+  }
+}

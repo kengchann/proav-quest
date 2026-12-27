@@ -1,20 +1,18 @@
 // "show" commands. Output is always built from the state of the switch.
 // Names, fields and layouts follow NETGEAR's M4250/M4350 CLI manual (202-12843-05). docs/VERIFY.md lists
 // what the manual leaves open and the fields this simulator leaves out.
+import { table } from './table.js';
 import { portUp, vlanOf, powered, poeDraw, reachFrom } from '../reach.js';
 import { queries, subscribers, rates, answers, heardQuerier, neighbour, stpState } from '../traffic.js';
 import { faces, faceUp, pimWorks, igmpWorks, routedTo } from '../routing.js';
 import { maskBits, rangeOf, ipText } from '../ip.js';
+import { corrects } from '../clock.js';
+import { NO_PTP } from './config.js';
 import { bridgeId, portId, rootSeen, activeMembers } from '../tree.js';
 
 const row = (label, value) => label.padEnd(47, '.') + ' ' + value;
 const onOff = b => b ? 'Enable' : 'Disable';
 const enabled = b => b ? 'Enabled' : 'Disabled';
-const table = (heads, rows) => {
-  const w = heads[0].map((_, i) => Math.max(...[...heads, ...rows].map(r => String(r[i]).length)));
-  const line = r => r.map((c, i) => String(c).padEnd(w[i])).join('  ').trimEnd();
-  return [...heads.map(line), w.map(n => '-'.repeat(n)).join('  '), ...rows.map(line)].join('\n');
-};
 const list = a => a.length ? a.join(', ') : 'None';
 // The manual: show works in privileged mode and every deeper mode. The show vlan commands also work at the > prompt.
 const modes = ['priv', 'vlan', 'config', 'if', 'ifvlan', 'pool'], anyMode = ['user', ...modes];
@@ -160,6 +158,9 @@ export const SHOW = [
   { modes: anyMode, words: 'show ip mroute summary', about: 'Which multicast goes from which VLAN to which other VLANs', run: l3Show(({ lab, sw }) =>
     table([['Source IP', 'Group IP', 'Protocol', 'Incoming Interface', 'Outgoing Interface List']], lab.endpoints.flatMap(e => e.sends.flatMap(s => reachFrom(lab, e).filter(at => at.sw === sw.name && pimWorks(sw, at.vlan)).map(at =>
       [e.ip, s.group, 'PIMDM', face(at.vlan), routedTo(lab, sw.name, at.vlan, e, s.group).map(face).join(', ')]))))) },
+
+  { modes, words: 'show ptp clock e2e-transparent', about: 'Is the PTP transparent clock on, for the switch and for each port', run: ({ lab, sw }) => sw.ptp ? { out:
+    row('PTP TC mode', enabled(sw.ptp.on)) + '\n\n' + table([['Interface', 'Configured Mode', 'Operational Mode']], Object.keys(sw.ports).map(p => [p, enabled(sw.ports[p].ptp), enabled(corrects(sw, p) && portUp(lab, sw.name, p))])) } : NO_PTP },
 
   { modes: anyMode, words: 'show spanning-tree', about: 'Spanning tree on this switch: its bridge ID, and who the root is', run: ({ lab, sw }) => {
     if (!sw.stp) return NO_STP;

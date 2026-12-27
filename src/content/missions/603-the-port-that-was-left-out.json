@@ -1,0 +1,244 @@
+{
+  "id": 603,
+  "rev": 1,
+  "chapter": "clock-tower",
+  "title": "The port that was left out",
+  "xp": 100,
+  "story": [
+    "18:20. The balcony has new speakers and a new display. The display is perfect. The speakers click.",
+    "\"The transparent clock is on, on all three switches,\" says the installer. \"I checked it myself.\" You believe them. But is it on everywhere?",
+    "The stage is fine, and the balcony is not. The fault is somewhere on the way."
+  ],
+  "facts": [
+    "The switches are in a row: FOH-SW1, then STAGE-SW2, then BAL-SW3.",
+    "FOH-SW1 to STAGE-SW2 is port 0/10 at both ends. STAGE-SW2 to BAL-SW3 is port 0/9 at both ends.",
+    "The video for the balcony, 700 Mbps, goes the whole way.",
+    "The transparent clock has a setting for the switch, and one for each port. Both must be on.",
+    "`connect STAGE-SW2` moves your console to that switch."
+  ],
+  "setup": {
+    "clock": "18:20",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video", "30": "Audio" },
+        "access": { "20": ["0/7-0/8"], "30": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "ptp": {  },
+        "portConfig": { "0/10": { "member": [1, 20, 30], "tagged": [20, 30] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            },
+            "30": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.30.0.1", "interval": 60, "vlans": [20, 30] }
+        }
+      },
+      {
+        "name": "STAGE-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video", "30": "Audio" },
+        "access": { "20": ["0/7-0/8"], "30": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "ptp": { "off": ["0/9"] },
+        "portConfig": { "0/9": { "member": [1, 20, 30], "tagged": [20, 30] }, "0/10": { "member": [1, 20, 30], "tagged": [20, 30] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            },
+            "30": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.30.0.2", "interval": 60, "vlans": [] }
+        }
+      },
+      {
+        "name": "BAL-SW3",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video", "30": "Audio" },
+        "access": { "20": ["0/7-0/8"], "30": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.3" },
+        "ptp": {  },
+        "portConfig": { "0/9": { "member": [1, 20, 30], "tagged": [20, 30] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            },
+            "30": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.30.0.3", "interval": 60, "vlans": [] }
+        }
+      }
+    ],
+    "links": [{ "a": ["FOH-SW1", "0/10"], "b": ["STAGE-SW2", "0/10"] }, { "a": ["STAGE-SW2", "0/9"], "b": ["BAL-SW3", "0/9"] }],
+    "endpoints": [
+      {
+        "name": "CLOCK-1",
+        "kind": "clock",
+        "sw": "FOH-SW1",
+        "port": "0/1",
+        "ip": "10.30.0.11",
+        "mac": "02:60:00:00:30:11",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 6 }
+      },
+      {
+        "name": "MIXER-1",
+        "kind": "mixer",
+        "sw": "FOH-SW1",
+        "port": "0/2",
+        "ip": "10.30.0.12",
+        "mac": "02:60:00:00:30:12",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 248 }
+      },
+      {
+        "name": "AMP-1",
+        "kind": "speaker",
+        "sw": "STAGE-SW2",
+        "port": "0/1",
+        "ip": "10.30.0.21",
+        "mac": "02:60:00:00:30:21",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 248 },
+        "plays": "MIXER-1",
+        "screen": "Stage speakers"
+      },
+      {
+        "name": "AMP-2",
+        "kind": "speaker",
+        "sw": "BAL-SW3",
+        "port": "0/1",
+        "ip": "10.30.0.22",
+        "mac": "02:60:00:00:30:22",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 248 },
+        "plays": "MIXER-1",
+        "screen": "Balcony left"
+      },
+      {
+        "name": "AMP-3",
+        "kind": "speaker",
+        "sw": "BAL-SW3",
+        "port": "0/2",
+        "ip": "10.30.0.23",
+        "mac": "02:60:00:00:30:23",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 248 },
+        "plays": "MIXER-1",
+        "screen": "Balcony right"
+      },
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/7",
+        "ip": "10.20.0.11",
+        "mac": "02:60:00:00:20:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 700 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "BAL-SW3",
+        "port": "0/7",
+        "ip": "10.20.0.21",
+        "mac": "02:60:00:00:20:21",
+        "wants": "239.1.1.1",
+        "screen": "Balcony wall"
+      }
+    ]
+  },
+  "goals": [
+    { "type": "transparent", "text": "The transparent clock works on every port that is in use, on all three switches" },
+    { "type": "held", "text": "The video plays and the sound is clear for 10 minutes", "minutes": 10 }
+  ],
+  "commands": [
+    "clocks",
+    "streams",
+    "connect STAGE-SW2",
+    "enable",
+    "show ptp clock e2e-transparent",
+    "configure",
+    "interface 0/9",
+    "ptp clock e2e-transparent",
+    "connect BAL-SW3",
+    "wait 10m"
+  ],
+  "hints": [
+    "Use `clocks` like a map. The stage is good, the balcony is bad. So the time gets lost between STAGE-SW2 and the speakers on the balcony.",
+    "Look at `show ptp clock e2e-transparent` on STAGE-SW2 and on BAL-SW3. Read the list of ports, not only the first line, and compare the column Configured Mode. Which port leads to the balcony?",
+    "On STAGE-SW2: `enable`, `configure`, `interface 0/9`, `ptp clock e2e-transparent`. Then `wait 10m`."
+  ],
+  "debrief": [
+    "The transparent clock was on for the switch, but off on port 0/9, the one that leads to the balcony. The switch can only correct a message if it measures it on the way in and on the way out.",
+    "You found the place without looking at every port. The first device with a wrong time shows where to look: at the last switch before it, and the one before that.",
+    "A setting that exists twice, once for the switch and once for the port, is easy to miss. \"It is on\" is only half an answer. IGMP and the querier are the same."
+  ],
+  "askCustomer": [
+    "Which is the first place, counted from the clock leader, where the sound is bad?",
+    "Is the setting on for the switch only, or also on the ports between the switches?"
+  ]
+}

@@ -17,9 +17,14 @@ function renderHeader() {
   $('savenote').textContent = saveWorks ? 'Progress saves in this browser.' : 'This browser is not letting the game save. Progress will be lost when you close the page.';
 }
 function renderWall() {
-  const l = lab(), { swamped } = evaluate(l);
+  const l = lab(), { swamped, clocks } = evaluate(l);
   $('clock').textContent = clockText(l);
   $('wall').replaceChildren(...l.endpoints.filter(e => e.screen).map(e => {
+    if (e.ptp) {
+      const { sound } = clocks.find(c => c.name === e.name), tile = mk('div', 'disp panel' + (sound === 'clean' ? '' : ' slow'));
+      tile.append(mk('div', 'pic', { clean: '♪', clicks: '♪ ✕ ♪' }[sound] || '✕'), mk('b', '', e.screen), mk('span', '', e.name), mk('em', '', { clean: 'Clear sound', clicks: 'Clicking' }[sound] || 'No sound'));
+      return tile;
+    }
     if (!e.wants) {
       const why = trouble(l, e), off = !hasLink(l, e) || !!why, slow = swamped.includes(e.name), tile = mk('div', 'disp panel' + (off || slow ? ' slow' : ''));
       tile.append(mk('div', 'pic', off ? '✕' : slow ? '…' : '✓'), mk('b', '', e.screen), mk('span', '', e.name), mk('em', '', !hasLink(l, e) ? 'No link' : why ? why[0].toUpperCase() + why.slice(1) : slow ? 'Crawling' : 'Working'));

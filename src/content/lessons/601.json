@@ -1,0 +1,70 @@
+{
+  "mission": 601,
+  "title": "One clock for everybody",
+  "scenes": [
+    {
+      "say": "Digital sound is a row of numbers, often 48,000 every second. The mixer sends them, and the speaker plays them. Both need the same idea of a second.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "m", "kind": "mixer", "x": 150, "y": 210, "label": "Mixer", "sub": "48,000 per second" },
+            { "id": "s", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+            { "id": "a", "kind": "speaker", "x": 650, "y": 210, "label": "Speaker", "sub": "48,000 per second" }
+          ],
+          "links": [{ "a": "m", "b": "s" }, { "a": "s", "b": "a" }],
+          "flows": [{ "path": ["m", "s", "a"], "text": "sound" }]
+        }
+      },
+      "try": "streams"
+    },
+    {
+      "say": "The Precision Time Protocol, PTP, gives them one clock. One device leads: the grandmaster. All others follow it.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "c", "kind": "clock", "x": 130, "y": 210, "label": "Grandmaster" },
+            { "id": "s", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+            { "id": "m", "kind": "mixer", "x": 670, "y": 90, "label": "Mixer" },
+            { "id": "a", "kind": "speaker", "x": 670, "y": 320, "label": "Speaker" }
+          ],
+          "links": [{ "a": "c", "b": "s" }, { "a": "s", "b": "m" }, { "a": "s", "b": "a" }],
+          "flows": [{ "path": ["c", "s", "m"], "text": "time" }, { "path": ["c", "s", "a"], "text": "time" }]
+        }
+      },
+      "try": "clocks"
+    },
+    {
+      "say": "Nobody types in who leads. The devices compare themselves. First comes priority 1, then the class, which says how good the clock is. The lower number wins.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Compared", "CLOCK-1", "Laptop"],
+          "rows": [{ "cells": ["1. Priority 1", "128", "1 wins"], "tone": "ask" }, { "cells": ["2. Class", "6", "not looked at"] }]
+        }
+      }
+    },
+    {
+      "say": "With the same priority 1, the class decides. The good clock wins, as it should.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Compared", "CLOCK-1", "Laptop"],
+          "rows": [{ "cells": ["1. Priority 1", "128", "128"] }, { "cells": ["2. Class", "6 wins", "248"], "tone": "reply" }]
+        }
+      },
+      "try": "setclock REC-1 priority 128"
+    }
+  ],
+  "quiz": {
+    "q": "Clock A has priority 1 = 100 and class 248. Clock B has priority 1 = 128 and class 6. Who leads?",
+    "options": ["A, because priority 1 is compared first", "B, because it is the better clock", "Both, they share the work"],
+    "answer": 0,
+    "why": "The lower priority 1 wins at once. The class only counts when priority 1 is the same."
+  }
+}

@@ -59,3 +59,8 @@ export function reach(lab, start) {
   return list;
 }
 export const reachFrom = (lab, ep) => { const vlan = vlanOf(lab, ep); return vlan === null ? [] : reach(lab, { sw: ep.sw, vlan, from: ep.port }); };
+// Can two devices talk to each other at layer 2, in both directions?
+export function connected(lab, a, b) {
+  const one = (x, y) => { const v = vlanOf(lab, y); return v !== null && (reachFrom(lab, x).some(at => at.sw === y.sw && at.vlan === v)); };
+  return one(a, b) && one(b, a);
+}

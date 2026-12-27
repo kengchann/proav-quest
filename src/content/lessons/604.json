@@ -1,0 +1,79 @@
+{
+  "mission": 604,
+  "title": "Clock messages are multicast",
+  "scenes": [
+    {
+      "say": "The grandmaster does not send its time to each device. It sends it once, to a multicast group: 224.0.1.129. All PTP devices join this group.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "c", "kind": "clock", "x": 130, "y": 210, "label": "Grandmaster" },
+            { "id": "s", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+            { "id": "m", "kind": "mixer", "x": 670, "y": 90, "label": "Mixer" },
+            { "id": "a", "kind": "speaker", "x": 670, "y": 320, "label": "Speaker" }
+          ],
+          "links": [{ "a": "c", "b": "s" }, { "a": "s", "b": "m" }, { "a": "s", "b": "a" }],
+          "flows": [{ "path": ["c", "s", "m"], "text": "224.0.1.129" }, { "path": ["c", "s", "a"], "text": "224.0.1.129" }]
+        }
+      },
+      "try": "show igmpsnooping group"
+    },
+    {
+      "say": "With IGMP snooping, the switch sends a group only to ports that asked for it. And it forgets a port when nobody asks again.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Group", "Port", "Time left"],
+          "rows": [
+            { "cells": ["224.0.1.129", "0/3", "260 s"], "tone": "reply" },
+            { "cells": ["224.0.1.129", "0/3", "60 s"] },
+            { "cells": ["224.0.1.129", "0/3", "removed"], "tone": "ask" }
+          ]
+        }
+      },
+      "try": "wait 5m"
+    },
+    {
+      "say": "Then the clocks do not hear each other. Each one thinks that it is the best, and leads. The sound still flows, but nobody has the same time.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "c", "kind": "clock", "x": 130, "y": 210, "label": "Leader?" },
+            { "id": "s", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+            { "id": "m", "kind": "mixer", "x": 670, "y": 90, "label": "Leader?" },
+            { "id": "a", "kind": "speaker", "x": 670, "y": 320, "label": "Leader?" }
+          ],
+          "links": [{ "a": "c", "b": "s" }, { "a": "s", "b": "m" }, { "a": "s", "b": "a" }]
+        }
+      },
+      "try": "clocks"
+    },
+    {
+      "say": "The querier keeps the list fresh. It must be on for the switch, and for each VLAN that carries multicast. The VLAN with the sound is one of them.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "Both are needed",
+          "items": [{ "term": "Switch", "text": "set igmp querier, in Config mode" }, { "term": "VLAN", "text": "set igmp querier 30, in VLAN mode" }]
+        }
+      },
+      "try": "set igmp querier 30"
+    }
+  ],
+  "quiz": {
+    "q": "After some minutes, every device says that it is the clock leader. What is a likely reason?",
+    "options": [
+      "The speakers are too loud",
+      "The PTP multicast is no longer forwarded, for example because there is no querier",
+      "The clocks have different colours"
+    ],
+    "answer": 1,
+    "why": "A device leads when it hears no better clock. So look for what stops the messages."
+  }
+}

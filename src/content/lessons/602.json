@@ -1,0 +1,79 @@
+{
+  "mission": 602,
+  "title": "The switch that tells how long it took",
+  "scenes": [
+    {
+      "say": "A follower sets its clock from messages of the grandmaster. For that, it must know how long each message was on its way.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "c", "kind": "clock", "x": 150, "y": 210, "label": "Grandmaster" },
+            { "id": "s", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+            { "id": "a", "kind": "speaker", "x": 650, "y": 210, "label": "Speaker" }
+          ],
+          "links": [{ "a": "c", "b": "s" }, { "a": "s", "b": "a" }],
+          "flows": [{ "path": ["c", "s", "a"], "text": "it is 16:00:00" }]
+        }
+      }
+    },
+    {
+      "say": "In a busy switch, the message waits behind video. Sometimes long, sometimes not at all. The follower cannot know that, so its clock jumps.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "bars",
+          "max": 12,
+          "unit": "microseconds",
+          "note": "Example: how long a message may wait. Clear sound needs 1 microsecond or better.",
+          "items": [{ "label": "Empty switch", "value": 0.3, "tone": "reply" }, { "label": "Switch with much video", "value": 10, "tone": "ask" }]
+        }
+      },
+      "try": "show interface 0/10"
+    },
+    {
+      "say": "A transparent clock is a switch that measures the wait. It writes the time into the correction field of the message.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "split",
+          "parts": [
+            { "text": "It is 16:00:00", "label": "time", "tone": "data" },
+            { "text": "+ 9.6 microseconds", "label": "correction field", "tone": "reply" }
+          ],
+          "note": "The follower adds both, and knows the right time."
+        }
+      },
+      "try": "ptp clock e2e-transparent"
+    },
+    {
+      "say": "One switch without it is enough to spoil the time. So look at every switch between the leader and the speaker.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "c", "kind": "clock", "x": 90, "y": 210, "label": "Leader" },
+            { "id": "s", "kind": "switch", "x": 300, "y": 210, "label": "Switch A", "sub": "corrects" },
+            { "id": "t", "kind": "switch", "x": 510, "y": 210, "label": "Switch B", "sub": "does not" },
+            { "id": "a", "kind": "speaker", "x": 710, "y": 210, "label": "Speaker" }
+          ],
+          "links": [{ "a": "c", "b": "s" }, { "a": "s", "b": "t" }, { "a": "t", "b": "a" }],
+          "notes": [{ "x": 510, "y": 130, "text": "time gets lost here", "tone": "ask" }]
+        }
+      },
+      "try": "show ptp clock e2e-transparent"
+    }
+  ],
+  "quiz": {
+    "q": "What does a transparent clock do?",
+    "options": [
+      "It leads all other clocks",
+      "It makes PTP messages faster",
+      "It measures how long a PTP message stays in the switch, and writes that into the message"
+    ],
+    "answer": 2,
+    "why": "The message still waits. But the follower knows for how long, and can correct its clock."
+  }
+}

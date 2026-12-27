@@ -1,0 +1,192 @@
+{
+  "id": 602,
+  "rev": 1,
+  "chapter": "clock-tower",
+  "title": "Fine until the video starts",
+  "xp": 100,
+  "story": [
+    "16:00. At the sound check, everything was perfect. Then the video for the stage started, and the stage speakers began to click. The speaker in the control room is fine.",
+    "\"So the video is too big,\" says the stage manager. But there is still room on the cable.",
+    "It is not the sound that has a problem. It is the time."
+  ],
+  "facts": [
+    "FOH-SW1 and STAGE-SW2 are joined by port 0/10, 1 Gbps. Video (VLAN 20, 800 Mbps) and sound (VLAN 30) share this cable.",
+    "CLOCK-1 is the grandmaster, and that is right. It is connected to FOH-SW1.",
+    "A PTP message that waits in a busy switch arrives late. A transparent clock measures this wait, and writes it into the message.",
+    "`clocks` shows how far off each device may be. For clear sound, it must be 1 microsecond or better.",
+    "The video must keep playing."
+  ],
+  "setup": {
+    "clock": "16:00",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video", "30": "Audio" },
+        "access": { "20": ["0/7-0/8"], "30": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "ptp": { "on": false },
+        "portConfig": { "0/10": { "member": [1, 20, 30], "tagged": [20, 30] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            },
+            "30": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.30.0.1", "interval": 60, "vlans": [20, 30] }
+        }
+      },
+      {
+        "name": "STAGE-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video", "30": "Audio" },
+        "access": { "20": ["0/7-0/8"], "30": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "ptp": {  },
+        "portConfig": { "0/10": { "member": [1, 20, 30], "tagged": [20, 30] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            },
+            "30": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.30.0.2", "interval": 60, "vlans": [] }
+        }
+      }
+    ],
+    "links": [{ "a": ["FOH-SW1", "0/10"], "b": ["STAGE-SW2", "0/10"] }],
+    "endpoints": [
+      {
+        "name": "CLOCK-1",
+        "kind": "clock",
+        "sw": "FOH-SW1",
+        "port": "0/1",
+        "ip": "10.30.0.11",
+        "mac": "02:60:00:00:30:11",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 6 }
+      },
+      {
+        "name": "MIXER-1",
+        "kind": "mixer",
+        "sw": "FOH-SW1",
+        "port": "0/2",
+        "ip": "10.30.0.12",
+        "mac": "02:60:00:00:30:12",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 248 }
+      },
+      {
+        "name": "AMP-1",
+        "kind": "speaker",
+        "sw": "FOH-SW1",
+        "port": "0/3",
+        "ip": "10.30.0.21",
+        "mac": "02:60:00:00:30:21",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 248 },
+        "plays": "MIXER-1",
+        "screen": "Control room"
+      },
+      {
+        "name": "AMP-2",
+        "kind": "speaker",
+        "sw": "STAGE-SW2",
+        "port": "0/1",
+        "ip": "10.30.0.22",
+        "mac": "02:60:00:00:30:22",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 248 },
+        "plays": "MIXER-1",
+        "screen": "Stage speakers"
+      },
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/7",
+        "ip": "10.20.0.11",
+        "mac": "02:60:00:00:20:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 800 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "STAGE-SW2",
+        "port": "0/7",
+        "ip": "10.20.0.21",
+        "mac": "02:60:00:00:20:21",
+        "wants": "239.1.1.1",
+        "screen": "Stage wall"
+      }
+    ]
+  },
+  "goals": [
+    { "type": "transparent", "text": "The transparent clock works on both switches" },
+    { "type": "held", "text": "The video plays and the sound is clear for 10 minutes", "minutes": 10 }
+  ],
+  "commands": [
+    "streams",
+    "clocks",
+    "enable",
+    "show interface 0/10",
+    "show ptp clock e2e-transparent",
+    "connect STAGE-SW2",
+    "connect FOH-SW1",
+    "enable",
+    "configure",
+    "ptp clock e2e-transparent",
+    "wait 10m"
+  ],
+  "hints": [
+    "Compare AMP-1 and AMP-2 in `clocks`. Both follow the right clock, but one is much further off. Which cable lies between them, and how busy is it (`show interface 0/10`)?",
+    "The way to the stage goes through two switches. Look at both of them: `enable`, then `show ptp clock e2e-transparent`. One of them does not correct the time.",
+    "On FOH-SW1: `enable`, `configure`, `ptp clock e2e-transparent`. Look at `clocks` again, then `wait 10m`."
+  ],
+  "debrief": [
+    "The transparent clock was off on FOH-SW1. Each PTP message to the stage had to wait behind video packets, sometimes longer, sometimes shorter. The stage could not know how long, so its clock was some microseconds off.",
+    "With the transparent clock, the switch measures how long each message stays inside, and adds that time to the correction field in the message. The follower subtracts it. The wait is still there, but now it is known.",
+    "Without video, the switch was almost empty and nobody noticed the fault. So test sound and video together, as busy as they will be in the show."
+  ],
+  "askCustomer": ["Does the sound also click when the video is off?", "Is the PTP transparent clock on, on every switch between the clock leader and the speakers?"]
+}

@@ -1,0 +1,165 @@
+{
+  "id": 30,
+  "order": 29,
+  "part": "Part 3: From networks to ProAV",
+  "title": "PTP and your switches",
+  "about": "Transparent clocks, boundary clocks, and why PTP needs IGMP too.",
+  "before": [602, 603, 604, 606],
+  "terms": [
+    ["Residence time", "How long a message stays inside a switch."],
+    ["Jitter", "The delay is not always the same: some messages wait longer than others."],
+    ["Transparent clock", "A switch that measures the residence time, and writes it into the PTP message."],
+    ["Correction field", "The place in a PTP version 2 message for this time."],
+    ["End-to-end, E2E", "The follower measures the delay of the whole way to the grandmaster. The switches only correct."],
+    ["Boundary clock", "A switch that follows the grandmaster itself, and leads the devices behind it."]
+  ],
+  "scenes": [
+    {
+      "say": ["PTP wants to be exact to a microsecond. But between the clocks there are switches.", "And in a switch, a message may have to wait."],
+      "see": { "type": "title", "big": "PTP and your switches", "small": "Where does the time go?" }
+    },
+    {
+      "say": [
+        "The time that a message stays inside a switch is the residence time.",
+        "If the switch is empty, it is very short, and almost always the same. That is no problem.",
+        "But if a big video leaves by the same port, the message waits in the queue. Sometimes long, sometimes short."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "c", "kind": "clock", "x": 130, "y": 100, "label": "Grandmaster" },
+          { "id": "e", "kind": "encoder", "x": 130, "y": 320, "label": "Encoder", "at": 3 },
+          { "id": "s", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+          { "id": "t", "kind": "switch", "x": 670, "y": 210, "label": "Next switch" }
+        ],
+        "links": [{ "a": "c", "b": "s" }, { "a": "e", "b": "s", "at": 3 }, { "a": "s", "b": "t" }],
+        "flows": [{ "path": ["c", "s", "t"], "text": "time", "at": 1, "to": 3 }, { "path": ["e", "s", "t"], "text": "video", "at": 3, "tone": "reply" }],
+        "notes": [{ "x": 535, "y": 160, "text": "waits here", "at": 3, "tone": "ask" }]
+      }
+    },
+    {
+      "say": [
+        "A delay that changes all the time is called jitter.",
+        "The follower cannot see it. It believes the message, and sets its clock a little wrong. The next time, it is wrong in another way.",
+        "So the sound clicks when the video runs, although there is room on the cable."
+      ],
+      "see": {
+        "type": "bars",
+        "max": 12,
+        "unit": "microseconds",
+        "note": "Example: how long three messages wait in a busy switch",
+        "items": [{ "label": "Message 1", "value": 2 }, { "label": "Message 2", "value": 11, "tone": "ask" }, { "label": "Message 3", "value": 1 }]
+      }
+    },
+    {
+      "say": [
+        "The first answer is a transparent clock.",
+        "The switch looks at the time when the message comes in, and again when it goes out.",
+        "It writes the difference into the message, in the correction field. The follower takes it into account."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "c", "kind": "clock", "x": 130, "y": 210, "label": "Grandmaster" },
+          { "id": "s", "kind": "switch", "x": 400, "y": 210, "label": "Transparent clock" },
+          { "id": "a", "kind": "speaker", "x": 670, "y": 210, "label": "Follower" }
+        ],
+        "links": [{ "a": "c", "b": "s" }, { "a": "s", "b": "a" }],
+        "flows": [{ "path": ["c", "s"], "text": "time", "at": 1, "to": 2 }, { "path": ["s", "a"], "text": "time + wait", "at": 3, "tone": "reply" }],
+        "notes": [{ "x": 270, "y": 160, "text": "in", "at": 2, "tone": "reply" }, { "x": 530, "y": 160, "text": "out", "at": 2, "tone": "reply" }]
+      }
+    },
+    {
+      "say": [
+        "On M4250 switches, it is called an end-to-end transparent clock, or E2E.",
+        "End-to-end means: the follower measures the whole way to the grandmaster, and the switches only correct.",
+        "It must work on every switch along the way, and on the ports that the message uses.",
+        "It helps PTP version 2 only. Version 1 messages have no correction field."
+      ],
+      "see": {
+        "type": "points",
+        "title": "E2E transparent clock",
+        "items": [
+          { "at": 1, "term": "Command", "text": "ptp clock e2e-transparent" },
+          { "at": 3, "term": "Where", "text": "Every switch, every port on the way" },
+          { "at": 4, "term": "For", "text": "PTP version 2" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "The second answer is a boundary clock. M4250 switches cannot do that, but some M4350 models can.",
+        "Such a switch follows the grandmaster itself, and then leads all devices behind it.",
+        "So hundreds of devices do not all have to talk to one grandmaster."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "c", "kind": "clock", "x": 100, "y": 210, "label": "Grandmaster" },
+          { "id": "s", "kind": "switch", "x": 380, "y": 210, "label": "Boundary clock" },
+          { "id": "a", "kind": "speaker", "x": 680, "y": 90, "label": "Follower 1" },
+          { "id": "b", "kind": "speaker", "x": 680, "y": 320, "label": "Follower 2" }
+        ],
+        "links": [{ "a": "c", "b": "s" }, { "a": "s", "b": "a" }, { "a": "s", "b": "b" }],
+        "flows": [
+          { "path": ["c", "s"], "text": "time", "at": 2, "to": 3 },
+          { "path": ["s", "a"], "text": "time", "at": 2, "to": 3, "tone": "reply" },
+          { "path": ["s", "b"], "text": "time", "at": 2, "to": 3, "tone": "reply" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "One more thing: PTP messages are usually multicast. Version 2 uses the group 224.0.1.129.",
+        "So everything that you know about IGMP counts here too. Without a querier, the switch forgets the ports.",
+        "Then the devices do not hear each other, and each one becomes its own grandmaster."
+      ],
+      "see": {
+        "type": "points",
+        "title": "PTP is multicast",
+        "items": [
+          { "at": 1, "term": "Group", "text": "224.0.1.129" },
+          { "at": 2, "term": "Needs", "text": "IGMP snooping with a querier, in this VLAN" },
+          { "at": 3, "term": "If not", "text": "Every device leads" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Here is your list for a network with sound.",
+        "All devices in the same VLAN, with a querier. One grandmaster that you chose, and a spare one.",
+        "A transparent clock on every switch. And a test with all the video running, not in an empty room."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Your list",
+        "items": [
+          { "at": 2, "term": "VLAN", "text": "One for the sound, with a querier" },
+          { "at": 2, "term": "Leader", "text": "You choose it, and the spare" },
+          { "at": 3, "term": "Switches", "text": "Transparent clock on all of them" },
+          { "at": 3, "term": "Test", "text": "With all the video running" }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "Why can video make the sound click, although the cable is not full?",
+      "options": ["Video is louder", "The PTP messages wait behind video packets, and arrive at uneven times", "Switches do not like sound"],
+      "answer": 1,
+      "why": "The uneven wait is jitter. Without a correction, the followers set their clocks wrong."
+    },
+    {
+      "q": "What is written into the correction field?",
+      "options": ["The name of the grandmaster", "The password", "How long the message stayed inside the switch"],
+      "answer": 2,
+      "why": "The follower uses it to correct its clock."
+    },
+    {
+      "q": "What does PTP need in a VLAN with IGMP snooping?",
+      "options": ["A querier", "A router", "A second cable"],
+      "answer": 0,
+      "why": "PTP messages are multicast. Without a querier, the switch forgets who wants them."
+    }
+  ]
+}

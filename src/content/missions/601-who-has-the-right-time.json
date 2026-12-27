@@ -1,0 +1,137 @@
+{
+  "id": 601,
+  "rev": 1,
+  "chapter": "clock-tower",
+  "title": "Who has the right time?",
+  "xp": 100,
+  "story": [
+    "13:00. The new sound system of the Grand Meridian works over the network. It played well all week. Since this morning, every speaker clicks, about once a second.",
+    "\"We changed nothing,\" says the sound engineer. \"We only plugged in the recording laptop.\"",
+    "Sound over a network needs one clock that everybody follows. Find out who gives the time."
+  ],
+  "facts": [
+    "One switch, FOH-SW1. All sound devices are in VLAN 30 and use PTP, the Precision Time Protocol.",
+    "CLOCK-1 is a very exact reference clock. It should be the grandmaster: the clock that leads.",
+    "MIXER-1 sends the sound. AMP-1 and AMP-2 play it. REC-1 is the recording laptop. It must stay connected.",
+    "`clocks` shows which clock each device follows. For priority 1 and for the class, the lower number wins.",
+    "`setclock` changes the PTP settings of a device. In real life, you do that in the app of the device."
+  ],
+  "setup": {
+    "clock": "13:00",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video", "30": "Audio" },
+        "access": { "30": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "ptp": {  },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            },
+            "30": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.30.0.1", "interval": 60, "vlans": [20, 30] }
+        }
+      }
+    ],
+    "endpoints": [
+      {
+        "name": "CLOCK-1",
+        "kind": "clock",
+        "sw": "FOH-SW1",
+        "port": "0/1",
+        "ip": "10.30.0.11",
+        "mac": "02:60:00:00:30:11",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 6 }
+      },
+      {
+        "name": "MIXER-1",
+        "kind": "mixer",
+        "sw": "FOH-SW1",
+        "port": "0/2",
+        "ip": "10.30.0.12",
+        "mac": "02:60:00:00:30:12",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 248 }
+      },
+      {
+        "name": "AMP-1",
+        "kind": "speaker",
+        "sw": "FOH-SW1",
+        "port": "0/3",
+        "ip": "10.30.0.21",
+        "mac": "02:60:00:00:30:21",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 248 },
+        "plays": "MIXER-1",
+        "screen": "Speakers left"
+      },
+      {
+        "name": "AMP-2",
+        "kind": "speaker",
+        "sw": "FOH-SW1",
+        "port": "0/4",
+        "ip": "10.30.0.22",
+        "mac": "02:60:00:00:30:22",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 248 },
+        "plays": "MIXER-1",
+        "screen": "Speakers right"
+      },
+      {
+        "name": "REC-1",
+        "kind": "laptop",
+        "sw": "FOH-SW1",
+        "port": "0/6",
+        "ip": "10.30.0.50",
+        "mac": "02:60:00:00:30:50",
+        "ptp": { "lead": true, "domain": 0, "p1": 1, "class": 248, "wobble": 4 },
+        "plays": "MIXER-1",
+        "screen": "Recording"
+      }
+    ]
+  },
+  "goals": [
+    { "type": "answer", "text": "Find the device that is the grandmaster now", "value": "REC-1" },
+    {
+      "type": "clock",
+      "text": "All devices follow CLOCK-1, the laptop too",
+      "names": ["CLOCK-1", "MIXER-1", "AMP-1", "AMP-2", "REC-1"],
+      "leader": "CLOCK-1"
+    },
+    { "type": "held", "text": "The sound is clear for 5 minutes", "minutes": 5 }
+  ],
+  "commands": ["streams", "clocks", "setclock CLOCK-1 priority 128", "wait 5m"],
+  "hints": [
+    "Type `clocks`. The column Follows shows one name again and again. Type submit and that name.",
+    "PTP compares priority 1 first, and the lower number wins. Only when two clocks have the same priority 1 does it look at the class, which says how good the clock is. Compare REC-1 and CLOCK-1.",
+    "REC-1 has priority 1, so it always wins. Give it the normal value: `setclock REC-1 priority 128`. Now the class decides, and CLOCK-1 wins with class 6. Then `wait 5m`."
+  ],
+  "debrief": [
+    "The laptop had its priority 1 set to 1. PTP looks at that number before anything else, so the laptop became the grandmaster, although its clock is poor. Everybody followed a clock that is not steady, and the speakers clicked.",
+    "The rule that chooses the leader is the Best Master Clock Algorithm, BMCA. It runs by itself, all the time. So a new device can take over the clock of the whole building in the moment when somebody plugs it in.",
+    "Decide who should lead, and give that clock a lower priority 1 than all others. And check the leader after every change: it is the first thing to look at when sound clicks."
+  ],
+  "askCustomer": ["Which device is the clock leader now, and which one should it be?", "Was a new device connected shortly before the clicks began?"]
+}

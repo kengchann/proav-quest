@@ -65,6 +65,11 @@ const addHelper = (box, ip, sw) => {
 const dropHelper = (box, ip) => { box.helpers = without(box.helpers, ip); };
 const exclude = needL3(({ sw }, [low, high = low]) => { sw.l3.dhcp.excluded.push([low, high]); });
 const include = needL3(({ sw }, [low, high = low]) => { sw.l3.dhcp.excluded = sw.l3.dhcp.excluded.filter(([a, b]) => a !== low || b !== high); });
+// PTP: only where the mission has clocks.
+export const NO_PTP = { err: 'This mission does not simulate PTP.' };
+const needPtp = fn => ctx => ctx.sw.ptp ? fn(ctx) || {} : NO_PTP;
+const ptpAll = on => needPtp(({ sw }) => { sw.ptp.on = on; });
+const ptpPort = on => needPtp(ctx => { for (const p of ctx.lab.console.ports) ctx.sw.ports[p].ptp = on; });
 const unquote = t => t.replace(/^"|"$/g, '');
 const ALL = ['user', 'priv', 'vlan', 'config', 'if', 'ifvlan', 'pool'];
 const UP = { user: 'user', priv: 'user', vlan: 'priv', config: 'priv', if: 'config', ifvlan: 'config', pool: 'config' };
@@ -141,6 +146,11 @@ export const CONFIG = [
   { modes: ['config'], words: 'no spanning-tree mst priority <number>', about: 'Bridge priority back to 32768', run: needStp((ctx, [id]) => setPriority(ctx, id, 32768)) },
   { modes: ['config'], words: 'spanning-tree bpduguard', about: 'Turn off an edge port as soon as it hears another switch', run: needStp(({ sw }) => { sw.stp.guard = true; }) },
   { modes: ['config'], words: 'no spanning-tree bpduguard', about: 'Turn BPDU guard off', run: needStp(({ sw }) => { sw.stp.guard = false; }) },
+
+  { modes: ['config'], words: 'ptp clock e2e-transparent', about: 'Let the switch measure how long it keeps each PTP message, and write that into the message', run: ptpAll(true) },
+  { modes: ['config'], words: 'no ptp clock e2e-transparent', about: 'Turn the transparent clock off for the whole switch', run: ptpAll(false) },
+  { modes: ['if'], words: 'ptp clock e2e-transparent', about: 'Use the transparent clock on this port', run: ptpPort(true) },
+  { modes: ['if'], words: 'no ptp clock e2e-transparent', about: 'Do not use it on this port', run: ptpPort(false) },
 
   { modes: ['if'], words: 'spanning-tree edgeport', about: 'This port leads to a device, never to a switch', run: stpPort(p => { p.edge = true; }) },
   { modes: ['if'], words: 'no spanning-tree edgeport', about: 'This port may lead to a switch', run: stpPort(p => { p.edge = false; }) },

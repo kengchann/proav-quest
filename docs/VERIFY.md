@@ -38,8 +38,12 @@ Nothing here has been tried on a real switch. When you try something, write down
 | 27 | `show ip mcast` says `No Protocol Enabled` without PIM. The table in `show ip igmp` and `show ip mroute summary` | The manual lists the fields without an example (p. 1383, 1385, 1420) |
 | 28 | The DHCP server gives the lowest free address, and never one that a device in the game is using | The manual mentions a ping before an address is given (p. 368), not the order |
 | 29 | `show ip helper-address` says `disabled` when the relay is off | The example only shows `IP helper is enabled` (p. 1024) |
+| 30 | The transparent clock works for a message only if it is on for the switch and on both ports that the message uses (603) | The setting exists for the switch and for each port, and a port can be turned off by itself (p. 594). That both ports count is an assumption |
+| 31 | `ptp clock e2e-transparent` in Config mode does not turn on a port that was turned off by itself (603) | The manual says that the command in Config mode "applies the PTP transparent clock configuration to all physical ports and LAGs" (p. 594). A real switch may turn that port on again |
+| 32 | Operational Mode in `show ptp clock e2e-transparent` is Enabled only for a port with a link | The example shows Enabled as Configured Mode and Disabled as Operational Mode for all ports, without a reason (p. 595) |
+| 33 | PTP messages to 224.0.1.129 are filtered by IGMP snooping like any other group (604, 606) | Follows from p. 768, which excepts only 224.0.0.x. PTP is not named there |
 
-Some settings are **on by default** on a real switch, and the missions say that they are off: IGMP Plus (p. 778), fast leave auto-assignment (p. 771), Auto-Trunk (p. 539), Auto-LAG (p. 669), proxy ARP (p. 920, mission 502) and broadcast storm control (p. 655). With them on, several of these faults would not happen in the first place.
+Some settings are **on by default** on a real switch, and the missions say that they are off: IGMP Plus (p. 778), fast leave auto-assignment (p. 771), Auto-Trunk (p. 539), Auto-LAG (p. 669), proxy ARP (p. 920, mission 502), broadcast storm control (p. 655) and the PTP transparent clock (p. 594, missions 602, 603 and 606). With them on, several of these faults would not happen in the first place.
 
 The manual disagrees with itself in two places:
 
@@ -92,6 +96,9 @@ The manual disagrees with itself in two places:
 | `ip helper enable`, off by default. `ip helper-address <server> dhcp`, for one interface or for all. The relay sends to a server that is not an address of the switch itself. **Missions 504 and 506 depend on this** | 1019 to 1023 |
 | `ip multicast`, `ip pim dense`, `ip pim`, `ip igmp`, all off by default. **Missions 505 and 506 depend on this** | 1382, 1395, 1396, 1415 |
 | Layout of `show ip route`, `show ip interface brief`, `show ip pim` and `show ip helper-address` | 951, 948, 1406, 1024 |
+| `ptp clock e2e-transparent` and its `no` form, in Config mode and on a port, on by default. All M4250 and M4350 models have it. **Missions 602, 603 and 606 depend on this** | 572, 594, 595 |
+| `show ptp clock e2e-transparent`, with an example of its layout | 595 |
+| Boundary clocks (`ptp domain` and its settings) exist only on some M4350 models, so the game does not have them | 572, 573 |
 | The prompts `(Interface vlan 40)#` and `(Config-dhcp-pool)#` | 20 to 22 |
 | Layout of `show igmpsnooping <vlan>`, `show igmpsnooping fast-leave`, `show igmpsnooping group` (with its Timeout column) and `show port all`: the manual has an example of each | 781, 782, 783, 487 |
 
@@ -148,13 +155,20 @@ These are choices, not claims about the switch. Later missions rely on them.
 | IP address of a display | Without an address, a display cannot ask for video. This matters only in missions with routing | 506 |
 | PIM | Dense mode only, between the VLANs of one switch, without flood and prune. The encoders are on the routing switch, so snooping switches in between do not matter | 505, 506 |
 | IGMP on a routing interface | Acts as a querier for that VLAN, every 60 seconds. The default in the manual is 125 seconds (p. 1415 to 1417) | 505, 506 |
+| PTP: choosing the leader | Priority 1, then the class, then the MAC address. Accuracy, variance and priority 2 are left out. A new leader is chosen at once, without the timeout of the Announce messages | 601 to 606 |
+| PTP: the size of the error | A switch without correction adds 0.3 microseconds when the port is idle, and up to 12 more when it is full. A corrected one adds 0.02. These numbers are made up to show the effect | 602, 603, 606 |
+| PTP: when sound clicks | At once, when a speaker and its mixer follow different clocks, or when one of them is off by more than 1 microsecond. Real devices have their own limits, and two free clocks need some time to drift apart | 601 to 606 |
+| PTP: a poor clock | A laptop or a stage box that leads adds an error of 3 or 4 microseconds for everybody. A made-up number | 601, 606 |
+| PTP: version | Version 2 only. Dante by itself uses version 1, with other groups, and the transparent clock does not help it | 601 to 606 |
+| Sound | Unicast from the mixer to each speaker. It needs a way at layer 2, and uses no bandwidth in the game | 601 to 606 |
+| `setclock` | A command of the game. On real devices, the priority and the domain are set in the app of the device, if it lets you | 601, 605, 606 |
 | Untagged frames from a device | They enter the port's PVID, but only if the port is a member of that VLAN | 202, 306 |
 
 ## 5. Wording that is the game's own
 
 Error messages ("is not in this simulator", "That needs more", "could be") are not copies of the switch's messages. The manual lists the real ones on p. 16.
 
-## Lectures: networking, Part 2
+## Lectures: Part 2, and PTP in Part 3
 
 What the lectures say about M4250 switches, with the page in the NETGEAR manual named above:
 
@@ -171,9 +185,13 @@ What the lectures say about M4250 switches, with the page in the NETGEAR manual 
 | Broadcast storm control is on by default | 655 |
 | Sending LLDP is off by default on a port | 819 |
 | `write memory` saves the configuration | 331 |
+| M4250 switches have an end-to-end PTP transparent clock, for the switch and for each port | 594 |
+| Boundary clocks: some M4350 models, not the M4250 | 572 |
 
 Not settled:
 
+- **PTP lectures.** How PTP, the BMCA, domains, versions and the correction field work, the group 224.0.1.129, and what Dante and AES67 use, come from general knowledge of IEEE 1588. They were not checked against a document. The manual confirms only that a lower priority 1 and then a lower priority 2 win (p. 578, 579).
+- **AVB.** The manual says that the PTP transparent clock and AVB cannot be used together (p. 572). The lectures do not say so yet.
 - **Default type of a new LAG.** Page 683 says in its text that a new port-channel is static, and lists "Default: Disabled" for static mode right below. The lecture only says to check the type.
 - **General facts** (how STP, RSTP, LACP, OSPF, NAT, QoS and Wi-Fi work) come from general knowledge. STP timers, RSTP port states, one flow per LAG member, DSCP and CoS ranges, longest prefix match and the 2.4 GHz channels were also checked against vendor documentation. The rest was not.
 - **Recovery time of RSTP** ("often less than a second, up to a few seconds") depends on the network.

@@ -1,0 +1,270 @@
+{
+  "id": 606,
+  "rev": 1,
+  "chapter": "clock-tower",
+  "title": "One hour, one clock",
+  "boss": true,
+  "xp": 150,
+  "story": [
+    "18:00. In one hour, the orchestra plays in the ballroom, and the sound goes to the stage, the foyer and the hall next door. Now the stage clicks, the foyer clicks, and the hall is silent.",
+    "\"And please,\" says the technical director, \"last year the reference clock died in the second act. This year we have two of them. Tell me that the second one really takes over.\"",
+    "Find every fault. Then make sure that the spare clock is the next in line."
+  ],
+  "facts": [
+    "Three switches in a row: FOH-SW1, port 0/10 to STAGE-SW2, port 0/9 to HALL-SW3. Sound is in VLAN 30, video is in VLAN 20.",
+    "CLOCK-1 should lead. If it disappears, CLOCK-2 should take over for everybody.",
+    "BOX-1 is the box on the stage with the microphone sockets. It must stay connected.",
+    "The video for the hall, 700 Mbps, goes the whole way.",
+    "All devices use PTP domain 0. You may test the spare clock: turn the port of CLOCK-1 off with `shutdown`, look at `clocks`, and turn it on again."
+  ],
+  "setup": {
+    "clock": "18:00",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video", "30": "Audio" },
+        "access": { "20": ["0/7-0/8"], "30": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "ptp": {  },
+        "portConfig": { "0/10": { "member": [1, 20, 30], "tagged": [20, 30] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            },
+            "30": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.30.0.1", "interval": 60, "vlans": [20] }
+        }
+      },
+      {
+        "name": "STAGE-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video", "30": "Audio" },
+        "access": { "20": ["0/7-0/8"], "30": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "ptp": { "on": false },
+        "portConfig": { "0/9": { "member": [1, 20, 30], "tagged": [20, 30] }, "0/10": { "member": [1, 20, 30], "tagged": [20, 30] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            },
+            "30": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.30.0.2", "interval": 60, "vlans": [] }
+        }
+      },
+      {
+        "name": "HALL-SW3",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video", "30": "Audio" },
+        "access": { "20": ["0/7-0/8"], "30": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.3" },
+        "ptp": {  },
+        "portConfig": { "0/9": { "member": [1, 20], "tagged": [20] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            },
+            "30": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.30.0.3", "interval": 60, "vlans": [] }
+        }
+      }
+    ],
+    "links": [{ "a": ["FOH-SW1", "0/10"], "b": ["STAGE-SW2", "0/10"] }, { "a": ["STAGE-SW2", "0/9"], "b": ["HALL-SW3", "0/9"] }],
+    "endpoints": [
+      {
+        "name": "CLOCK-1",
+        "kind": "clock",
+        "sw": "FOH-SW1",
+        "port": "0/1",
+        "ip": "10.30.0.11",
+        "mac": "02:60:00:00:30:11",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 6 }
+      },
+      {
+        "name": "MIXER-1",
+        "kind": "mixer",
+        "sw": "FOH-SW1",
+        "port": "0/2",
+        "ip": "10.30.0.12",
+        "mac": "02:60:00:00:30:12",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 248 }
+      },
+      {
+        "name": "AMP-1",
+        "kind": "speaker",
+        "sw": "FOH-SW1",
+        "port": "0/3",
+        "ip": "10.30.0.21",
+        "mac": "02:60:00:00:30:21",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 248 },
+        "plays": "MIXER-1",
+        "screen": "Foyer"
+      },
+      {
+        "name": "CLOCK-2",
+        "kind": "clock",
+        "sw": "STAGE-SW2",
+        "port": "0/1",
+        "ip": "10.30.0.14",
+        "mac": "02:60:00:00:30:14",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 6 }
+      },
+      {
+        "name": "BOX-1",
+        "kind": "mixer",
+        "sw": "STAGE-SW2",
+        "port": "0/2",
+        "ip": "10.30.0.15",
+        "mac": "02:60:00:00:30:15",
+        "ptp": { "lead": true, "domain": 0, "p1": 64, "class": 248, "wobble": 3 }
+      },
+      {
+        "name": "AMP-2",
+        "kind": "speaker",
+        "sw": "STAGE-SW2",
+        "port": "0/3",
+        "ip": "10.30.0.22",
+        "mac": "02:60:00:00:30:22",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 248 },
+        "plays": "MIXER-1",
+        "screen": "Stage"
+      },
+      {
+        "name": "AMP-3",
+        "kind": "speaker",
+        "sw": "HALL-SW3",
+        "port": "0/1",
+        "ip": "10.30.0.23",
+        "mac": "02:60:00:00:30:23",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 248 },
+        "plays": "MIXER-1",
+        "screen": "Hall next door"
+      },
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/7",
+        "ip": "10.20.0.11",
+        "mac": "02:60:00:00:20:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 700 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "HALL-SW3",
+        "port": "0/7",
+        "ip": "10.20.0.21",
+        "mac": "02:60:00:00:20:21",
+        "wants": "239.1.1.1",
+        "screen": "Hall wall"
+      }
+    ]
+  },
+  "goals": [
+    {
+      "type": "clock",
+      "text": "All devices follow CLOCK-1, and CLOCK-2 is next in line",
+      "names": ["CLOCK-1", "MIXER-1", "AMP-1", "CLOCK-2", "BOX-1", "AMP-2", "AMP-3"],
+      "leader": "CLOCK-1",
+      "backup": "CLOCK-2"
+    },
+    { "type": "transparent", "text": "The transparent clock works on all three switches, on every port in use" },
+    { "type": "held", "text": "The video plays and the sound is clear for 15 minutes", "minutes": 15 }
+  ],
+  "commands": [
+    "streams",
+    "clocks",
+    "enable",
+    "show vlan 30",
+    "show igmpsnooping querier vlan 30",
+    "show ptp clock e2e-transparent",
+    "connect STAGE-SW2",
+    "connect HALL-SW3",
+    "enable",
+    "configure",
+    "interface 0/9",
+    "setclock CLOCK-2 priority 128",
+    "wait 15m"
+  ],
+  "hints": [
+    "Work from the bottom to the top. Can the hall be reached in VLAN 30 at all (`show vlan 30`)? Who leads, and should they (`clocks`)? Does every switch correct the time? And will it still work in five minutes?",
+    "There are four faults. HALL-SW3 does not carry VLAN 30 on port 0/9. BOX-1 has a priority of 64. The transparent clock is off on STAGE-SW2. And VLAN 30 has no querier.",
+    "HALL-SW3: `interface 0/9`, `vlan participation include 30`, `vlan tagging 30`. STAGE-SW2, Config mode: `ptp clock e2e-transparent`. FOH-SW1: `vlan database`, `set igmp querier 30`. Then `setclock BOX-1 priority 128` and `wait 15m`."
+  ],
+  "debrief": [
+    "Four faults on four levels: the VLAN on the uplink, the querier for the clock messages, the transparent clock in the middle switch, and a box on the stage that wanted to lead. Three of them sounded the same: clicks.",
+    "CLOCK-1 and CLOCK-2 have the same priority 1 and the same class. Then the lower clock identity wins, which comes from the MAC address. On a real system, do not leave that to chance: give the first clock the lowest priority, the second one the next, and all other devices a higher number.",
+    "For every sound problem on a network, four questions help. Who leads? Is it the same leader for all? How far off is each device? And does it stay that way for longer than the IGMP timer?"
+  ],
+  "askCustomer": ["Who should be the clock leader, and who comes next if it fails?", "Has anybody tested that by unplugging the first clock?"]
+}

@@ -22,4 +22,4 @@ export const onScreen = (x, line) => (x.at || 1) <= line && line <= (x.to ?? Inf
 export const PICTURES = {
   title: ['big'], net: ['nodes'], layers: ['hot'], wrap: ['parts'], points: ['items'], table: ['rows'], bars: ['items', 'max'], split: ['parts']
 };
-export const DEVICES = ['laptop', 'phone', 'server', 'switch', 'router', 'ap', 'cloud', 'encoder', 'decoder', 'display', 'camera'];
+export const DEVICES = ['laptop', 'phone', 'server', 'switch', 'router', 'ap', 'cloud', 'encoder', 'decoder', 'display', 'camera', 'speaker', 'mixer', 'clock'];

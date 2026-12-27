@@ -1,0 +1,173 @@
+{
+  "id": 29,
+  "order": 28,
+  "part": "Part 3: From networks to ProAV",
+  "title": "PTP: one clock leads, the others follow",
+  "about": "The Precision Time Protocol, the grandmaster, and how it is chosen.",
+  "before": [601, 604, 605, 606],
+  "terms": [
+    ["PTP", "Precision Time Protocol, IEEE 1588: brings one exact time to all devices of a network."],
+    ["Grandmaster", "The clock that leads. All others get their time from it. Many apps call it the clock leader."],
+    ["Follower", "A device that sets its clock by the grandmaster. Older texts say slave."],
+    ["BMCA", "Best Master Clock Algorithm: the rule that chooses the grandmaster."],
+    ["Announce", "The PTP message in which a clock says how good it is."],
+    ["Priority 1", "The first number that is compared, from 0 to 255. The lower one wins."],
+    ["Clock class", "A number for the quality of a clock. The lower one is better."],
+    ["PTP domain", "A number that separates PTP systems on the same network."]
+  ],
+  "scenes": [
+    {
+      "say": [
+        "The Precision Time Protocol, PTP, brings one exact time to all devices of a network.",
+        "It is the standard IEEE 1588. Sound, video, power stations and phone networks use it.",
+        "You may know NTP, which sets the clock of your laptop. PTP has the same goal, but it is much more exact."
+      ],
+      "see": { "type": "title", "big": "PTP", "small": "Precision Time Protocol" }
+    },
+    {
+      "say": [
+        "One clock leads. It is called the grandmaster. Many apps say clock leader.",
+        "All other devices are followers. Older texts call them slaves.",
+        "Every few moments, the grandmaster sends the time, and the followers correct their own clocks."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "c", "kind": "clock", "x": 130, "y": 210, "label": "Grandmaster" },
+          { "id": "s", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+          { "id": "a", "kind": "speaker", "x": 670, "y": 210, "label": "Follower" }
+        ],
+        "links": [{ "a": "c", "b": "s" }, { "a": "s", "b": "a" }],
+        "flows": [{ "path": ["c", "s", "a"], "text": "time", "at": 3 }]
+      }
+    },
+    {
+      "say": [
+        "But a message needs time to travel, so it is already old when it arrives.",
+        "That is why the follower also sends a message back, and the grandmaster answers when it arrived.",
+        "From both ways together, the follower works out the delay, and adds it."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "c", "kind": "clock", "x": 130, "y": 210, "label": "Grandmaster" },
+          { "id": "s", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+          { "id": "a", "kind": "speaker", "x": 670, "y": 210, "label": "Follower" }
+        ],
+        "links": [{ "a": "c", "b": "s" }, { "a": "s", "b": "a" }],
+        "flows": [
+          { "path": ["c", "s", "a"], "text": "Sync", "at": 1, "to": 1 },
+          { "path": ["a", "s", "c"], "text": "Delay request", "at": 2, "to": 3, "tone": "ask" },
+          { "path": ["c", "s", "a"], "text": "Delay response", "at": 2, "to": 3, "tone": "reply", "then": true }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Who is the grandmaster? The devices decide it themselves.",
+        "Each clock that could lead tells the others how good it is, in an Announce message.",
+        "All of them use the same rule, the Best Master Clock Algorithm, or BMCA. So all come to the same answer."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "clock", "x": 130, "y": 100, "label": "Clock A" },
+          { "id": "b", "kind": "mixer", "x": 130, "y": 320, "label": "Mixer" },
+          { "id": "s", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+          { "id": "x", "kind": "speaker", "x": 670, "y": 210, "label": "Speaker" }
+        ],
+        "links": [{ "a": "a", "b": "s" }, { "a": "b", "b": "s" }, { "a": "s", "b": "x" }],
+        "flows": [
+          { "path": ["a", "s", "x"], "text": "Announce", "at": 2, "to": 3, "tone": "reply" },
+          { "path": ["b", "s", "x"], "text": "Announce", "at": 2, "to": 3 }
+        ]
+      }
+    },
+    {
+      "say": [
+        "The rule compares one number after the other, and the lower number always wins.",
+        "First comes priority 1. You can set it yourself.",
+        "If it is the same, the clock class and other numbers for the quality decide.",
+        "Then comes priority 2, and at the very end the clock identity, which is made from the MAC address."
+      ],
+      "see": {
+        "type": "table",
+        "title": "The lower number wins",
+        "head": ["Step", "Compared", "Who sets it"],
+        "rows": [
+          { "at": 2, "cells": ["1", "Priority 1", "You"], "tone": "reply" },
+          { "at": 3, "cells": ["2", "Clock class and quality", "The device"], "tone": "data" },
+          { "at": 4, "cells": ["3", "Priority 2", "You"] },
+          { "at": 4, "cells": ["4", "Clock identity", "The factory"] }
+        ]
+      }
+    },
+    {
+      "say": [
+        "You know this from spanning tree, where the lowest bridge ID becomes the root.",
+        "And it has the same trap. If you do not decide, somebody else does.",
+        "A laptop with a low priority 1 can take over the clock of the whole building, as soon as you plug it in."
+      ],
+      "see": {
+        "type": "table",
+        "title": "Two elections",
+        "head": ["", "Spanning tree", "PTP"],
+        "rows": [
+          { "at": 1, "cells": ["Who wins", "Root bridge", "Grandmaster"] },
+          { "at": 1, "cells": ["You set", "Bridge priority", "Priority 1"] },
+          { "at": 2, "cells": ["If you do not", "Any switch", "Any device"], "tone": "ask" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "PTP domains keep systems apart. A domain is a number, and devices listen only to their own.",
+        "Two domains have two grandmasters. That is good for two separate systems, and bad for one system.",
+        "There are also two versions of PTP that do not understand each other. Dante normally uses version 1. AES67 uses version 2."
+      ],
+      "see": {
+        "type": "points",
+        "title": "They do not hear each other",
+        "items": [
+          { "at": 1, "term": "Domain", "text": "Other number, other clock" },
+          { "at": 3, "term": "Version", "text": "Dante: version 1. AES67: version 2" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "So when sound clicks, ask first: who is the grandmaster?",
+        "Is it the one that you wanted? And do all devices follow the same one?",
+        "In the next lecture, you learn what the switches do for PTP."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Two questions",
+        "items": [
+          { "at": 1, "term": "Who leads?", "text": "Is it the one that you chose?" },
+          { "at": 2, "term": "For all?", "text": "One grandmaster, not two" }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "What does the grandmaster do?",
+      "options": ["It gives the time that all others follow", "It stores all sound files", "It gives power to the speakers"],
+      "answer": 0,
+      "why": "It is the clock that leads."
+    },
+    {
+      "q": "What does the BMCA compare first?",
+      "options": ["The MAC address", "Priority 1, and the lower number wins", "The price of the device"],
+      "answer": 1,
+      "why": "The other numbers count only when priority 1 is the same."
+    },
+    {
+      "q": "Half of the devices are in domain 0, the others in domain 10. How many grandmasters are there?",
+      "options": ["None", "One", "Two, one in each domain"],
+      "answer": 2,
+      "why": "Each domain chooses its own leader, and ignores the other one."
+    }
+  ]
+}

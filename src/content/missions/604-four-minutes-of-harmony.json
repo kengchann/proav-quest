@@ -1,0 +1,202 @@
+{
+  "id": 604,
+  "rev": 1,
+  "chapter": "clock-tower",
+  "title": "Four minutes of harmony",
+  "xp": 100,
+  "story": [
+    "19:00. The speakers play well. \"Wait for it,\" says the sound engineer, and looks at the clock. \"In about four minutes, everything will click.\"",
+    "When they restart the network ports of the speakers, all is well again. For about four minutes.",
+    "The video on the same switches runs all day. You have seen something like this before."
+  ],
+  "facts": [
+    "FOH-SW1 and STAGE-SW2 are joined by port 0/10. Sound is in VLAN 30, video is in VLAN 20.",
+    "The clocks and the transparent clock are set up well. The speakers were restarted just now.",
+    "PTP messages are multicast. The sound itself goes from the mixer straight to each speaker, as unicast.",
+    "Both switches use IGMP snooping in both VLANs.",
+    "When a device does not hear any better clock, it follows its own."
+  ],
+  "setup": {
+    "clock": "19:00",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video", "30": "Audio" },
+        "access": { "20": ["0/7-0/8"], "30": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "ptp": {  },
+        "portConfig": { "0/10": { "member": [1, 20, 30], "tagged": [20, 30] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            },
+            "30": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.30.0.1", "interval": 60, "vlans": [20] }
+        }
+      },
+      {
+        "name": "STAGE-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video", "30": "Audio" },
+        "access": { "20": ["0/7-0/8"], "30": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "ptp": {  },
+        "portConfig": { "0/10": { "member": [1, 20, 30], "tagged": [20, 30] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            },
+            "30": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.30.0.2", "interval": 60, "vlans": [] }
+        }
+      }
+    ],
+    "links": [{ "a": ["FOH-SW1", "0/10"], "b": ["STAGE-SW2", "0/10"] }],
+    "endpoints": [
+      {
+        "name": "CLOCK-1",
+        "kind": "clock",
+        "sw": "FOH-SW1",
+        "port": "0/1",
+        "ip": "10.30.0.11",
+        "mac": "02:60:00:00:30:11",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 6 }
+      },
+      {
+        "name": "MIXER-1",
+        "kind": "mixer",
+        "sw": "FOH-SW1",
+        "port": "0/2",
+        "ip": "10.30.0.12",
+        "mac": "02:60:00:00:30:12",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 248 }
+      },
+      {
+        "name": "AMP-1",
+        "kind": "speaker",
+        "sw": "FOH-SW1",
+        "port": "0/3",
+        "ip": "10.30.0.21",
+        "mac": "02:60:00:00:30:21",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 248 },
+        "plays": "MIXER-1",
+        "screen": "Foyer"
+      },
+      {
+        "name": "AMP-2",
+        "kind": "speaker",
+        "sw": "STAGE-SW2",
+        "port": "0/1",
+        "ip": "10.30.0.22",
+        "mac": "02:60:00:00:30:22",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 248 },
+        "plays": "MIXER-1",
+        "screen": "Stage left"
+      },
+      {
+        "name": "AMP-3",
+        "kind": "speaker",
+        "sw": "STAGE-SW2",
+        "port": "0/2",
+        "ip": "10.30.0.23",
+        "mac": "02:60:00:00:30:23",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 248 },
+        "plays": "MIXER-1",
+        "screen": "Stage right"
+      },
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/7",
+        "ip": "10.20.0.11",
+        "mac": "02:60:00:00:20:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 300 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "STAGE-SW2",
+        "port": "0/7",
+        "ip": "10.20.0.21",
+        "mac": "02:60:00:00:20:21",
+        "wants": "239.1.1.1",
+        "screen": "Stage wall"
+      }
+    ]
+  },
+  "goals": [
+    { "type": "answer", "text": "Find the multicast group that the clocks use", "value": "224.0.1.129" },
+    { "type": "querier", "text": "A querier is running for VLAN 30", "vlan": 30 },
+    { "type": "held", "text": "The video plays and the sound is clear for 15 minutes", "minutes": 15 }
+  ],
+  "commands": [
+    "clocks",
+    "enable",
+    "show igmpsnooping group",
+    "wait 5m",
+    "clocks",
+    "show igmpsnooping querier",
+    "show igmpsnooping querier vlan 30",
+    "vlan database",
+    "wait 15m"
+  ],
+  "hints": [
+    "Look at `clocks`, then `wait 5m`, and look again. Now everybody leads, and nobody follows. Before that, `show igmpsnooping group` shows the group in VLAN 30, and a Timeout that runs down.",
+    "The PTP messages are multicast, so the switch needs to hear again and again who wants them. Compare `show igmpsnooping querier vlan 20` with `show igmpsnooping querier vlan 30`.",
+    "The querier is on for the switch, but not for VLAN 30. On FOH-SW1: `enable`, `vlan database`, `set igmp querier 30`, `exit`. The group is 224.0.1.129. Then `wait 15m`."
+  ],
+  "debrief": [
+    "Nobody asked in VLAN 30 who still wants the PTP messages. After 260 seconds, the switches forgot the ports, and the clock messages stopped. Each device then followed its own clock, and the sound began to click.",
+    "It is the fault of the ten-minute freeze again, in another dress. The video did not have it, because its VLAN has a querier. A querier must be on for each VLAN that carries multicast.",
+    "The sound itself never stopped, because it was unicast. So you could hear the speakers, and the network looked healthy. When several devices say that they are the leader, ask one question: can they hear each other?"
+  ],
+  "askCustomer": ["How long after a restart does the sound begin to click?", "How many devices say that they are the clock leader?"]
+}
