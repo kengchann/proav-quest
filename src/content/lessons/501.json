@@ -1,0 +1,74 @@
+{
+  "mission": 501,
+  "title": "A door between two VLANs",
+  "scenes": [
+    {
+      "say": "A VLAN is a network with walls. A frame from one VLAN never gets into another one, even on the same switch.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "laptop", "x": 160, "y": 210, "label": "Panel", "sub": "VLAN 60" },
+            { "id": "s", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+            { "id": "b", "kind": "display", "x": 640, "y": 210, "label": "Screen", "sub": "VLAN 70" }
+          ],
+          "links": [{ "a": "a", "b": "s" }, { "a": "s", "b": "b", "off": true }],
+          "flows": [{ "path": ["a", "s"], "text": "to the screen?", "tone": "ask" }]
+        }
+      },
+      "try": "test PANEL-1 PROJ-1"
+    },
+    {
+      "say": "A router connects networks. Many switches can do this job themselves. They are called layer 3 switches.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "laptop", "x": 160, "y": 210, "label": "Panel", "sub": "VLAN 60" },
+            { "id": "s", "kind": "router", "x": 400, "y": 210, "label": "Layer 3 switch" },
+            { "id": "b", "kind": "display", "x": 640, "y": 210, "label": "Screen", "sub": "VLAN 70" }
+          ],
+          "links": [{ "a": "a", "b": "s" }, { "a": "s", "b": "b" }],
+          "flows": [{ "path": ["a", "s", "b"], "text": "packet" }]
+        }
+      },
+      "try": "ip routing"
+    },
+    {
+      "say": "The switch gets one IP address in each VLAN. For the devices there, this address is the default gateway: the door to all other networks.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["VLAN", "Address of the switch", "Devices use it as"],
+          "rows": [
+            { "cells": ["60", "10.60.0.1", "their gateway"] },
+            { "cells": ["70", "10.70.0.1", "their gateway"], "tone": "reply" }
+          ]
+        }
+      },
+      "try": "show ip interface brief"
+    },
+    {
+      "say": "First give the VLAN a routing interface. Then give this interface an address.",
+      "see": {
+        "type": "term",
+        "prompt": "(DEMO-SW) (Vlan)#",
+        "lines": [
+          ["$", "vlan routing 70"],
+          ["o", "(DEMO-SW) (Config)# interface vlan 70"],
+          ["o", "(DEMO-SW) (Interface vlan 70)# ip address 10.70.0.1 255.255.255.0"]
+        ]
+      },
+      "try": "ip address 10.40.0.1 255.255.255.0"
+    }
+  ],
+  "quiz": {
+    "q": "Two devices are on the same switch, in two different VLANs. What do they need to talk to each other?",
+    "options": ["A longer cable", "Something that routes between the VLANs", "The same MAC address"],
+    "answer": 1,
+    "why": "Each VLAN is its own network. Only a router, or a switch that routes, sends packets from one to the other."
+  }
+}

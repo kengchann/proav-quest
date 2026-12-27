@@ -1,20 +1,27 @@
 // The command line: finds the command, handles short forms, "?", Tab and "| include".
 import { clone } from './state.js';
 import { simulate } from './traffic.js';
+import { maskOf } from './ip.js';
 import { SHOW } from './commands/show.js';
 import { CONFIG } from './commands/config.js';
 import { GAME } from './commands/game.js';
 
 const SWITCH_CMDS = [...SHOW, ...CONFIG].map(c => ({ ...c, tokens: c.words.split(' ') }));
 const GAME_CMDS = GAME.map(c => ({ ...c, tokens: c.words.split(' ') }));
-const MODE_NAME = { user: 'user mode (the > prompt)', priv: 'privileged mode (the # prompt)', vlan: 'VLAN mode', config: 'Config mode', if: 'Interface mode' };
+const MODE_NAME = { user: 'user mode (the > prompt)', priv: 'privileged mode (the # prompt)', vlan: 'VLAN mode', config: 'Config mode', if: 'Interface mode', ifvlan: 'VLAN interface mode', pool: 'DHCP pool mode' };
 const MODE_HOW = {
   user: 'Type exit until you see the > prompt.', priv: 'Type enable from the > prompt, or exit from a deeper mode.',
-  vlan: 'From the # prompt, type vlan database.', config: 'From the # prompt, type configure.', if: 'In Config mode, type interface and a port.'
+  vlan: 'From the # prompt, type vlan database.', config: 'From the # prompt, type configure.', if: 'In Config mode, type interface and a port.',
+  ifvlan: 'In Config mode, type interface vlan and a VLAN number.', pool: 'In Config mode, type ip dhcp pool and a name.'
 };
 const PARAM = {
   '<vlan>': t => /^\d{1,4}$/.test(t) && +t >= 1 && +t <= 4093 ? +t : undefined,
   '<ip>': t => /^\d{1,3}(\.\d{1,3}){3}$/.test(t) && t.split('.').every(n => +n <= 255) ? t : undefined,
+  '<mask>': t => {
+    const bits = t.match(/^\/(\d{1,2})$/);
+    if (bits) return +bits[1] >= 1 && +bits[1] <= 31 ? maskOf(+bits[1]) : undefined;
+    return Array.from({ length: 31 }, (_, i) => maskOf(i + 1)).find(m => m === t);
+  },
   '<port>': t => /^\d+\/\d+(\/\d+)?$/.test(t) ? t : undefined,
   '<range>': t => /^\d+\/\d+(\/\d+)?(-\d+\/\d+(\/\d+)?)?$/.test(t) ? t : undefined,
   '<time>': t => { const m = t.match(/^(\d{1,5})(s|m|h)$/i); return m ? +m[1] * { s: 1, m: 60, h: 3600 }[m[2].toLowerCase()] : undefined; },
@@ -24,7 +31,7 @@ const PARAM = {
   '<text>': t => t
 };
 const isParam = w => w !== undefined && w[0] === '<';
-const PARAM_HELP = { '<vlan>': 'VLAN number, 1 to 4093', '<ip>': 'IP address', '<port>': 'port, for example 0/5', '<range>': 'port or ports, for example 0/5 or 0/1-0/4', '<time>': 'time: 30s, 10m or 1h', '<number>': 'number', '<mw>': 'power in milliwatts, 3000 to 32000', '<name>': 'name', '<text>': 'your answer' };
+const PARAM_HELP = { '<vlan>': 'VLAN number, 1 to 4093', '<ip>': 'IP address', '<mask>': 'subnet mask, for example 255.255.255.0 or /24', '<port>': 'port, for example 0/5', '<range>': 'port or ports, for example 0/5 or 0/1-0/4', '<time>': 'time: 30s, 10m or 1h', '<number>': 'number', '<mw>': 'power in milliwatts, 3000 to 32000', '<name>': 'name', '<text>': 'your answer' };
 
 // Follow the typed words through a list of commands. Short forms work when only one word fits.
 function follow(cmds, typed) {
@@ -57,7 +64,7 @@ function gameCommand(typed) {
 export function promptOf(lab) {
   const { sw, mode, ports } = lab.console;
   const last = ports.length > 1 ? ports[0] + '-' + ports.at(-1) : ports[0];
-  return '(' + sw + ') ' + { user: '>', priv: '#', vlan: '(Vlan)#', config: '(Config)#', if: '(Interface ' + last + ')#' }[mode];
+  return '(' + sw + ') ' + { user: '>', priv: '#', vlan: '(Vlan)#', config: '(Config)#', ifvlan: '(Interface vlan ' + last + ')#', pool: '(Config-dhcp-pool)#', if: '(Interface ' + last + ')#' }[mode];
 }
 
 function nextWords(lab, typed, partial) {
@@ -81,7 +88,7 @@ function man(typed) {
   const key = typed.join(' ').toLowerCase();
   const hits = [...SWITCH_CMDS, ...GAME_CMDS].filter(c => (c.words + ' ').startsWith(key + ' '));
   if (!hits.length) return { err: 'No page for "' + key + '". Type ? to see the commands in this mode.' };
-  return { out: hits.map(c => c.words + '\n  ' + c.about + (c.modes ? '\n  Works in: ' + (c.modes.length === 5 ? 'every mode' : c.modes.map(m => MODE_NAME[m]).join(', ')) : '')).join('\n') };
+  return { out: hits.map(c => c.words + '\n  ' + c.about + (c.modes ? '\n  Works in: ' + (c.modes.length === Object.keys(MODE_NAME).length ? 'every mode' : c.modes.map(m => MODE_NAME[m]).join(', ')) : '')).join('\n') };
 }
 
 export function complete(lab, line) {
@@ -100,7 +107,7 @@ function lookup(lab, typed, line) {
   if (res.found) return res.found;
   if (res.ambiguous) return { err: '"' + typed[res.at] + '" could be: ' + res.ambiguous.join(', ') + '. Type more of the word.' };
   if (res.live.length) return { err: 'That needs more. Next:\n' + showWords(nextWords(lab, typed, '')) };
-  for (const m of ['priv', 'config', 'vlan', 'if', 'user']) {
+  for (const m of ['priv', 'config', 'vlan', 'if', 'ifvlan', 'pool', 'user']) {
     if (m !== lab.console.mode && follow(inMode(m), typed).found) return { err: 'In this simulator, that command works in ' + MODE_NAME[m] + '. ' + MODE_HOW[m] };
   }
   return { err: '"' + line.trim() + '" is not in this simulator. A real switch may still have it. Type ? to see what works here.' };

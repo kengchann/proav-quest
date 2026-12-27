@@ -1,0 +1,168 @@
+{
+  "id": 504,
+  "rev": 1,
+  "chapter": "gateway",
+  "title": "The question nobody hears",
+  "xp": 100,
+  "story": [
+    "09:00, another hotel of the same group. Here, one big DHCP server in the server room gives out all addresses. \"One server, one list, no surprises,\" says the IT manager.",
+    "In the conference room, the new touch panel and the presentation box have no address. \"The server is fine,\" says the IT manager. \"But it says that nobody ever asked.\"",
+    "The devices ask all the time. Why does the server not hear them?"
+  ],
+  "facts": [
+    "DHCP-1 is the server: 10.10.0.5, in VLAN 10. It has a range for VLAN 40 already.",
+    "PANEL-1 and SHARE-1 are in VLAN 40, on CONF-SW2.",
+    "CORE-SW1 routes between VLAN 10, VLAN 30 and VLAN 40.",
+    "Until last year, the DHCP server had another address: 10.10.0.50.",
+    "House rule: no second DHCP server, also not on a switch."
+  ],
+  "setup": {
+    "clock": "09:00",
+    "switches": [
+      {
+        "name": "CORE-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Servers", "30": "Control", "40": "Conference" },
+        "access": { "10": ["0/7-0/8"], "30": ["0/1-0/3"], "40": ["0/4-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.1.0.1" },
+        "igmp": {
+          "global": false,
+          "vlans": {},
+          "querier": { "global": false, "address": "10.20.0.1", "interval": 60, "vlans": [] }
+        },
+        "portConfig": { "0/10": { "member": [1, 40], "tagged": [40] } },
+        "l3": {
+          "routing": true,
+          "vlans": {
+            "10": { "on": true, "ip": "10.10.0.1", "mask": "255.255.255.0" },
+            "30": { "on": true, "ip": "10.30.0.1", "mask": "255.255.255.0" },
+            "40": { "on": true, "ip": "10.40.0.1", "mask": "255.255.255.0", "helpers": ["10.10.0.50"] }
+          }
+        }
+      },
+      {
+        "name": "CONF-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "40": "Conference" },
+        "access": { "40": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.1.0.2" },
+        "igmp": {
+          "global": false,
+          "vlans": {},
+          "querier": { "global": false, "address": "10.20.0.2", "interval": 60, "vlans": [] }
+        },
+        "portConfig": { "0/10": { "member": [1, 40], "tagged": [40] } }
+      }
+    ],
+    "links": [{ "a": ["CORE-SW1", "0/10"], "b": ["CONF-SW2", "0/10"] }],
+    "endpoints": [
+      {
+        "name": "DHCP-1",
+        "kind": "server",
+        "sw": "CORE-SW1",
+        "port": "0/8",
+        "ip": "10.10.0.5",
+        "mask": "255.255.255.0",
+        "gw": "10.10.0.1",
+        "mac": "02:50:00:00:10:05",
+        "serves": [
+          {
+            "network": "10.30.0.0",
+            "mask": "255.255.255.0",
+            "router": "10.30.0.1",
+            "low": "10.30.0.100",
+            "high": "10.30.0.199"
+          },
+          {
+            "network": "10.40.0.0",
+            "mask": "255.255.255.0",
+            "router": "10.40.0.1",
+            "low": "10.40.0.100",
+            "high": "10.40.0.199"
+          }
+        ],
+        "screen": "DHCP server"
+      },
+      {
+        "name": "SRV-1",
+        "kind": "server",
+        "sw": "CORE-SW1",
+        "port": "0/1",
+        "ip": "10.30.0.5",
+        "mask": "255.255.255.0",
+        "gw": "10.30.0.1",
+        "mac": "02:50:00:00:30:05",
+        "screen": "Control server"
+      },
+      {
+        "name": "PANEL-1",
+        "kind": "panel",
+        "sw": "CONF-SW2",
+        "port": "0/2",
+        "dhcp": 1,
+        "mac": "02:50:00:00:aa:03",
+        "screen": "Touch panel",
+        "partner": "SRV-1"
+      },
+      {
+        "name": "SHARE-1",
+        "kind": "panel",
+        "sw": "CONF-SW2",
+        "port": "0/3",
+        "dhcp": 1,
+        "mac": "02:50:00:00:aa:01",
+        "screen": "Presentation box",
+        "partner": "SRV-1"
+      }
+    ]
+  },
+  "goals": [
+    {
+      "type": "leased",
+      "text": "PANEL-1 and SHARE-1 have an address from DHCP-1",
+      "names": ["PANEL-1", "SHARE-1"],
+      "server": "DHCP-1",
+      "network": "10.40.0.0",
+      "mask": "255.255.255.0",
+      "homes": { "PANEL-1": 40, "SHARE-1": 40, "DHCP-1": 10 }
+    },
+    {
+      "type": "talk",
+      "text": "Both reach the control server in VLAN 30",
+      "pairs": [["PANEL-1", "SRV-1"], ["SHARE-1", "SRV-1"]],
+      "homes": { "PANEL-1": 40, "SHARE-1": 40, "SRV-1": 30 }
+    }
+  ],
+  "commands": [
+    "streams",
+    "ipconfig PANEL-1",
+    "ping 10.10.0.5",
+    "show ip interface brief",
+    "enable",
+    "show ip helper-address",
+    "configure",
+    "ip helper enable",
+    "interface vlan 40",
+    "ip helper-address 10.10.0.5 dhcp",
+    "no ip helper-address 10.10.0.50 dhcp",
+    "show ip helper-address"
+  ],
+  "hints": [
+    "A device without an address can only shout into its own VLAN. A router does not pass such a broadcast on. So the question ends at CORE-SW1.",
+    "CORE-SW1 can pass the question on to the server. Look at `show ip helper-address`: is the helper on, and is the address of the server right?",
+    "Type `enable`, `configure`, `ip helper enable`, `interface vlan 40`, `ip helper-address 10.10.0.5 dhcp`. You can remove the old one with `no ip helper-address 10.10.0.50 dhcp`."
+  ],
+  "debrief": [
+    "A DHCP question is a broadcast, and broadcasts stay inside their VLAN. The server is in VLAN 10, the devices are in VLAN 40, so the question never arrived.",
+    "Now the switch is a DHCP relay: it hears the question in VLAN 40, and sends it to the server as an ordinary packet. It also writes down from which network the question came, so the server takes an address from the right range.",
+    "There were two faults: the helper was off, and it had the address of a server that is long gone. One of them alone is enough to break it. When only one VLAN gets no addresses, look at the relay for that VLAN, not at the server."
+  ],
+  "askCustomer": [
+    "Do devices in other VLANs get an address from the same server?",
+    "Which address does the switch use for the DHCP relay, and is that server still there?"
+  ]
+}

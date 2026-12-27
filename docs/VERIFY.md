@@ -31,8 +31,15 @@ Nothing here has been tried on a real switch. When you try something, write down
 | 20 | `show spanning-tree summary` says `IEEE 802.1w` when the mode is RSTP | The manual lists the three possible values, and its example shows `IEEE 802.1s` (p. 532) |
 | 21 | A port that BPDU guard turned off stays off (403) | True without auto recovery (p. 866). The example on p. 867 shows it as Disabled for `bpduguard`, but the default is not stated in words. With auto recovery, the port tries again after 300 seconds |
 | 22 | With two streams, each one uses its own cable of the LAG (404) | It depends on the hash (p. 686). The addresses in the mission are chosen so that it works out. On a real switch, both may share one cable |
+| 23 | A VLAN interface works after `vlan routing <vlan>` or after `routing` in its interface mode (501) | Both commands exist (p. 928, 977). Whether one of them alone is always enough is not stated |
+| 24 | VLAN interfaces are shown as `vlan 40` in `show ip interface brief`, `show ip route`, `show ip pim` and others | The examples show ports such as `0/11`. A real switch may show a logical port, such as `0/4/1` |
+| 25 | IGMP for the router part needs `ip igmp` in Config mode and on the VLAN of the display (505, 506) | The command works in both modes and is off by default (p. 1415). That both are needed is an assumption |
+| 26 | Multicast between two VLANs of one switch needs `ip multicast`, `ip pim dense`, and `ip pim` on both VLANs (505, 506) | All four are off by default (p. 1382, 1395, 1396). The manual does not list them as one procedure |
+| 27 | `show ip mcast` says `No Protocol Enabled` without PIM. The table in `show ip igmp` and `show ip mroute summary` | The manual lists the fields without an example (p. 1383, 1385, 1420) |
+| 28 | The DHCP server gives the lowest free address, and never one that a device in the game is using | The manual mentions a ping before an address is given (p. 368), not the order |
+| 29 | `show ip helper-address` says `disabled` when the relay is off | The example only shows `IP helper is enabled` (p. 1024) |
 
-Some settings are **on by default** on a real switch, and the missions say that they are off: IGMP Plus (p. 778), fast leave auto-assignment (p. 771), Auto-Trunk (p. 539), Auto-LAG (p. 669) and broadcast storm control (p. 655). With them on, several of these faults would not happen in the first place.
+Some settings are **on by default** on a real switch, and the missions say that they are off: IGMP Plus (p. 778), fast leave auto-assignment (p. 771), Auto-Trunk (p. 539), Auto-LAG (p. 669), proxy ARP (p. 920, mission 502) and broadcast storm control (p. 655). With them on, several of these faults would not happen in the first place.
 
 The manual disagrees with itself in two places:
 
@@ -67,7 +74,7 @@ The manual disagrees with itself in two places:
 | `description <text>` on a port, `show port description <port>` | 483, 489 |
 | `vlan name <vlan> <name>`, in VLAN mode | 543 |
 | `show version`, in privileged mode | 260 |
-| `show` works from every mode except the `>` prompt, where only some commands do, such as `show vlan <vlan>` | 14, 553 |
+| `show` works from every configuration mode. At the `>` prompt only some of them do, such as `show vlan <vlan>` | 14, 553 |
 | `\| include "text"`, ignoring capital letters | 15, 253 |
 | Short forms, Tab and `?` | 15, 17 |
 | `spanning-tree`, `no spanning-tree`, on by default, in Config mode. **Mission 401 depends on this** | 496, 497 |
@@ -80,6 +87,12 @@ The manual disagrees with itself in two places:
 | `addport` and `deleteport` on a port or a range of ports. **Missions 404 and 406 depend on this** | 674, 675 |
 | `port-channel static` and its `no` form, on the LAG. **Mission 405 depends on this** | 683 |
 | `show port-channel all`, with its columns. A member port shows `PC Mbr` in `show port all` | 693, 486 |
+| `ip routing`, `vlan routing`, `routing`, `interface vlan <vlan>`, `ip address <ip> <mask>` or `/24`. **Missions 501 and 506 depend on this** | 929, 977, 928, 979, 930 |
+| `service dhcp`, off by default. `ip dhcp pool`, `network`, `default-router`, `dns-server`, `lease`, `ip dhcp excluded-address`. **Mission 503 depends on this** | 361, 349 to 359 |
+| `ip helper enable`, off by default. `ip helper-address <server> dhcp`, for one interface or for all. The relay sends to a server that is not an address of the switch itself. **Missions 504 and 506 depend on this** | 1019 to 1023 |
+| `ip multicast`, `ip pim dense`, `ip pim`, `ip igmp`, all off by default. **Missions 505 and 506 depend on this** | 1382, 1395, 1396, 1415 |
+| Layout of `show ip route`, `show ip interface brief`, `show ip pim` and `show ip helper-address` | 951, 948, 1406, 1024 |
+| The prompts `(Interface vlan 40)#` and `(Config-dhcp-pool)#` | 20 to 22 |
 | Layout of `show igmpsnooping <vlan>`, `show igmpsnooping fast-leave`, `show igmpsnooping group` (with its Timeout column) and `show port all`: the manual has an example of each | 781, 782, 783, 487 |
 
 ## 3. Output with no example in the manual
@@ -90,6 +103,11 @@ Fields the manual lists and the game leaves out, because it does not simulate th
 
 - `show version`: serial number, MAC address, boot code and CPLD version, Java plugin, current time
 - `show port description`: MAC address and bit offset
+- `show ip dhcp global configuration`: everything except Service DHCP
+- `show ip dhcp binding`: the lease expiration
+- `show ip route`: the line with the default gateway, because the game has none
+- `show ip helper-address`: the hit count
+- `show ip mcast`: the table size and the number of entries
 - `show spanning-tree`: time since the last change, and the number of changes
 - `show spanning-tree summary`: configuration name, revision, key and format, and the list of instances
 - `show port-channel all`: load balance and the timeouts
@@ -124,6 +142,12 @@ These are choices, not claims about the switch. Later missions rely on them.
 | Path cost | By speed: 20000 for 1 Gbps, 200000 for 100 Mbps. A LAG counts the speed of all its cables | 402, 406 |
 | LAG | Two per switch. The cable for a stream follows from the MAC address of the sender and the group | 404, 406 |
 | LACP | Works when both ends use it. Its messages, keys and timers are not simulated | 405, 406 |
+| Routing | One routing switch per mission, connected networks only. No static routes, no routing protocols, no access lists | 501 to 506 |
+| ARP | Not simulated by itself. A ping works when the way there and the way back exist | 501 to 506 |
+| DHCP | A device without an address gets one as soon as a server can answer. It keeps it until `renew`, or until its cable is moved. The time of the lease does not count down | 503, 504, 506 |
+| IP address of a display | Without an address, a display cannot ask for video. This matters only in missions with routing | 506 |
+| PIM | Dense mode only, between the VLANs of one switch, without flood and prune. The encoders are on the routing switch, so snooping switches in between do not matter | 505, 506 |
+| IGMP on a routing interface | Acts as a querier for that VLAN, every 60 seconds. The default in the manual is 125 seconds (p. 1415 to 1417) | 505, 506 |
 | Untagged frames from a device | They enter the port's PVID, but only if the port is a member of that VLAN | 202, 306 |
 
 ## 5. Wording that is the game's own

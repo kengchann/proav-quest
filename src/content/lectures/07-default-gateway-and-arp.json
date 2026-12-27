@@ -4,9 +4,7 @@
   "part": "Part 1: Networking from zero",
   "title": "Default gateway and ARP",
   "about": "How a packet leaves its subnet, and how IP finds a MAC address.",
-  "before": [
-    305
-  ],
+  "before": [305, 501, 502],
   "terms": [
     ["Default gateway", "The router address that a host uses for everything outside its own subnet."],
     ["Routing", "Choosing the path of a packet from one network to another."],

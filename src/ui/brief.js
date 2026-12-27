@@ -3,7 +3,9 @@ import { $, mk, rich } from './dom.js';
 import { S, saveWorks, mission, chapter, lab, goalStates, heldMinutes, rank, streak, missionList, chapterList } from './game.js';
 import { clockText } from '../engine/state.js';
 import { looks } from '../engine/commands/game.js';
-import { evaluate, hasLink } from '../engine/traffic.js';
+import { evaluate } from '../engine/traffic.js';
+import { hasLink } from '../engine/reach.js';
+import { trouble } from '../engine/routing.js';
 
 function renderHeader() {
   const r = rank(), days = streak();
@@ -19,8 +21,8 @@ function renderWall() {
   $('clock').textContent = clockText(l);
   $('wall').replaceChildren(...l.endpoints.filter(e => e.screen).map(e => {
     if (!e.wants) {
-      const off = !hasLink(l, e), slow = swamped.includes(e.name), tile = mk('div', 'disp panel' + (off || slow ? ' slow' : ''));
-      tile.append(mk('div', 'pic', off ? '✕' : slow ? '…' : '✓'), mk('b', '', e.screen), mk('span', '', e.name), mk('em', '', off ? 'No link' : slow ? 'Crawling' : 'Working'));
+      const why = trouble(l, e), off = !hasLink(l, e) || !!why, slow = swamped.includes(e.name), tile = mk('div', 'disp panel' + (off || slow ? ' slow' : ''));
+      tile.append(mk('div', 'pic', off ? '✕' : slow ? '…' : '✓'), mk('b', '', e.screen), mk('span', '', e.name), mk('em', '', !hasLink(l, e) ? 'No link' : why ? why[0].toUpperCase() + why.slice(1) : slow ? 'Crawling' : 'Working'));
       return tile;
     }
     const frozen = e.status === 'none' && e.had, d = mk('div', 'disp ' + (frozen ? 'frozen' : e.status)), pic = mk('div', 'pic');

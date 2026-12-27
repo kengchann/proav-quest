@@ -1,0 +1,156 @@
+{
+  "id": 503,
+  "rev": 1,
+  "chapter": "gateway",
+  "title": "Addresses for everyone",
+  "xp": 100,
+  "story": [
+    "13:00. Two new wireless presentation boxes hang in the conference room. Their light is orange. \"No network,\" says the manual.",
+    "\"They wait for an address,\" says the installer. \"And please do not ask me to type it in. Next week, forty more of them arrive.\"",
+    "There is no DHCP server in this building yet. Your switch can be one."
+  ],
+  "facts": [
+    "SHARE-1 and SHARE-2 are in VLAN 40, on CONF-SW2. They ask for an address with DHCP.",
+    "CORE-SW1 routes between VLAN 30 (10.30.0.0) and VLAN 40 (10.40.0.0). The mask is 255.255.255.0. Its address in each VLAN ends in .1.",
+    "The addresses 10.40.0.1 to 10.40.0.20 are for devices with a fixed address, such as PROJ-1. DHCP must never give them away.",
+    "SRV-1, the control server, is in VLAN 30.",
+    "A device keeps the settings it got. `renew SHARE-1` lets it ask again."
+  ],
+  "setup": {
+    "clock": "13:00",
+    "switches": [
+      {
+        "name": "CORE-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "30": "Control", "40": "Conference" },
+        "access": { "30": ["0/1-0/3"], "40": ["0/4-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.1.0.1" },
+        "igmp": {
+          "global": false,
+          "vlans": {},
+          "querier": { "global": false, "address": "10.20.0.1", "interval": 60, "vlans": [] }
+        },
+        "portConfig": { "0/10": { "member": [1, 40], "tagged": [40] } },
+        "l3": {
+          "routing": true,
+          "vlans": {
+            "30": { "on": true, "ip": "10.30.0.1", "mask": "255.255.255.0" },
+            "40": { "on": true, "ip": "10.40.0.1", "mask": "255.255.255.0" }
+          }
+        }
+      },
+      {
+        "name": "CONF-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "40": "Conference" },
+        "access": { "40": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.1.0.2" },
+        "igmp": {
+          "global": false,
+          "vlans": {},
+          "querier": { "global": false, "address": "10.20.0.2", "interval": 60, "vlans": [] }
+        },
+        "portConfig": { "0/10": { "member": [1, 40], "tagged": [40] } }
+      }
+    ],
+    "links": [{ "a": ["CORE-SW1", "0/10"], "b": ["CONF-SW2", "0/10"] }],
+    "endpoints": [
+      {
+        "name": "SRV-1",
+        "kind": "server",
+        "sw": "CORE-SW1",
+        "port": "0/1",
+        "ip": "10.30.0.5",
+        "mask": "255.255.255.0",
+        "gw": "10.30.0.1",
+        "mac": "02:50:00:00:30:05",
+        "screen": "Control server"
+      },
+      {
+        "name": "PROJ-1",
+        "kind": "projector",
+        "sw": "CONF-SW2",
+        "port": "0/1",
+        "ip": "10.40.0.10",
+        "mask": "255.255.255.0",
+        "gw": "10.40.0.1",
+        "mac": "02:50:00:00:40:10",
+        "screen": "Projector",
+        "partner": "SRV-1"
+      },
+      {
+        "name": "SHARE-1",
+        "kind": "panel",
+        "sw": "CONF-SW2",
+        "port": "0/2",
+        "dhcp": 1,
+        "mac": "02:50:00:00:aa:01",
+        "screen": "Presentation box 1",
+        "partner": "SRV-1"
+      },
+      {
+        "name": "SHARE-2",
+        "kind": "panel",
+        "sw": "CONF-SW2",
+        "port": "0/3",
+        "dhcp": 1,
+        "mac": "02:50:00:00:aa:02",
+        "screen": "Presentation box 2",
+        "partner": "SRV-1"
+      }
+    ]
+  },
+  "goals": [
+    {
+      "type": "leased",
+      "text": "Both boxes have an address from CORE-SW1, and not one from .1 to .20",
+      "names": ["SHARE-1", "SHARE-2"],
+      "server": "CORE-SW1",
+      "network": "10.40.0.0",
+      "mask": "255.255.255.0",
+      "keep": ["10.40.0.1", "10.40.0.20"],
+      "homes": { "SHARE-1": 40, "SHARE-2": 40 }
+    },
+    {
+      "type": "talk",
+      "text": "The control server in VLAN 30 reaches both boxes",
+      "pairs": [["SRV-1", "SHARE-1"], ["SRV-1", "SHARE-2"]],
+      "homes": { "SRV-1": 30, "SHARE-1": 40, "SHARE-2": 40 }
+    }
+  ],
+  "commands": [
+    "streams",
+    "ipconfig SHARE-1",
+    "show ip dhcp global configuration",
+    "show ip dhcp pool configuration all",
+    "enable",
+    "configure",
+    "ip dhcp excluded-address 10.40.0.1 10.40.0.20",
+    "ip dhcp pool CONF",
+    "network 10.40.0.0 255.255.255.0",
+    "default-router 10.40.0.1",
+    "exit",
+    "service dhcp",
+    "exit",
+    "show ip dhcp binding",
+    "renew SHARE-1"
+  ],
+  "hints": [
+    "A DHCP server needs three things: it must be on, it needs a pool for this network, and it must know which addresses to keep back.",
+    "Keep the fixed addresses back first. Then create a pool with the network and with the default router, which is the gateway. Turn the server on last. If a box already took a wrong address, use `renew SHARE-1`.",
+    "Type `enable`, `configure`, `ip dhcp excluded-address 10.40.0.1 10.40.0.20`, `ip dhcp pool CONF`, `network 10.40.0.0 255.255.255.0`, `default-router 10.40.0.1`, `exit`, `service dhcp`."
+  ],
+  "debrief": [
+    "The boxes shouted \"is there a DHCP server?\" into their VLAN, and nobody answered. Now the switch answers, and gives each box an address, a mask and a gateway. Forty more boxes will need no work at all.",
+    "The excluded addresses matter. Without them, the server could give a box the address of a projector that is turned off at that moment. When it comes back, two devices have the same address, and both have problems.",
+    "The default router is easy to forget. Then everything looks right, the devices have an address, but they only reach their neighbours. And after a repair, a device keeps the old settings until it asks again."
+  ],
+  "askCustomer": [
+    "Who gives out addresses in this network, and is it only one server?",
+    "Which addresses are fixed, and are they kept out of the DHCP range?"
+  ]
+}

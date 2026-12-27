@@ -4,7 +4,7 @@
   "part": "Part 3: From networks to ProAV",
   "title": "Unicast, broadcast and multicast",
   "about": "Three ways to deliver, and why AV loves the third.",
-  "before": [301, 302],
+  "before": [301, 302, 505],
   "terms": [
     ["Unicast", "One sender, one receiver."],
     ["Broadcast", "One sender, everyone in the broadcast domain."],

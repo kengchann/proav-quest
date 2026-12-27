@@ -1,7 +1,10 @@
 // "show" commands. Output is always built from the state of the switch.
 // Names, fields and layouts follow NETGEAR's M4250/M4350 CLI manual (202-12843-05). docs/VERIFY.md lists
 // what the manual leaves open and the fields this simulator leaves out.
-import { portUp, vlanOf, queries, subscribers, rates, answers, heardQuerier, neighbour, powered, poeDraw, stpState } from '../traffic.js';
+import { portUp, vlanOf, powered, poeDraw, reachFrom } from '../reach.js';
+import { queries, subscribers, rates, answers, heardQuerier, neighbour, stpState } from '../traffic.js';
+import { faces, faceUp, pimWorks, igmpWorks, routedTo } from '../routing.js';
+import { maskBits, rangeOf, ipText } from '../ip.js';
 import { bridgeId, portId, rootSeen, activeMembers } from '../tree.js';
 
 const row = (label, value) => label.padEnd(47, '.') + ' ' + value;
@@ -14,7 +17,7 @@ const table = (heads, rows) => {
 };
 const list = a => a.length ? a.join(', ') : 'None';
 // The manual: show works in privileged mode and every deeper mode. The show vlan commands also work at the > prompt.
-const modes = ['priv', 'vlan', 'config', 'if'], anyMode = ['user', ...modes];
+const modes = ['priv', 'vlan', 'config', 'if', 'ifvlan', 'pool'], anyMode = ['user', ...modes];
 const noVlan = id => ({ err: 'VLAN ' + id + ' does not exist on this switch.' });
 const learned = (lab, sw) => lab.endpoints.filter(e => e.sw === sw.name && vlanOf(lab, e) !== null);
 const groupMac = ip => { const [, b, c, d] = ip.split('.').map(Number); return '01:00:5E:' + [b & 127, c, d].map(n => n.toString(16).toUpperCase().padStart(2, '0')).join(':'); };
@@ -28,6 +31,11 @@ const poeInfo = (lab, sw, ports) => {
       return [p, 'Yes', poe.limit, ok ? ep.power.class : 'Unknown', mw, Math.round(mw / 54), ok ? 54 : 0, !poe.on ? 'Disabled' : ok ? 'Delivering Power' : over ? 'Other Fault' : 'Searching', over ? 'Overload' : 'No Error'];
     })) };
 };
+// Routing commands: only on a switch that routes in this mission.
+const l3Show = fn => ctx => ctx.sw.l3 ? { out: fn(ctx) } : { err: 'In this mission, ' + ctx.sw.name + ' does not route between VLANs.' };
+const face = v => 'vlan ' + v, facesOf = sw => Object.keys(sw.l3.vlans).filter(v => sw.l3.vlans[v].on);
+const working = b => b ? 'Operational' : 'Non-Operational';
+const helperRows = sw => [...facesOf(sw).flatMap(v => sw.l3.vlans[v].helpers.map(ip => [face(v), 'dhcp', 'No', ip])), ...sw.l3.helpers.map(ip => ['any', 'dhcp', 'No', ip])];
 const NO_STP = { err: 'This mission does not simulate spanning tree or LAGs.' };
 const stpPorts = (lab, sw, id, ports) => {
   if (!sw.stp) return NO_STP;
@@ -115,8 +123,8 @@ export const SHOW = [
   { modes, words: 'show port description <port>', about: 'The label that somebody gave to one port', run: ({ sw }, [p]) => sw.ports[p] ? { out: [
     row('Interface', p), row('ifIndex', Object.keys(sw.ports).indexOf(p) + 1), row('Description', sw.ports[p].desc)
   ].join('\n') } : noPort(sw, p) },
-  { modes: ['user', 'priv'], words: 'show poe port info all', about: 'The power that each port gives', run: ({ lab, sw }) => poeInfo(lab, sw, Object.keys(sw.ports)) },
-  { modes: ['user', 'priv'], words: 'show poe port info <port>', about: 'The same, for one port', run: ({ lab, sw }, [p]) => sw.ports[p] ? poeInfo(lab, sw, [p]) : noPort(sw, p) },
+  { modes: anyMode, words: 'show poe port info all', about: 'The power that each port gives', run: ({ lab, sw }) => poeInfo(lab, sw, Object.keys(sw.ports)) },
+  { modes: anyMode, words: 'show poe port info <port>', about: 'The same, for one port', run: ({ lab, sw }, [p]) => sw.ports[p] ? poeInfo(lab, sw, [p]) : noPort(sw, p) },
   { modes, words: 'show lldp remote-device all', about: 'The neighbours that say who they are, with LLDP', run: ({ lab, sw }) => ({ out: 'LLDP Remote Device Summary\n\n' +
     table([['Local', '', '', '', ''], ['Interface', 'RemID', 'Chassis ID', 'Port ID', 'System Name']], Object.keys(sw.ports).map(p => {
       const far = neighbour(lab, sw.name, p), it = far && lab.switches[far[0]];
@@ -129,7 +137,31 @@ export const SHOW = [
     return { out: row('Received Rate (Mbps)', rx) + '\n' + row('Transmitted Rate (Mbps)', tx) };
   } },
 
-  { modes: ['user', 'priv'], words: 'show spanning-tree', about: 'Spanning tree on this switch: its bridge ID, and who the root is', run: ({ lab, sw }) => {
+  { modes: anyMode, words: 'show ip interface brief', about: 'The routing interfaces: address, mask, and if they work', run: l3Show(({ sw }) =>
+    table([['Interface', 'State', 'IP Address', 'IP Mask', 'Method']], facesOf(sw).map(v => { const f = sw.l3.vlans[v]; return [face(v), faceUp(sw, v) ? 'Up' : 'Down', f.ip || '0.0.0.0', f.mask || '0.0.0.0', f.ip ? 'Manual' : 'None']; }))) },
+  { modes: anyMode, words: 'show ip route', about: 'The routing table: the networks this switch can reach', run: l3Show(({ lab, sw }) => ['Route Codes: R - RIP Derived, C - Connected, S - Static', '',
+    ...faces(lab).filter(f => f.sw === sw.name).map(f => 'C ' + ipText(rangeOf(f.ip, f.mask)[0]) + '/' + maskBits(f.mask) + ' [0/1] directly connected, ' + face(f.vlan))].join('\n').trimEnd()) },
+  { modes: anyMode, words: 'show ip dhcp global configuration', about: 'Is the DHCP server of the switch on', run: l3Show(({ sw }) => row('Service DHCP', onOff(sw.l3.dhcp.on))) },
+  { modes: anyMode, words: 'show ip dhcp pool configuration all', about: 'The DHCP pools', run: l3Show(({ sw }) => Object.entries(sw.l3.dhcp.pools).map(([name, p]) => [
+    'Pool: ' + name, row('Pool Type', 'Dynamic'), row('Network', p.network ? p.network + ' ' + p.mask : ''), row('Lease Time', p.days + ' days 0 hrs 0 mins'), row('DNS Servers', p.dns), row('Default Routers', p.router)
+  ].map(l => l.trimEnd()).join('\n')).join('\n\n') || 'There is no DHCP pool.') },
+  { modes: anyMode, words: 'show ip dhcp binding', about: 'Which device has which address from this switch', run: l3Show(({ lab, sw }) =>
+    table([['IP address', 'Hardware Address', 'Type']], lab.endpoints.filter(e => e.server === sw.name).map(e => [e.ip, e.mac.toUpperCase(), 'Automatic']))) },
+  { modes, words: 'show ip helper-address', about: 'Which DHCP server gets the questions of which VLAN', run: l3Show(({ sw }) =>
+    'IP helper is ' + (sw.l3.helper ? 'enabled' : 'disabled') + '\n\n' + table([['Interface', 'UDP Port', 'Discard', 'Server Address']], helperRows(sw))) },
+  { modes: anyMode, words: 'show ip mcast', about: 'Does this switch forward multicast between VLANs', run: l3Show(({ sw }) => [
+    row('Admin Mode', enabled(sw.l3.mcast)), row('Protocol State', working(facesOf(sw).some(v => pimWorks(sw, v)))), row('Protocol', sw.l3.pim === 'dense' ? 'PIMDM' : 'No Protocol Enabled')].join('\n')) },
+  { modes: anyMode, words: 'show ip pim', about: 'PIM: its mode, and the VLANs that use it', run: l3Show(({ sw }) => {
+    const { pim, vlans } = sw.l3;
+    return 'PIM Mode ' + (pim === 'dense' ? 'Dense' : 'None') + '\n\n' + (facesOf(sw).some(v => vlans[v].pim) ? table([['Interface', 'Interface-Mode', 'Operational-Status']], facesOf(sw).map(v => [face(v), enabled(vlans[v].pim), working(pimWorks(sw, v))])) : 'None of the routing interfaces are enabled for PIM.');
+  }) },
+  { modes: anyMode, words: 'show ip igmp', about: 'IGMP on the routing interfaces', run: l3Show(({ sw }) =>
+    row('IGMP Admin Mode', enabled(sw.l3.igmp)) + '\n\n' + table([['Interface', 'Interface-Mode', 'Protocol-State']], facesOf(sw).map(v => [face(v), enabled(sw.l3.vlans[v].igmp), working(igmpWorks(sw, v))]))) },
+  { modes: anyMode, words: 'show ip mroute summary', about: 'Which multicast goes from which VLAN to which other VLANs', run: l3Show(({ lab, sw }) =>
+    table([['Source IP', 'Group IP', 'Protocol', 'Incoming Interface', 'Outgoing Interface List']], lab.endpoints.flatMap(e => e.sends.flatMap(s => reachFrom(lab, e).filter(at => at.sw === sw.name && pimWorks(sw, at.vlan)).map(at =>
+      [e.ip, s.group, 'PIMDM', face(at.vlan), routedTo(lab, sw.name, at.vlan, e, s.group).map(face).join(', ')]))))) },
+
+  { modes: anyMode, words: 'show spanning-tree', about: 'Spanning tree on this switch: its bridge ID, and who the root is', run: ({ lab, sw }) => {
     if (!sw.stp) return NO_STP;
     const me = bridgeId(sw), seen = rootSeen(lab, sw.name) || { root: sw.name, cost: 0, port: null }, root = bridgeId(lab.switches[seen.root]);
     return { out: [
@@ -138,11 +170,11 @@ export const SHOW = [
       row('Bridge Forwarding Delay', 15), row('Hello Time', 2), row('Bridge Hold Time', 6), row('CST Regional Root', me), row('Regional Root Path Cost', 0)
     ].join('\n') };
   } },
-  { modes: ['user', 'priv'], words: 'show spanning-tree summary', about: 'Is spanning tree on, and is BPDU guard on', run: ({ sw }) => sw.stp ? { out: [
+  { modes: anyMode, words: 'show spanning-tree summary', about: 'Is spanning tree on, and is BPDU guard on', run: ({ sw }) => sw.stp ? { out: [
     row('Spanning Tree Adminmode', enabled(sw.stp.on)), row('Spanning Tree Version', 'IEEE 802.1w'), row('BPDU Guard Mode', enabled(sw.stp.guard)), row('BPDU Filter Mode', 'Disabled')
   ].join('\n') } : NO_STP },
-  { modes: ['user', 'priv'], words: 'show spanning-tree mst port summary <number> all', about: 'State and role of every port. The number is 0', run: ({ lab, sw }, [id]) => stpPorts(lab, sw, id, Object.keys(sw.ports)) },
-  { modes: ['user', 'priv'], words: 'show spanning-tree mst port summary <number> <port>', about: 'The same, for one port', run: ({ lab, sw }, [id, p]) => sw.ports[p] ? stpPorts(lab, sw, id, [p]) : noPort(sw, p) },
+  { modes: anyMode, words: 'show spanning-tree mst port summary <number> all', about: 'State and role of every port. The number is 0', run: ({ lab, sw }, [id]) => stpPorts(lab, sw, id, Object.keys(sw.ports)) },
+  { modes: anyMode, words: 'show spanning-tree mst port summary <number> <port>', about: 'The same, for one port', run: ({ lab, sw }, [id, p]) => sw.ports[p] ? stpPorts(lab, sw, id, [p]) : noPort(sw, p) },
   { modes, words: 'show interfaces status err-disabled', about: 'Ports that the switch turned off to protect the network', run: ({ sw }) => {
     const rows = Object.entries(sw.ports).filter(([, x]) => x.guarded).map(([p]) => [p, 'bpduguard', '']);
     return { out: rows.length ? table([['Interface', 'Errdisable Reason', 'Auto-Recovery Time Left(sec)']], rows) : 'No port is disabled by an error.' };

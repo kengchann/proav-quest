@@ -4,9 +4,7 @@
   "part": "Part 2: Building real networks",
   "title": "The routing table: static and dynamic routes",
   "about": "How a router chooses the way, and what OSPF does.",
-  "before": [
-
-  ],
+  "before": [501],
   "terms": [
     ["Routing table", "The list of networks a router knows, and how to reach each one."],
     ["Next hop", "The next router on the way."],

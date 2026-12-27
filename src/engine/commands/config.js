@@ -1,6 +1,7 @@
 // Commands that move between modes or change the switch.
 import { expandPorts, MAX_POE } from '../state.js';
 import { replugged } from '../traffic.js';
+import { newFace, newPool, sameNet, isHost } from '../ip.js';
 
 const mode = (m, ports = []) => ({ lab }) => { lab.console.mode = m; lab.console.ports = ports; return {}; };
 const without = (a, x) => a.filter(y => y !== x);
@@ -45,17 +46,36 @@ const setPriority = (ctx, id, value) => {
   if (value > 61440) return { err: 'The priority goes from 0 to 61440, in steps of 4096.' };
   ctx.sw.stp.priority = Math.floor(value / 4096) * 4096;
 };
+// Routing, DHCP and multicast routing: only on a switch that routes in this mission.
+const needL3 = fn => (ctx, args) => ctx.sw.l3 ? fn(ctx, args) || {} : { err: 'In this mission, ' + ctx.sw.name + ' does not route between VLANs.' };
+const faceOf = ({ l3 }, vlan) => l3.vlans[vlan] = l3.vlans[vlan] || newFace();
+const l3Set = (key, value) => needL3(({ sw }) => { sw.l3[key] = value; });
+const onFace = fn => needL3((ctx, args) => fn(ctx.sw.l3.vlans[ctx.lab.console.ports[0]], args, ctx));
+const inPool = fn => needL3((ctx, args) => fn(ctx.sw.l3.dhcp.pools[ctx.lab.console.ports[0]], args));
+const setAddress = (f, [ip, mask], ctx) => {
+  if (!isHost(ip, mask)) return { err: ip + ' is the first or the last address of its network. A device cannot use it.' };
+  const mine = ctx.lab.console.ports[0], other = Object.keys(ctx.sw.l3.vlans).find(v => v !== mine && ctx.sw.l3.vlans[v].ip && (sameNet(ctx.sw.l3.vlans[v].ip, ip, mask) || sameNet(ctx.sw.l3.vlans[v].ip, ip, ctx.sw.l3.vlans[v].mask)));
+  if (other) return { err: 'VLAN ' + other + ' already uses this network. Each VLAN needs its own.' };
+  Object.assign(f, { ip, mask });
+};
+const addHelper = (box, ip, sw) => {
+  if (Object.values(sw.l3.vlans).some(f => f.ip === ip)) return { err: ip + ' belongs to this switch. Give the address of the DHCP server.' };
+  if (!box.helpers.includes(ip)) box.helpers.push(ip);
+};
+const dropHelper = (box, ip) => { box.helpers = without(box.helpers, ip); };
+const exclude = needL3(({ sw }, [low, high = low]) => { sw.l3.dhcp.excluded.push([low, high]); });
+const include = needL3(({ sw }, [low, high = low]) => { sw.l3.dhcp.excluded = sw.l3.dhcp.excluded.filter(([a, b]) => a !== low || b !== high); });
 const unquote = t => t.replace(/^"|"$/g, '');
-const ALL = ['user', 'priv', 'vlan', 'config', 'if'];
-const UP = { user: 'user', priv: 'user', vlan: 'priv', config: 'priv', if: 'config' };
+const ALL = ['user', 'priv', 'vlan', 'config', 'if', 'ifvlan', 'pool'];
+const UP = { user: 'user', priv: 'user', vlan: 'priv', config: 'priv', if: 'config', ifvlan: 'config', pool: 'config' };
 
 export const CONFIG = [
   { modes: ['user'], words: 'enable', about: 'Go to privileged mode, where you can make changes', run: mode('priv') },
   { modes: ['priv'], words: 'configure', about: 'Go to Config mode', run: mode('config') },
   { modes: ['priv'], words: 'vlan database', about: 'Go to VLAN mode', run: mode('vlan') },
   { modes: ALL, words: 'exit', about: 'Go back one mode', run: ctx => mode(UP[ctx.lab.console.mode])(ctx) },
-  { modes: ['priv', 'vlan', 'config', 'if'], words: '^z', about: 'Ctrl-Z: back to privileged mode, or from there to user mode', run: ctx => mode(ctx.lab.console.mode === 'priv' ? 'user' : 'priv')(ctx) },
-  { modes: ['vlan', 'config', 'if'], words: 'end', about: 'Same as Ctrl-Z. Not in the NETGEAR manual, so use exit or Ctrl-Z on a real switch', run: mode('priv') },
+  { modes: ALL.slice(1), words: '^z', about: 'Ctrl-Z: back to privileged mode, or from there to user mode', run: ctx => mode(ctx.lab.console.mode === 'priv' ? 'user' : 'priv')(ctx) },
+  { modes: ALL.slice(2), words: 'end', about: 'Same as Ctrl-Z. Not in the NETGEAR manual, so use exit or Ctrl-Z on a real switch', run: mode('priv') },
 
   { modes: ['vlan', 'config'], words: 'vlan <vlan>', about: 'Create a VLAN', run: ({ sw }, [id]) => { sw.vlans[id] = sw.vlans[id] || { name: 'VLAN' + id }; return {}; } },
   { modes: ['vlan'], words: 'vlan name <vlan> <name>', about: 'Give a VLAN a name. Put quotes around a name with spaces', run: needVlan(({ sw }, [id, name]) => { sw.vlans[id].name = unquote(name).slice(0, 32); return {}; }) },
@@ -72,6 +92,47 @@ export const CONFIG = [
   { modes: ['config'], words: 'no set igmp querier', about: 'Turn the querier off for the whole switch', run: ({ sw }) => { sw.igmp.querier.global = false; return {}; } },
   { modes: ['config'], words: 'set igmp querier address <ip>', about: 'The address the querier asks from', run: ({ sw }, [ip]) => { sw.igmp.querier.address = ip; return {}; } },
   { modes: ['config'], words: 'interface <range>', about: 'Work on one port, or several: interface 0/1-0/4', run: (ctx, [r]) => pick(r)(ctx) },
+
+  { modes: ['vlan'], words: 'vlan routing <vlan>', about: 'Give a VLAN a routing interface, so it can have an IP address', run: needL3(needVlan(({ sw }, [id]) => { faceOf(sw, id).on = true; return {}; })) },
+  { modes: ['vlan'], words: 'no vlan routing <vlan>', about: 'Take the routing interface of a VLAN away', run: needL3(needVlan(({ sw }, [id]) => { sw.l3.vlans[id] = newFace(); return {}; })) },
+  { modes: ['config'], words: 'interface vlan <vlan>', about: 'Work on the routing interface of a VLAN', run: needL3(needVlan((ctx, [id]) => { faceOf(ctx.sw, id); return mode('ifvlan', [String(id)])(ctx); })) },
+  { modes: ['config'], words: 'ip routing', about: 'Let the switch route between its networks', run: l3Set('routing', true) },
+  { modes: ['config'], words: 'no ip routing', about: 'Stop routing', run: l3Set('routing', false) },
+  { modes: ['config'], words: 'service dhcp', about: 'Turn the DHCP server of the switch on', run: needL3(({ sw }) => { sw.l3.dhcp.on = true; }) },
+  { modes: ['config'], words: 'no service dhcp', about: 'Turn the DHCP server of the switch off', run: needL3(({ sw }) => { sw.l3.dhcp.on = false; }) },
+  { modes: ['config'], words: 'ip dhcp pool <name>', about: 'Create a DHCP pool, or work on it', run: needL3((ctx, [name]) => { const n = unquote(name).slice(0, 31), { pools } = ctx.sw.l3.dhcp; if (!Object.hasOwn(pools, n)) pools[n] = newPool(); return mode('pool', [n])(ctx); }) },
+  { modes: ['config'], words: 'ip dhcp excluded-address <ip>', about: 'Never give this address to a device', run: exclude },
+  { modes: ['config'], words: 'ip dhcp excluded-address <ip> <ip>', about: 'Never give the addresses from the first to the last one', run: exclude },
+  { modes: ['config'], words: 'no ip dhcp excluded-address <ip>', about: 'Allow this address again', run: include },
+  { modes: ['config'], words: 'no ip dhcp excluded-address <ip> <ip>', about: 'Allow these addresses again', run: include },
+  { modes: ['config'], words: 'ip helper enable', about: 'Let the switch pass DHCP questions on to a server in another VLAN', run: l3Set('helper', true) },
+  { modes: ['config'], words: 'no ip helper enable', about: 'Stop passing them on', run: l3Set('helper', false) },
+  { modes: ['config'], words: 'ip helper-address <ip> dhcp', about: 'The DHCP server, for all VLANs', run: needL3(({ sw }, [ip]) => addHelper(sw.l3, ip, sw)) },
+  { modes: ['config'], words: 'no ip helper-address <ip> dhcp', about: 'Forget this server', run: needL3(({ sw }, [ip]) => dropHelper(sw.l3, ip)) },
+  { modes: ['config'], words: 'ip multicast', about: 'Let the switch forward multicast between VLANs', run: l3Set('mcast', true) },
+  { modes: ['config'], words: 'no ip multicast', about: 'Keep multicast inside its VLAN', run: l3Set('mcast', false) },
+  { modes: ['config'], words: 'ip pim dense', about: 'Use PIM dense mode for the whole switch', run: l3Set('pim', 'dense') },
+  { modes: ['config'], words: 'no ip pim dense', about: 'Turn PIM dense mode off', run: l3Set('pim', 'none') },
+  { modes: ['config'], words: 'ip pim sparse', about: 'PIM sparse mode. It also needs a rendezvous point, which this simulator does not have', run: () => ({ err: 'Sparse mode also needs a rendezvous point, and this simulator does not have one. Use ip pim dense here.' }) },
+  { modes: ['config'], words: 'ip igmp', about: 'Turn IGMP on for the router part of the switch', run: l3Set('igmp', true) },
+  { modes: ['config'], words: 'no ip igmp', about: 'Turn it off', run: l3Set('igmp', false) },
+
+  { modes: ['ifvlan'], words: 'routing', about: 'Turn routing on for this VLAN', run: onFace(f => { f.on = true; }) },
+  { modes: ['ifvlan'], words: 'no routing', about: 'Turn routing off for this VLAN', run: onFace(f => { f.on = false; }) },
+  { modes: ['ifvlan'], words: 'ip address <ip> <mask>', about: 'The address of the switch in this VLAN. It is the gateway for the devices', run: onFace(setAddress) },
+  { modes: ['ifvlan'], words: 'no ip address', about: 'Remove the address', run: onFace(f => { Object.assign(f, { ip: '', mask: '' }); }) },
+  { modes: ['ifvlan'], words: 'ip helper-address <ip> dhcp', about: 'The DHCP server for this VLAN', run: onFace((f, [ip], { sw }) => addHelper(f, ip, sw)) },
+  { modes: ['ifvlan'], words: 'no ip helper-address <ip> dhcp', about: 'Forget this server', run: onFace((f, [ip]) => dropHelper(f, ip)) },
+  { modes: ['ifvlan'], words: 'ip pim', about: 'Route multicast into and out of this VLAN', run: onFace(f => { f.pim = true; }) },
+  { modes: ['ifvlan'], words: 'no ip pim', about: 'Do not route multicast here', run: onFace(f => { f.pim = false; }) },
+  { modes: ['ifvlan'], words: 'ip igmp', about: 'Ask the displays in this VLAN what they want', run: onFace(f => { f.igmp = true; }) },
+  { modes: ['ifvlan'], words: 'no ip igmp', about: 'Do not ask here', run: onFace(f => { f.igmp = false; }) },
+
+  { modes: ['pool'], words: 'network <ip> <mask>', about: 'The network of the pool: network 10.30.0.0 255.255.255.0', run: inPool((p, [ip, mask]) => { Object.assign(p, { network: ip, mask }); }) },
+  { modes: ['pool'], words: 'default-router <ip>', about: 'The gateway that the devices get', run: inPool((p, [ip]) => { p.router = ip; }) },
+  { modes: ['pool'], words: 'no default-router', about: 'Give no gateway', run: inPool(p => { p.router = ''; }) },
+  { modes: ['pool'], words: 'dns-server <ip>', about: 'The DNS server that the devices get', run: inPool((p, [ip]) => { p.dns = ip; }) },
+  { modes: ['pool'], words: 'lease <number>', about: 'How many days a device may keep an address', run: inPool((p, [d]) => d <= 59 ? void (p.days = d) : { err: 'The lease goes from 0 to 59 days.' }) },
 
   { modes: ['config'], words: 'interface lag <number>', about: 'Work on a LAG: interface lag 1', run: needStp((ctx, [n]) => pick('lag ' + n)(ctx)) },
   { modes: ['config'], words: 'spanning-tree', about: 'Turn spanning tree on for the whole switch', run: needStp(({ sw }) => { sw.stp.on = true; }) },

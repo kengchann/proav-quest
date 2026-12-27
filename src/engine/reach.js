@@ -1,0 +1,61 @@
+// Layer 2: which port has a link, which VLAN a device is in, and how far a frame gets.
+import { cableAt, cableUp, farOf } from './tree.js';
+
+export const endpointsAt = (lab, sw, port) => lab.endpoints.filter(e => e.sw === sw && e.port === port);
+export const linkAt = (lab, sw, port) => {
+  if (lab.tree) return farOf(lab, sw, port);
+  for (const { a, b } of lab.links) {
+    if (a[0] === sw && a[1] === port) return b;
+    if (b[0] === sw && b[1] === port) return a;
+  }
+  return null;
+};
+// What a device draws over PoE right now, in milliwatts. "later" is what it needs from second "at" on.
+export const poeDraw = (lab, ep) => !ep.power ? 0 : ep.power.later && lab.now >= ep.power.at ? ep.power.later : ep.power.mw;
+export function powered(lab, ep) {
+  if (!ep.power) return true;                       // it has its own power supply
+  const { poe } = lab.switches[ep.sw].ports[ep.port];
+  return !!poe && poe.on && poeDraw(lab, ep) <= poe.limit;
+}
+export function portUp(lab, sw, port) {
+  const { admin, guarded } = lab.switches[sw].ports[port];
+  if (!admin || guarded) return false;
+  if (lab.tree && port.startsWith('lag')) return !!farOf(lab, sw, port);
+  if (lab.tree && cableAt(lab, sw, port)) return cableUp(lab, sw, port);
+  const far = linkAt(lab, sw, port);
+  if (far) return lab.switches[far[0]].ports[far[1]].admin;
+  return endpointsAt(lab, sw, port).some(ep => powered(lab, ep));
+}
+export const hasLink = (lab, ep) => portUp(lab, ep.sw, ep.port);
+// A member of a LAG carries nothing by itself, and a port that spanning tree blocks carries no normal traffic.
+const idle = (lab, sw, port) => !!lab.tree && (!!lab.switches[sw].ports[port].lag || lab.tree.blocked.includes(sw + '|' + port));
+export const carries = (lab, sw, port, vlan) => !!lab.switches[sw].vlans[vlan] && lab.switches[sw].ports[port].member.includes(vlan) && !idle(lab, sw, port) && portUp(lab, sw, port);
+
+// The VLAN a device lands in: its port's PVID, if the port is also a member of that VLAN. A normal device does not
+// understand tags, so a port that tags this VLAN does not work for it.
+export function vlanOf(lab, ep) {
+  if (!powered(lab, ep)) return null;
+  const { pvid, tagged } = lab.switches[ep.sw].ports[ep.port];
+  return carries(lab, ep.sw, ep.port, pvid) && !tagged.includes(pvid) ? pvid : null;
+}
+// A frame leaves on this port. Where does it arrive on the next switch, and in which VLAN?
+export function across(lab, sw, port, vlan) {
+  const far = linkAt(lab, sw, port);
+  if (!far) return null;
+  const there = lab.switches[far[0]].ports[far[1]];
+  const v = lab.switches[sw].ports[port].tagged.includes(vlan) ? vlan : there.pvid;
+  return carries(lab, far[0], far[1], v) ? { sw: far[0], vlan: v, from: far[1] } : null;
+}
+// Every switch a broadcast in this VLAN reaches, with the port it arrived on.
+export function reach(lab, start) {
+  const seen = new Set([start.sw + '|' + start.vlan]), list = [start];
+  for (const at of list) {
+    for (const port of Object.keys(lab.switches[at.sw].ports)) {
+      if (port === at.from || !carries(lab, at.sw, port, at.vlan)) continue;
+      const next = across(lab, at.sw, port, at.vlan);
+      if (next && !seen.has(next.sw + '|' + next.vlan)) { seen.add(next.sw + '|' + next.vlan); list.push(next); }
+    }
+  }
+  return list;
+}
+export const reachFrom = (lab, ep) => { const vlan = vlanOf(lab, ep); return vlan === null ? [] : reach(lab, { sw: ep.sw, vlan, from: ep.port }); };

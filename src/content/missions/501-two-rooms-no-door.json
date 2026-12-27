@@ -1,0 +1,114 @@
+{
+  "id": 501,
+  "rev": 1,
+  "chapter": "gateway",
+  "title": "Two rooms, no door",
+  "xp": 100,
+  "story": [
+    "10:30. The new touch panel should turn on the projector in the conference room. It finds nothing.",
+    "\"The panel works, and the projector works,\" says the installer. \"But they are in different VLANs. The security team wants it like that, and it must stay like that.\"",
+    "So the wall stays. What you need is a door."
+  ],
+  "facts": [
+    "PANEL-1 is in VLAN 30: 10.30.0.20, mask 255.255.255.0, gateway 10.30.0.1.",
+    "PROJ-1 is in VLAN 40: 10.40.0.10, mask 255.255.255.0, gateway 10.40.0.1.",
+    "GUEST-1 is in VLAN 50. Guests must not reach the panel or the projector.",
+    "Somebody began the work: VLAN 30 already has a routing interface with an address.",
+    "`test PANEL-1 PROJ-1` lets one device ping another. `ipconfig PANEL-1` shows its IP settings."
+  ],
+  "setup": {
+    "clock": "10:30",
+    "switches": [
+      {
+        "name": "CORE-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "30": "Control", "40": "Conference", "50": "Guests" },
+        "access": { "30": ["0/1-0/3"], "40": ["0/4-0/6"], "50": ["0/7-0/8"] },
+        "mgmt": { "vlan": 1, "ip": "10.1.0.1" },
+        "igmp": {
+          "global": false,
+          "vlans": {},
+          "querier": { "global": false, "address": "10.20.0.1", "interval": 60, "vlans": [] }
+        },
+        "l3": { "vlans": { "30": { "on": true, "ip": "10.30.0.1", "mask": "255.255.255.0" } } }
+      }
+    ],
+    "endpoints": [
+      {
+        "name": "PANEL-1",
+        "kind": "panel",
+        "sw": "CORE-SW1",
+        "port": "0/2",
+        "ip": "10.30.0.20",
+        "mask": "255.255.255.0",
+        "gw": "10.30.0.1",
+        "mac": "02:50:00:00:30:20",
+        "screen": "Touch panel",
+        "partner": "PROJ-1"
+      },
+      {
+        "name": "PROJ-1",
+        "kind": "projector",
+        "sw": "CORE-SW1",
+        "port": "0/5",
+        "ip": "10.40.0.10",
+        "mask": "255.255.255.0",
+        "gw": "10.40.0.1",
+        "mac": "02:50:00:00:40:10",
+        "screen": "Projector"
+      },
+      {
+        "name": "GUEST-1",
+        "kind": "laptop",
+        "sw": "CORE-SW1",
+        "port": "0/7",
+        "ip": "10.50.0.30",
+        "mask": "255.255.255.0",
+        "gw": "10.50.0.1",
+        "mac": "02:50:00:00:50:30",
+        "screen": "Guest laptop"
+      }
+    ]
+  },
+  "goals": [
+    { "type": "ping", "text": "CORE-SW1 can ping the projector, 10.40.0.10", "from": "CORE-SW1", "ip": "10.40.0.10" },
+    {
+      "type": "talk",
+      "text": "The panel reaches the projector, both stay in their VLAN, and the guest still reaches neither",
+      "pairs": [["PANEL-1", "PROJ-1"]],
+      "homes": { "PANEL-1": 30, "PROJ-1": 40, "GUEST-1": 50 },
+      "apart": [["GUEST-1", "PANEL-1"], ["GUEST-1", "PROJ-1"]]
+    }
+  ],
+  "commands": [
+    "test PANEL-1 PROJ-1",
+    "ipconfig PROJ-1",
+    "show ip interface brief",
+    "show ip route",
+    "enable",
+    "vlan database",
+    "vlan routing 40",
+    "exit",
+    "configure",
+    "ip routing",
+    "interface vlan 40",
+    "ip address 10.40.0.1 255.255.255.0",
+    "streams"
+  ],
+  "hints": [
+    "A VLAN is a network of its own. Traffic only leaves it through a router. Your switch can be that router. Look at `show ip interface brief`: which VLANs have an address, and does it work?",
+    "Three things are needed: routing for the whole switch, a routing interface for VLAN 40, and an address on it. The address must be the one that the projector uses as its gateway.",
+    "Type `enable`, `vlan database`, `vlan routing 40`, `exit`, `configure`, `ip routing`, `interface vlan 40`, `ip address 10.40.0.1 255.255.255.0`. Then `test PANEL-1 PROJ-1`."
+  ],
+  "debrief": [
+    "The panel and the projector are in two VLANs, so they are in two networks. A switch at layer 2 never sends anything from one to the other. Now your switch also works at layer 3: it has an address in each VLAN, and routes between them.",
+    "The devices send everything for other networks to their default gateway. That is the address you gave to the VLAN. If the two do not match, nothing works.",
+    "Routing opens the door in both directions, for every device in these VLANs. The guests stay out here because their VLAN has no address on the switch. In a real network, you would also use access lists (ACLs) to say who may pass."
+  ],
+  "askCustomer": [
+    "Which device routes between the VLANs: the switch, or a separate router or firewall?",
+    "What is the gateway address in each VLAN?"
+  ]
+}

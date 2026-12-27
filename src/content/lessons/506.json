@@ -1,0 +1,81 @@
+{
+  "mission": 506,
+  "title": "From the bottom to the top",
+  "scenes": [
+    {
+      "say": "A new room has many parts, and each one needs the one below it. So always test from the bottom to the top.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "Bottom to top",
+          "items": [
+            { "term": "1", "text": "link and VLAN" },
+            { "term": "2", "text": "IP address" },
+            { "term": "3", "text": "gateway" },
+            { "term": "4", "text": "multicast" }
+          ]
+        }
+      }
+    },
+    {
+      "say": "No address? Then the question does not reach the DHCP server. Check the VLAN on the uplink, and then the relay.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "d", "kind": "laptop", "x": 130, "y": 210, "label": "Device" },
+            { "id": "a", "kind": "switch", "x": 320, "y": 210, "label": "Room switch" },
+            { "id": "r", "kind": "router", "x": 510, "y": 210, "label": "Main switch" },
+            { "id": "s", "kind": "server", "x": 690, "y": 210, "label": "DHCP server" }
+          ],
+          "links": [{ "a": "d", "b": "a" }, { "a": "a", "b": "r" }, { "a": "r", "b": "s" }],
+          "notes": [
+            { "x": 415, "y": 150, "text": "VLAN?", "tone": "ask" },
+            { "x": 510, "y": 310, "text": "relay?", "tone": "ask" }
+          ]
+        }
+      },
+      "try": "show vlan 40"
+    },
+    {
+      "say": "An address, but only the neighbours answer? Then compare the gateway of the device with the address of the switch in that VLAN.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Gateway of the device", "Address of the switch", "Result"],
+          "rows": [
+            { "cells": ["10.70.0.1", "10.70.0.1", "works"], "tone": "reply" },
+            { "cells": ["10.70.0.1", "10.70.0.3", "no way out"], "tone": "ask" }
+          ]
+        }
+      },
+      "try": "show ip interface brief"
+    },
+    {
+      "say": "Every ping works, but there is no picture? Then look at multicast: PIM on both VLANs, and IGMP where the display is.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "e", "kind": "encoder", "x": 130, "y": 210, "label": "Encoder" },
+            { "id": "r", "kind": "router", "x": 400, "y": 210, "label": "Main switch" },
+            { "id": "d", "kind": "display", "x": 670, "y": 210, "label": "Display" }
+          ],
+          "links": [{ "a": "e", "b": "r" }, { "a": "r", "b": "d" }],
+          "notes": [{ "x": 265, "y": 170, "text": "PIM" }, { "x": 535, "y": 170, "text": "PIM and IGMP" }]
+        }
+      },
+      "try": "show ip igmp"
+    }
+  ],
+  "quiz": {
+    "q": "A new panel has no IP address, and the display next to it has no picture. Where do you start?",
+    "options": ["With PIM, because video is important", "With the VLAN on the uplink", "With a new display"],
+    "answer": 1,
+    "why": "Start at the bottom. If the VLAN does not get through the uplink, then no address and no video can get through either."
+  }
+}

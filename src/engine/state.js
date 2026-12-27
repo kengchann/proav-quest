@@ -1,6 +1,7 @@
 // Builds the state of one mission: switches, cables, devices and a clock.
 // Everything is plain data, so it can be copied, saved and compared.
 import { newTree, newDrill, refreshTree } from './tree.js';
+import { newL3, newFace, newPool } from './ip.js';
 
 export const clone = x => JSON.parse(JSON.stringify(x));
 
@@ -42,11 +43,12 @@ function makeSwitch(spec) {
   for (const [p, change] of Object.entries(spec.portConfig || {})) Object.assign(ports[p], clone(change));
   return { name: spec.name, model: spec.model, ports, vlans, igmp: clone(spec.igmp), ...(spec.mgmt && { mgmt: clone(spec.mgmt) }),
     ...(spec.version && { version: spec.version }), ...(spec.mac && { mac: spec.mac }),
-    ...(spec.stp && { stp: { on: true, priority: 32768, guard: false, ...clone(spec.stp) } }), ...(spec.guest && { guest: true }) };
+    ...(spec.stp && { stp: { on: true, priority: 32768, guard: false, ...clone(spec.stp) } }), ...(spec.guest && { guest: true }),
+    ...(spec.l3 && { l3: newL3(clone(spec.l3)) }) };
 }
 
 export function makeLab(mission) {
-  const s = mission.setup, stp = s.switches.some(x => x.stp);
+  const s = mission.setup, stp = s.switches.some(x => x.stp), l3 = s.switches.some(x => x.l3);
   const switches = {};
   for (const spec of s.switches) switches[spec.name] = makeSwitch(spec);
   return {
@@ -55,7 +57,7 @@ export function makeLab(mission) {
     startClock: s.clock || '18:00',
     switches,
     links: clone(s.links || []),  // [{ a: [switch, port], b: [switch, port] }]
-    endpoints: s.endpoints.map(e => Object.assign({ sends: [], wants: null, had: false, status: null, ...(e.power && { on: null }), ...(stp && e.wants && { route: '', heal: 0 }) }, clone(e))),
+    endpoints: s.endpoints.map(e => Object.assign({ sends: [], wants: null, had: false, status: null, ...(e.power && { on: null }), ...(stp && e.wants && { route: '', heal: 0 }), ...(l3 && { ip: '', mask: '', gw: '', dhcp: 0, server: '' }) }, clone(e))),
     memberships: [],              // { sw, vlan, group, port, expires }
     queriers: [],                 // active queriers at the last look, as "switch|vlan"
     nextQuery: null,
@@ -75,7 +77,7 @@ export function clockText(lab, at = lab.now) {
 }
 
 // Is this saved lab safe to continue? It must have everything a new lab has, with the same kinds of values.
-const MODES = ['user', 'priv', 'vlan', 'config', 'if'];
+const MODES = ['user', 'priv', 'vlan', 'config', 'if', 'ifvlan', 'pool'];
 function sameShape(got, model) {
   if (model === null) return got === null || typeof got === 'string' || Number.isFinite(got);
   if (typeof model === 'number') return Number.isFinite(got);
@@ -91,8 +93,11 @@ export function usableLab(got, model) {
     if (Object.values(got.switches).some(s => Object.values(s.ports).some(p => p.lag && !Object.hasOwn(s.ports, p.lag)))) return false;
     refreshTree(got);
   }
+  for (const { l3 } of Object.values(got.switches)) if (l3 && !(Object.values(l3.vlans).every(f => sameShape(f, newFace())) && Object.values(l3.dhcp.pools).every(p => sameShape(p, newPool())))) return false;
   const { sw, mode, ports } = got.console, here = Object.hasOwn(got.switches, sw) && got.switches[sw];
-  return !!here && MODES.includes(mode) && (mode !== 'if' || ports.length > 0) && ports.every(p => Object.hasOwn(here.ports, p)) &&
+  // Inside a VLAN interface or a DHCP pool, "ports" holds the VLAN or the name of the pool.
+  const place = mode === 'ifvlan' ? here?.l3?.vlans : mode === 'pool' ? here?.l3?.dhcp.pools : here?.ports;
+  return !!here && MODES.includes(mode) && (!['if', 'ifvlan', 'pool'].includes(mode) || ports.length > 0) && !!place && ports.every(p => Object.hasOwn(place, p)) &&
     got.endpoints.length === model.endpoints.length && got.endpoints.every((e, i) => sameShape(e, model.endpoints[i]) && Object.hasOwn(got.switches[e.sw]?.ports || {}, e.port)) &&
     got.memberships.every(m => sameShape(m, { sw: '', vlan: 0, group: '', port: '', expires: 0 }) && !!got.switches[m.sw]?.ports[m.port]) &&
     Object.values(got.switches).every(s => s.igmp.querier.interval > 0);

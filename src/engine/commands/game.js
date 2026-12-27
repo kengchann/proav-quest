@@ -1,7 +1,10 @@
 // Commands that belong to the game, not to a switch. They work in every mode and must be typed in full.
 import { clockText } from '../state.js';
 import { activeMembers, newDrill } from '../tree.js';
-import { evaluate, moveEndpoint, changeSource, hasLink } from '../traffic.js';
+import { hasLink } from '../reach.js';
+import { routed, trouble, talks, faces, forget } from '../routing.js';
+import { isHost } from '../ip.js';
+import { evaluate, moveEndpoint, changeSource } from '../traffic.js';
 
 const LOOKS = { ok: 'playing', degraded: 'breaking up', flooding: 'playing' };
 export const looks = (status, had) => LOOKS[status] || (had ? 'FROZEN' : 'no picture');
@@ -22,6 +25,13 @@ const cable = (lab, port, out) => {
   link.out = out;
   return { out: 'The cable from ' + sw + ' port ' + port + ' to ' + far.join(' port ') + ' is ' + (out ? 'out. Put it back with: plug ' + port : 'in again.') };
 };
+// The network settings of a device: only in missions with routing.
+const onDevice = fn => ({ lab }, [name, ...rest]) => {
+  if (!routed(lab)) return { err: 'This mission does not simulate the IP settings of the devices.' };
+  const ep = lab.endpoints.find(e => e.name.toLowerCase() === name.toLowerCase());
+  return ep ? fn(lab, ep, rest) : { err: 'No device called ' + name + '. Here: ' + lab.endpoints.map(e => e.name).join(', ') };
+};
+const settings = ep => [ep.name + (ep.dhcp ? ', address from DHCP' + (ep.server ? ' (' + ep.server + ')' : '') : ', address set by hand'), '  IP address       ' + (ep.ip || 'none'), '  Subnet mask      ' + (ep.mask || 'none'), '  Default gateway  ' + (ep.gw || 'none')].join('\n');
 const MAX_WAIT = 4 * 3600;
 
 export const GAME = [
@@ -31,7 +41,7 @@ export const GAME = [
     const { streams, swamped } = evaluate(lab), others = lab.endpoints.filter(e => e.screen && !e.wants);
     return { out: ['Time ' + clockText(lab),
       ...streams.map(s => { const e = lab.endpoints.find(x => x.name === s.receiver); return s.receiver.padEnd(12) + s.group.padEnd(13) + looks(s.status, e.had); }),
-      ...others.map(e => e.name.padEnd(12) + 'no video'.padEnd(13) + (!hasLink(lab, e) ? 'no link' : swamped.includes(e.name) ? 'crawling' : 'working normally'))].join('\n') };
+      ...others.map(e => e.name.padEnd(12) + 'no video'.padEnd(13) + (!hasLink(lab, e) ? 'no link' : trouble(lab, e) ? trouble(lab, e) : swamped.includes(e.name) ? 'crawling' : 'working normally'))].join('\n') };
   } },
   { words: 'tune <name> <name>', usage: 'tune <display> <source>', about: 'Change the source of a display, for example: tune DEC-1 ENC-2', run: ({ lab }, [name, source]) => {
     const same = (a, b) => a.toLowerCase() === b.toLowerCase();
@@ -57,6 +67,23 @@ export const GAME = [
     moveEndpoint(lab, ep.name, port);
     return { out: ep.name + ' is patched into ' + port + '.' };
   } },
+  { words: 'ipconfig <name>', usage: 'ipconfig <device>', about: 'The IP settings of a device', run: onDevice((lab, ep) => ({ out: settings(ep) })) },
+  { words: 'test <name> <name>', usage: 'test <device> <device or address>', about: 'Ping from one device to another: test PANEL-1 SRV-1', run: onDevice((lab, ep, [target]) => {
+    const other = lab.endpoints.find(e => e.name.toLowerCase() === target.toLowerCase()), ip = other ? other.ip : target;
+    if (!other && !/^\d{1,3}(\.\d{1,3}){3}$/.test(target)) return { err: 'No device called ' + target + '. Give a device or an IP address.' };
+    if (!ep.ip) return { out: ep.name + ' has no IP address, so it cannot send anything.' };
+    if (!ip) return { out: other.name + ' has no IP address, so nobody can reach it.' };
+    const ok = talks(lab, ep, ip);
+    return { out: ep.name + ' (' + ep.ip + ') pings ' + (other ? other.name + ' (' + ip + ')' : ip) + ': 4 sent, ' + (ok ? '4 received. It works.' : '0 received. No answer.') };
+  }) },
+  { words: 'setip <name> <ip> <mask> <ip>', usage: 'setip <device> <address> <mask> <gateway>', about: 'Set the IP address of a device by hand', run: onDevice((lab, ep, [ip, mask, gw]) => {
+    if (!isHost(ip, mask)) return { err: ip + ' is the first or the last address of its network. A device cannot use it.' };
+    const owner = lab.endpoints.find(e => e !== ep && e.ip === ip) || faces(lab).find(f => f.ip === ip);
+    if (owner) return { err: ip + ' already belongs to ' + (owner.name || owner.sw) + '.' };
+    Object.assign(ep, { ip, mask, gw, dhcp: 0, server: '' });
+    return { out: settings(ep) };
+  }) },
+  { words: 'renew <name>', usage: 'renew <device>', about: 'Let a device ask for a new address with DHCP', run: onDevice((lab, ep) => { ep.dhcp = 1; forget(ep); return { out: ep.name + ' gives its address back and asks for a new one.' }; }) },
   { words: 'pull <port>', about: 'Unplug a cable between two switches, at the switch you are on', run: ({ lab }, [p]) => cable(lab, p, true) },
   { words: 'plug <port>', about: 'Put that cable back', run: ({ lab }, [p]) => cable(lab, p, false) },
   { words: 'submit <text>', about: 'Answer a goal that asks for one', run: ({ game }, [a]) => game.submit(a) },

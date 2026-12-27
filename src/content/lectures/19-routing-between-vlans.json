@@ -4,9 +4,7 @@
   "part": "Part 2: Building real networks",
   "title": "Routing between VLANs",
   "about": "Layer 3 switches, VLAN interfaces and DHCP relay.",
-  "before": [
-
-  ],
+  "before": [501, 506],
   "terms": [
     ["Inter-VLAN routing", "Moving packets from one VLAN to another."],
     ["Layer 3 switch", "A switch that can also route."],

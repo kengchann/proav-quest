@@ -4,9 +4,7 @@
   "part": "Part 1: Networking from zero",
   "title": "Layer 3: IP addresses and subnets",
   "about": "Reading an IP address, a subnet mask and the /24 behind it.",
-  "before": [
-    305
-  ],
+  "before": [305, 502],
   "terms": [
     ["IP address", "The layer 3 address of a host, such as 10.20.0.11."],
     ["Subnet", "A group of IP addresses that belong together. Also called a network."],

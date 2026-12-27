@@ -1,0 +1,132 @@
+{
+  "id": 502,
+  "rev": 1,
+  "chapter": "gateway",
+  "title": "Good neighbours only",
+  "xp": 100,
+  "story": [
+    "08:15. Last night, somebody replaced the old router with your switch. This morning, the control server reaches the projector, but not the amplifier and not the camera.",
+    "\"The amplifier is fine,\" says the technician in the room. \"The projector next to it can ping it.\"",
+    "It talks to its neighbours, but not to the rest of the world. Who tells a device where the door is?"
+  ],
+  "facts": [
+    "SRV-1 is the control server in VLAN 30: 10.30.0.5.",
+    "PROJ-1, AMP-1 and CAM-1 are in VLAN 40, the network 10.40.0.0 with the mask 255.255.255.0. The gateway is 10.40.0.1.",
+    "The switch routes between VLAN 30 and VLAN 40. The old router is gone. Proxy ARP is off.",
+    "All these devices have settings that somebody typed in by hand.",
+    "`setip <device> <address> <mask> <gateway>` changes the settings of a device. It is the same as doing it in the menu of the device."
+  ],
+  "setup": {
+    "clock": "08:15",
+    "switches": [
+      {
+        "name": "CORE-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "30": "Control", "40": "Conference" },
+        "access": { "30": ["0/1-0/3"], "40": ["0/4-0/8"] },
+        "mgmt": { "vlan": 1, "ip": "10.1.0.1" },
+        "igmp": {
+          "global": false,
+          "vlans": {},
+          "querier": { "global": false, "address": "10.20.0.1", "interval": 60, "vlans": [] }
+        },
+        "l3": {
+          "routing": true,
+          "vlans": {
+            "30": { "on": true, "ip": "10.30.0.1", "mask": "255.255.255.0" },
+            "40": { "on": true, "ip": "10.40.0.1", "mask": "255.255.255.0" }
+          }
+        }
+      }
+    ],
+    "endpoints": [
+      {
+        "name": "SRV-1",
+        "kind": "server",
+        "sw": "CORE-SW1",
+        "port": "0/1",
+        "ip": "10.30.0.5",
+        "mask": "255.255.255.0",
+        "gw": "10.30.0.1",
+        "mac": "02:50:00:00:30:05",
+        "screen": "Control server"
+      },
+      {
+        "name": "PROJ-1",
+        "kind": "projector",
+        "sw": "CORE-SW1",
+        "port": "0/4",
+        "ip": "10.40.0.10",
+        "mask": "255.255.255.0",
+        "gw": "10.40.0.1",
+        "mac": "02:50:00:00:40:10",
+        "screen": "Projector",
+        "partner": "SRV-1"
+      },
+      {
+        "name": "AMP-1",
+        "kind": "amp",
+        "sw": "CORE-SW1",
+        "port": "0/5",
+        "ip": "10.40.0.11",
+        "mask": "255.255.255.0",
+        "gw": "10.40.0.254",
+        "mac": "02:50:00:00:40:11",
+        "screen": "Amplifier",
+        "partner": "SRV-1"
+      },
+      {
+        "name": "CAM-1",
+        "kind": "camera",
+        "sw": "CORE-SW1",
+        "port": "0/6",
+        "ip": "10.40.0.200",
+        "mask": "255.255.255.128",
+        "gw": "10.40.0.1",
+        "mac": "02:50:00:00:40:00",
+        "screen": "Camera",
+        "partner": "SRV-1"
+      }
+    ]
+  },
+  "goals": [
+    {
+      "type": "talk",
+      "text": "The control server reaches the amplifier, and still reaches the projector",
+      "pairs": [["SRV-1", "AMP-1"], ["SRV-1", "PROJ-1"]],
+      "homes": { "SRV-1": 30, "AMP-1": 40, "PROJ-1": 40 }
+    },
+    {
+      "type": "talk",
+      "text": "The control server reaches the camera, and the camera reaches the projector next to it",
+      "pairs": [["SRV-1", "CAM-1"], ["CAM-1", "PROJ-1"]],
+      "homes": { "SRV-1": 30, "CAM-1": 40, "PROJ-1": 40 }
+    }
+  ],
+  "commands": [
+    "streams",
+    "test SRV-1 AMP-1",
+    "test PROJ-1 AMP-1",
+    "ipconfig PROJ-1",
+    "ipconfig AMP-1",
+    "ipconfig CAM-1",
+    "show ip interface brief",
+    "setip AMP-1 10.40.0.11 255.255.255.0 10.40.0.1"
+  ],
+  "hints": [
+    "The switch is fine: the projector works through it. So compare the settings of a device that works with one that does not: `ipconfig PROJ-1`, then `ipconfig AMP-1` and `ipconfig CAM-1`.",
+    "The amplifier still uses the old router, 10.40.0.254, as its gateway. The camera has the mask 255.255.255.128. With this mask, its network is only .128 to .255, so it thinks that the gateway is in another network.",
+    "Type `setip AMP-1 10.40.0.11 255.255.255.0 10.40.0.1` and `setip CAM-1 10.40.0.200 255.255.255.0 10.40.0.1`."
+  ],
+  "debrief": [
+    "The amplifier heard every ping from the server. But it sent its answers to the old router, which is gone. A ping needs the way there and the way back.",
+    "The camera had the wrong subnet mask. The mask tells a device which addresses are neighbours. With the wrong mask it could not even find its own gateway.",
+    "Three settings belong together: address, mask and gateway. When a device answers its neighbours but nobody else, look at the gateway first, and at the mask next. And typing them by hand is where such mistakes come from. The next mission has a better way."
+  ],
+  "askCustomer": [
+    "Can a device in the same VLAN reach it? And a device in another VLAN?",
+    "What address, mask and gateway does the device really have?"
+  ]
+}
