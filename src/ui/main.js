@@ -4,14 +4,31 @@ import { renderAll } from './brief.js';
 import { startTerminal, welcome, print, renderPrompt } from './terminal.js';
 import { startPhone, setView, useCommand } from './phone.js';
 import { openLesson, startLessons } from './lessons.js';
+import { startLectures, renderLectures, openLecture } from './lectures.js';
 
 const focusConsole = () => { if (!isPhone()) $('cmd').focus({ preventScroll: true }); };
 
+function goPage(page) {
+  S.page = page; changed();
+  window.scrollTo(0, 0);
+  if (page !== 'play') return;
+  if (S.seen[S.cur]) focusConsole(); else openLesson(S.cur);
+}
+function renderPage() {
+  document.body.dataset.page = S.page;
+  for (const b of $('pages').children) b.setAttribute('aria-pressed', b.dataset.page === S.page);
+}
+
 onChange(renderAll);
+onChange(renderLectures);
+onChange(renderPage);
 setLessonOpener(openLesson);
 startTerminal();
 startPhone();
 startLessons(focusConsole);
+startLectures(() => goPage('play'));
+$('pages').addEventListener('click', ev => { const b = ev.target.closest('[data-page]'); if (b) goPage(b.dataset.page); });
+$('before').addEventListener('click', ev => { const b = ev.target.closest('[data-id]'); if (b) openLecture(Number(b.dataset.id)); });
 
 $('chips').addEventListener('click', ev => { const b = ev.target.closest('[data-cmd]'); if (b) useCommand(b.dataset.cmd); });
 $('hintbtn').addEventListener('click', nextHint);
@@ -33,4 +50,4 @@ lab();
 changed();
 welcome();
 renderPrompt();
-if (S.seen[S.cur]) focusConsole(); else openLesson(S.cur);
+if (S.page === 'play') goPage('play');

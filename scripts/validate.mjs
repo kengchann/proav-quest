@@ -3,6 +3,8 @@ import { makeLab, expandPorts } from '../src/engine/state.js';
 import { simulate } from '../src/engine/traffic.js';
 import { GOALS, SCENE_TYPES } from '../src/engine/checks.js';
 
+import { PICTURES, DEVICES, lectureTime } from '../src/engine/lecture.js';
+
 const isText = x => typeof x === 'string' && x.trim() !== '';
 const isTextList = x => Array.isArray(x) && x.length > 0 && x.every(isText);
 
@@ -62,5 +64,33 @@ export function lessonProblems(l) {
   });
   const q = l.quiz;
   need(q && isText(q.q) && isText(q.why) && isTextList(q.options) && !!q.options[q.answer], 'the quiz needs q, options, answer and why');
+  return bad;
+}
+
+const quizOk = q => q && isText(q.q) && isText(q.why) && isTextList(q.options) && !!q.options[q.answer];
+export function lectureProblems(l, missions) {
+  const bad = [], need = (ok, msg) => { if (!ok) bad.push(msg); };
+  need(Number.isInteger(l.id), 'id must be a whole number');
+  need(isText(l.title) && isText(l.about) && isText(l.part), 'title, about and part are needed');
+  need(Array.isArray(l.terms) && l.terms.length >= 3 && l.terms.every(t => isTextList(t) && t.length === 2), 'terms must be a list of at least 3 pairs: the term and what it means');
+  need(Array.isArray(l.questions) && l.questions.length === 3 && l.questions.every(quizOk), 'there must be 3 questions, each with q, options, answer and why');
+  for (const id of l.before || []) need(missions.includes(id), '"before" names mission ' + id + ', which does not exist');
+  if (!Array.isArray(l.scenes) || !l.scenes.length || !l.scenes.every(s => isTextList(s.say) && s.see)) return [...bad, 'every scene needs "say" (a list of sentences) and "see"'];
+  l.scenes.forEach((s, i) => {
+    const at = 'scene ' + (i + 1) + ': ', see = s.see;
+    if (!PICTURES[see.type]) { bad.push(at + 'unknown picture type "' + see.type + '"'); return; }
+    for (const k of PICTURES[see.type]) need(see[k] !== undefined, at + 'the picture needs "' + k + '"');
+    for (const list of Object.values(see).filter(Array.isArray)) for (const x of list) {
+      for (const k of ['at', 'to']) if (typeof x === 'object' && x[k] !== undefined && !Array.isArray(x)) need(x[k] >= 1 && x[k] <= s.say.length, at + '"' + k + '": ' + x[k] + ' points at a sentence that does not exist');
+    }
+    if (see.type !== 'net') return;
+    const ids = (see.nodes || []).map(n => n.id);
+    need(new Set(ids).size === ids.length, at + 'two devices share an id');
+    for (const n of see.nodes || []) need(DEVICES.includes(n.kind) && n.x >= 60 && n.x <= 740 && n.y >= 50 && n.y <= 390, at + n.id + ' has an unknown kind or is off the picture');
+    for (const k of see.links || []) need(ids.includes(k.a) && ids.includes(k.b), at + 'a link uses a device that does not exist');
+    for (const f of see.flows || []) need(f.path.length > 1 && f.path.every(p => ids.includes(p)), at + 'a flow uses a device that does not exist');
+  });
+  const secs = lectureTime(l);
+  need(secs >= 60 && secs <= 300, 'a lecture must take 1 to 5 minutes, this one takes ' + Math.round(secs) + ' seconds');
   return bad;
 }

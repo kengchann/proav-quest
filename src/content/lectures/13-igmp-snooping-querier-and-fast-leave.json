@@ -1,0 +1,152 @@
+{
+  "id": 13,
+  "part": "Part 2: From networks to ProAV",
+  "title": "IGMP: snooping, querier and fast leave",
+  "about": "How a switch learns who is watching, and when they stop.",
+  "before": [
+    301,
+    302,
+    303,
+    304
+  ],
+  "terms": [
+    ["IGMP", "Internet Group Management Protocol: how hosts join and leave multicast groups."],
+    ["Membership report", "The message a host sends to join a group. Often called a join."],
+    ["Leave message", "The message a host sends when it stops watching a group."],
+    ["IGMP snooping", "The switch listens to IGMP messages and learns which ports want which group."],
+    ["Querier", "The device that regularly asks all hosts which groups they still want."],
+    ["General query", "The question that the querier sends."],
+    ["Group membership interval", "How long a switch remembers a port without a new report."],
+    ["Fast leave", "The switch stops a stream on a port as soon as it hears a leave message."]
+  ],
+  "scenes": [
+    {
+      "say": ["This is the most important lecture for AV networks.", "Many multicast problems come from what you learn in the next few minutes."],
+      "see": { "type": "title", "big": "IGMP", "small": "Internet Group Management Protocol" }
+    },
+    {
+      "say": [
+        "When a decoder wants a stream, it sends an IGMP membership report. Most people call it a join.",
+        "It says: I want the group 239.1.1.1.",
+        "When it stops watching, it sends a leave message."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [{ "id": "sw", "kind": "switch", "x": 260, "y": 210, "label": "Switch" }, { "id": "d", "kind": "decoder", "x": 600, "y": 210, "label": "Decoder" }],
+        "links": [{ "a": "sw", "b": "d" }],
+        "flows": [{ "path": ["d", "sw"], "text": "join 239.1.1.1", "at": 1, "to": 2, "tone": "reply" }, { "path": ["d", "sw"], "text": "leave 239.1.1.1", "at": 3, "tone": "ask" }]
+      }
+    },
+    {
+      "say": [
+        "IGMP is a layer three protocol, and it was made for routers.",
+        "But a smart switch can listen in on these messages. That is IGMP snooping.",
+        "The switch notes the port and the group, and sends the stream only to that port."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "e", "kind": "encoder", "x": 100, "y": 210, "label": "Encoder" },
+          { "id": "sw", "kind": "switch", "x": 360, "y": 210, "label": "Switch" },
+          { "id": "d", "kind": "decoder", "x": 660, "y": 100, "label": "Decoder" },
+          { "id": "l", "kind": "laptop", "x": 660, "y": 320, "label": "Laptop" }
+        ],
+        "links": [{ "a": "e", "b": "sw" }, { "a": "sw", "b": "d" }, { "a": "sw", "b": "l" }],
+        "flows": [{ "path": ["d", "sw"], "text": "join", "at": 2, "tone": "reply" }, { "path": ["e", "sw", "d"], "text": "stream", "at": 3 }],
+        "notes": [{ "x": 360, "y": 90, "text": "port 5 wants 239.1.1.1", "at": 3, "tone": "reply" }]
+      }
+    },
+    {
+      "say": [
+        "The switch does not remember this forever.",
+        "Every entry has a timer: the group membership interval. A common value is 260 seconds. In our missions it is 600.",
+        "If no new report arrives in time, the switch removes the port, and the stream stops."
+      ],
+      "see": {
+        "type": "table",
+        "title": "Snooping table",
+        "head": ["Group", "Port", "Time left"],
+        "rows": [
+          { "at": 1, "to": 1, "cells": ["239.1.1.1", "0/5", "600 s"], "tone": "reply" },
+          { "at": 2, "to": 2, "cells": ["239.1.1.1", "0/5", "240 s"] },
+          { "at": 3, "cells": ["239.1.1.1", "0/5", "removed"], "tone": "ask" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "So somebody must keep asking. That is the querier.",
+        "It regularly sends a general query to the whole VLAN: which groups do you still want?",
+        "Every decoder answers with a new report, and the timers start again."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "sw", "kind": "switch", "x": 200, "y": 210, "label": "Querier" },
+          { "id": "a", "kind": "decoder", "x": 600, "y": 80, "label": "Decoder 1" },
+          { "id": "b", "kind": "decoder", "x": 600, "y": 210, "label": "Decoder 2" },
+          { "id": "c", "kind": "decoder", "x": 600, "y": 340, "label": "Decoder 3" }
+        ],
+        "links": [{ "a": "sw", "b": "a" }, { "a": "sw", "b": "b" }, { "a": "sw", "b": "c" }],
+        "flows": [
+          { "path": ["sw", "a"], "text": "query", "at": 2, "tone": "ask" },
+          { "path": ["a", "sw"], "text": "report", "at": 3, "tone": "reply" },
+          { "path": ["sw", "b"], "text": "query", "at": 2, "tone": "ask" },
+          { "path": ["b", "sw"], "text": "report", "at": 3, "tone": "reply" },
+          { "path": ["sw", "c"], "text": "query", "at": 2, "tone": "ask" },
+          { "path": ["c", "sw"], "text": "report", "at": 3, "tone": "reply" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "This explains a famous fault.",
+        "Snooping is on, but there is no querier. Everything starts well. Then, after some minutes, all the screens freeze together.",
+        "Snooping and querier are two settings. You need both."
+      ],
+      "see": {
+        "type": "points",
+        "title": "You need both",
+        "items": [{ "at": 1, "term": "Snooping", "text": "Learns which ports want a stream" }, { "at": 3, "term": "Querier", "text": "Keeps that knowledge fresh" }]
+      }
+    },
+    {
+      "say": [
+        "One more setting: fast leave.",
+        "Normally, after a leave message, the switch waits. Another host on the same port might still be watching.",
+        "With fast leave it stops the stream at once. That is good for quick source changes.",
+        "But use it only where a port has a single host."
+      ],
+      "see": {
+        "type": "table",
+        "title": "After a leave message",
+        "head": ["Fast leave", "The switch", "Use it when"],
+        "rows": [{ "at": 2, "cells": ["Off", "Waits first", "Several hosts share the port"] }, { "at": 3, "cells": ["On", "Stops at once", "One host on the port"], "tone": "reply" }]
+      }
+    },
+    {
+      "say": ["You are ready for the missions.", "You will see each of these faults happen, and you will fix them on the command line."],
+      "see": { "type": "title", "big": "Now try it", "small": "Missions 301 to 306" }
+    }
+  ],
+  "questions": [
+    {
+      "q": "Snooping is on, but there is no querier. What happens?",
+      "options": ["Nothing ever plays", "Streams play, then stop when the membership timers run out", "The switch restarts"],
+      "answer": 1,
+      "why": "The first reports start the streams. Without queries nobody reports again, so the entries expire."
+    },
+    {
+      "q": "What does IGMP snooping do?",
+      "options": ["It learns which ports want which multicast group", "It records the video", "It blocks unknown users"],
+      "answer": 0,
+      "why": "The switch listens to reports and leaves, and forwards each stream only where it is wanted."
+    },
+    {
+      "q": "Where is fast leave safe?",
+      "options": ["On every port, always", "On links between switches", "On ports with a single host"],
+      "answer": 2,
+      "why": "With several hosts on a port, the first leave would cut off the others."
+    }
+  ]
+}

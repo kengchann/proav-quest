@@ -23,7 +23,7 @@
       "try": "show vlan port all"
     },
     {
-      "say": "Stops after a steady time: nobody is taking the roll call.",
+      "say": "Stops after a steady time: no querier is sending queries.",
       "see": { "type": "querier", "present": false },
       "try": "show igmpsnooping querier vlan 20"
     },

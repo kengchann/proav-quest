@@ -1,0 +1,153 @@
+{
+  "id": 1,
+  "part": "Part 1: Networking from zero",
+  "title": "What is a network?",
+  "about": "Hosts, switches, routers, and the words everybody uses.",
+  "before": [
+
+  ],
+  "terms": [
+    ["Host", "Any device that sends or receives data on the network, such as a laptop, a phone or a video encoder."],
+    ["NIC", "Network interface card: the part of a host that connects it to the network."],
+    ["LAN", "Local area network: the network inside one place, such as a building."],
+    ["WAN", "Wide area network: a network that joins distant places. The internet is the biggest one."],
+    ["Protocol", "An agreed set of rules for how devices talk."]
+  ],
+  "scenes": [
+    {
+      "say": ["Welcome.", "This course starts from zero, and it ends with you fixing live video on a real kind of network.", "First question: what is a network?"],
+      "see": { "type": "title", "big": "What is a network?", "small": "Lecture 1" }
+    },
+    {
+      "say": [
+        "A network is two or more devices that can exchange data.",
+        "Each of those devices is called a host.",
+        "A laptop is a host. So is a phone, a printer, and a projector with a network port."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "laptop", "x": 170, "y": 210, "label": "Laptop" },
+          { "id": "b", "kind": "phone", "x": 400, "y": 210, "label": "Phone", "at": 3 },
+          { "id": "c", "kind": "display", "x": 630, "y": 210, "label": "Projector", "at": 3 }
+        ],
+        "links": [{ "a": "a", "b": "b", "at": 3 }, { "a": "b", "b": "c", "at": 3 }],
+        "notes": [
+          { "x": 170, "y": 90, "text": "host", "at": 2, "tone": "reply" },
+          { "x": 400, "y": 90, "text": "host", "at": 3, "tone": "reply" },
+          { "x": 630, "y": 90, "text": "host", "at": 3, "tone": "reply" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "We do not run a cable from every host to every other host.",
+        "Instead, each host connects to a switch.",
+        "The switch passes data between the hosts, and sends it only where it needs to go."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "sw", "kind": "switch", "x": 400, "y": 210, "label": "Switch", "at": 2 },
+          { "id": "a", "kind": "laptop", "x": 150, "y": 100, "label": "Laptop" },
+          { "id": "b", "kind": "display", "x": 650, "y": 100, "label": "Projector" },
+          { "id": "c", "kind": "server", "x": 150, "y": 330, "label": "Server" },
+          { "id": "d", "kind": "camera", "x": 650, "y": 330, "label": "Camera" }
+        ],
+        "links": [{ "a": "a", "b": "sw", "at": 2 }, { "a": "b", "b": "sw", "at": 2 }, { "a": "c", "b": "sw", "at": 2 }, { "a": "d", "b": "sw", "at": 2 }],
+        "flows": [{ "path": ["a", "sw", "b"], "text": "data", "at": 3 }]
+      }
+    },
+    {
+      "say": [
+        "The part of a host that connects to the network is the network interface card, or NIC.",
+        "It can be a socket for a cable, or a Wi-Fi radio.",
+        "For Wi-Fi, an access point joins the wireless hosts to the same network."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "laptop", "x": 140, "y": 120, "label": "Cable", "sub": "NIC" },
+          { "id": "sw", "kind": "switch", "x": 400, "y": 220, "label": "Switch" },
+          { "id": "ap", "kind": "ap", "x": 640, "y": 220, "label": "Access point", "at": 3 },
+          { "id": "p", "kind": "phone", "x": 640, "y": 80, "label": "Wi-Fi", "at": 2, "sub": "NIC" }
+        ],
+        "links": [{ "a": "a", "b": "sw" }, { "a": "sw", "b": "ap", "at": 3 }, { "a": "ap", "b": "p", "at": 3, "radio": true }],
+        "flows": [{ "path": ["p", "ap", "sw", "a"], "text": "data", "at": 3 }]
+      }
+    },
+    {
+      "say": [
+        "All of this inside one building is a local area network, or LAN.",
+        "To reach another network, you need a router.",
+        "The router joins your LAN to a wide area network, a WAN, such as the internet."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "laptop", "x": 90, "y": 110, "label": "Laptop" },
+          { "id": "b", "kind": "display", "x": 90, "y": 310, "label": "Projector" },
+          { "id": "sw", "kind": "switch", "x": 270, "y": 210, "label": "Switch" },
+          { "id": "r", "kind": "router", "x": 480, "y": 210, "label": "Router", "at": 2 },
+          { "id": "w", "kind": "cloud", "x": 690, "y": 210, "label": "Internet", "at": 3 }
+        ],
+        "links": [{ "a": "a", "b": "sw" }, { "a": "b", "b": "sw" }, { "a": "sw", "b": "r", "at": 2 }, { "a": "r", "b": "w", "at": 3 }],
+        "notes": [{ "x": 270, "y": 60, "text": "LAN", "at": 1, "tone": "reply" }, { "x": 690, "y": 60, "text": "WAN", "at": 3, "tone": "ask" }],
+        "flows": [{ "path": ["a", "sw", "r", "w"], "text": "data", "at": 3 }]
+      }
+    },
+    {
+      "say": [
+        "Devices from different makers can only talk if they follow the same rules.",
+        "A set of rules like that is called a protocol.",
+        "Ethernet, IP and TCP are protocols. You will meet each one soon."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Protocols",
+        "items": [
+          { "at": 2, "term": "Protocol", "text": "Rules that both sides agree on" },
+          { "at": 3, "term": "Ethernet", "text": "Moves data across one local network" },
+          { "at": 3, "term": "IP", "text": "Finds the way between networks" },
+          { "at": 3, "term": "TCP", "text": "Makes sure everything arrives" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "So remember: a switch connects hosts inside one network.",
+        "A router connects one network to another.",
+        "With so many protocols, we need a way to keep them in order. That is the OSI model, and it comes next."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Remember",
+        "items": [
+          { "at": 1, "term": "Switch", "text": "Connects hosts inside one network" },
+          { "at": 2, "term": "Router", "text": "Connects one network to another" },
+          { "at": 3, "term": "Next", "text": "The OSI model" }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "Which device connects hosts inside the same local network?",
+      "options": ["A router", "A switch", "A protocol"],
+      "answer": 1,
+      "why": "A switch connects hosts inside one network. A router joins different networks."
+    },
+    {
+      "q": "What is a host?",
+      "options": ["Any device that sends or receives data on the network", "Only a large server", "The company that runs the network"],
+      "answer": 0,
+      "why": "Laptops, phones, cameras and displays are all hosts."
+    },
+    {
+      "q": "What is a protocol?",
+      "options": ["A type of cable", "A brand of switch", "An agreed set of rules for talking"],
+      "answer": 2,
+      "why": "Devices from different makers can talk because they follow the same protocol."
+    }
+  ]
+}

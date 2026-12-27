@@ -1,0 +1,133 @@
+{
+  "id": 6,
+  "part": "Part 1: Networking from zero",
+  "title": "Layer 3: IP addresses and subnets",
+  "about": "Reading an IP address, a subnet mask and the /24 behind it.",
+  "before": [
+    305
+  ],
+  "terms": [
+    ["IP address", "The layer 3 address of a host, such as 10.20.0.11."],
+    ["Subnet", "A group of IP addresses that belong together. Also called a network."],
+    ["Subnet mask", "Shows which part of the address is the network, such as 255.255.255.0."],
+    ["Prefix length", "A short way to write the mask. /24 is 255.255.255.0."],
+    ["Private address", "An address for use inside your own network, such as 10.x.x.x or 192.168.x.x."]
+  ],
+  "scenes": [
+    {
+      "say": ["A MAC address says who a device is.", "An IP address says where it is.", "That is what layer three needs to find the way between networks."],
+      "see": { "type": "title", "big": "Layer 3: IP addresses", "small": "Who you are, and where you are" }
+    },
+    {
+      "say": [
+        "An IP version four address has four numbers with dots between them.",
+        "Each number goes from 0 to 255.",
+        "There is also IP version six, with much longer addresses. In this course we use version four.",
+        "Addresses that start with 10, or with 192.168, are private addresses. They are only for use inside your own network."
+      ],
+      "see": {
+        "type": "split",
+        "parts": [
+          { "at": 1, "text": "10", "label": "0 to 255", "labelAt": 2, "tone": "data" },
+          { "at": 1, "text": ".20", "label": "0 to 255", "labelAt": 2, "tone": "data" },
+          { "at": 1, "text": ".0", "label": "0 to 255", "labelAt": 2, "tone": "data" },
+          { "at": 1, "text": ".11", "label": "0 to 255", "labelAt": 2, "tone": "data" }
+        ],
+        "note": "IPv4 address: 32 bits"
+      }
+    },
+    {
+      "say": ["An IP address has two parts.", "The first part is the network. The second part is the host.", "Think of a street name and a house number."],
+      "see": {
+        "type": "split",
+        "parts": [{ "text": "10.20.0", "label": "Network: the street", "labelAt": 2, "tone": "reply" }, { "text": ".11", "label": "Host: the house", "labelAt": 2, "tone": "data" }],
+        "note": "Two parts"
+      }
+    },
+    {
+      "say": [
+        "Where does the network part end? The subnet mask tells you.",
+        "With the mask 255.255.255.0, the first three numbers are the network.",
+        "The short way to write this is the prefix length: slash twenty-four, because the first twenty-four bits are the network."
+      ],
+      "see": {
+        "type": "table",
+        "title": "Address and mask",
+        "head": ["", "Network", "Host"],
+        "rows": [
+          { "cells": ["Address", "10.20.0", "11"] },
+          { "at": 1, "cells": ["Mask", "255.255.255", "0"], "tone": "reply" },
+          { "at": 3, "cells": ["Short form", "/24", ""], "tone": "data" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "All hosts with the same network part are in the same subnet.",
+        "10.20.0.11 and 10.20.0.21 are neighbours. They can talk directly, through a switch.",
+        "10.30.0.21 lives in another subnet. To get there, you need a router."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "encoder", "x": 150, "y": 120, "label": "10.20.0.11" },
+          { "id": "sw", "kind": "switch", "x": 330, "y": 220, "label": "Switch" },
+          { "id": "b", "kind": "decoder", "x": 150, "y": 320, "label": "10.20.0.21" },
+          { "id": "r", "kind": "router", "x": 520, "y": 220, "label": "Router", "at": 3 },
+          { "id": "c", "kind": "display", "x": 680, "y": 220, "label": "10.30.0.21", "at": 3 }
+        ],
+        "links": [{ "a": "a", "b": "sw" }, { "a": "b", "b": "sw" }, { "a": "sw", "b": "r", "at": 3 }, { "a": "r", "b": "c", "at": 3 }],
+        "flows": [{ "path": ["a", "sw", "b"], "text": "direct", "at": 2, "tone": "reply" }, { "path": ["a", "sw", "r", "c"], "text": "routed", "at": 3 }]
+      }
+    },
+    {
+      "say": [
+        "In a slash twenty-four subnet, two addresses are reserved.",
+        "The first one is the network itself. The last one is the broadcast address.",
+        "That leaves two hundred and fifty-four addresses for hosts."
+      ],
+      "see": {
+        "type": "table",
+        "title": "10.20.0.0/24",
+        "head": ["Address", "Used for"],
+        "rows": [
+          { "at": 2, "cells": ["10.20.0.0", "The network itself"], "tone": "ask" },
+          { "at": 3, "cells": ["10.20.0.1 to .254", "Hosts"], "tone": "reply" },
+          { "at": 2, "cells": ["10.20.0.255", "Broadcast"], "tone": "ask" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Two mistakes are very common.",
+        "Two devices with the same address: that is an address conflict, and both become unreliable.",
+        "And a wrong subnet mask: then a device is wrong about who its neighbours are."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Common mistakes",
+        "items": [{ "at": 2, "term": "Conflict", "text": "Two devices use the same IP address" }, { "at": 3, "term": "Wrong mask", "text": "The device is wrong about who is local" }]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "With the mask 255.255.255.0, which address is in the same subnet as 10.20.0.11?",
+      "options": ["10.30.0.11", "10.20.0.99", "11.20.0.11"],
+      "answer": 1,
+      "why": "The first three numbers must be the same: 10.20.0."
+    },
+    {
+      "q": "What does /24 mean?",
+      "options": ["24 hosts are allowed", "The first 24 bits are the network part", "The address is valid for 24 hours"],
+      "answer": 1,
+      "why": "/24 is the same as the mask 255.255.255.0."
+    },
+    {
+      "q": "Two devices have the same IP address. What is that called?",
+      "options": ["An address conflict", "A subnet", "Full duplex"],
+      "answer": 0,
+      "why": "Each host in a subnet needs its own address."
+    }
+  ]
+}

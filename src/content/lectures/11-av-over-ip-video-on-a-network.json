@@ -1,0 +1,130 @@
+{
+  "id": 11,
+  "part": "Part 2: From networks to ProAV",
+  "title": "AV over IP: video on a network",
+  "about": "Encoders, decoders, bandwidth, latency, jitter and packet loss.",
+  "before": [
+    303
+  ],
+  "terms": [
+    ["AV over IP", "Sending audio and video over a normal IP network."],
+    ["Encoder", "Turns a video signal, such as HDMI, into network packets."],
+    ["Decoder", "Turns the packets back into a video signal."],
+    ["Stream", "A steady flow of audio or video packets."],
+    ["Latency", "The delay from source to screen."],
+    ["Jitter", "Packets that arrive at an uneven pace."],
+    ["Packet loss", "Packets that never arrive."]
+  ],
+  "scenes": [
+    {
+      "say": ["You now know how a network moves data.", "From here on, the data is pictures and sound.", "This is ProAV: professional audio and video."],
+      "see": { "type": "title", "big": "AV over IP", "small": "Video on a normal network" }
+    },
+    {
+      "say": [
+        "In the past, each source had its own video cable to a matrix switcher.",
+        "With AV over IP, an encoder turns the video signal into packets.",
+        "A network switch carries them, and a decoder turns them back into a picture."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "c", "kind": "camera", "x": 70, "y": 210, "label": "Camera" },
+          { "id": "e", "kind": "encoder", "x": 230, "y": 210, "label": "Encoder", "at": 2 },
+          { "id": "sw", "kind": "switch", "x": 400, "y": 210, "label": "Switch", "at": 3 },
+          { "id": "d", "kind": "decoder", "x": 570, "y": 210, "label": "Decoder", "at": 3 },
+          { "id": "s", "kind": "display", "x": 730, "y": 210, "label": "Display", "at": 3 }
+        ],
+        "links": [{ "a": "c", "b": "e", "at": 2 }, { "a": "e", "b": "sw", "at": 3 }, { "a": "sw", "b": "d", "at": 3 }, { "a": "d", "b": "s", "at": 3 }],
+        "flows": [{ "path": ["c", "e"], "text": "HDMI", "at": 2 }, { "path": ["e", "sw", "d"], "text": "packets", "at": 3 }]
+      }
+    },
+    {
+      "say": [
+        "Video needs a lot of bandwidth.",
+        "Full HD without compression needs about three gigabits per second. 4K needs about twelve.",
+        "So encoders usually compress the picture. Many systems use between a few hundred megabits and nearly one gigabit for each stream."
+      ],
+      "see": {
+        "type": "bars",
+        "max": 12000,
+        "items": [
+          { "at": 2, "label": "Full HD, uncompressed", "value": 3000 },
+          { "at": 2, "label": "4K, uncompressed", "value": 12000 },
+          { "at": 3, "label": "Compressed stream, example", "value": 800, "tone": "reply" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Always compare the streams with the link.",
+        "A port of one gigabit can carry one stream of eight hundred megabits.",
+        "Add a second one, and it does not fit. The switch must drop packets, and both pictures break up."
+      ],
+      "see": {
+        "type": "bars",
+        "max": 1600,
+        "limit": 1000,
+        "items": [{ "at": 2, "label": "One stream", "value": 800, "tone": "reply" }, { "at": 3, "label": "Two streams", "value": 1600, "tone": "ask" }]
+      }
+    },
+    {
+      "say": [
+        "Three words describe the quality of the path.",
+        "Latency is the delay from source to screen. For live events it must be very low.",
+        "Jitter means that packets arrive at an uneven pace.",
+        "Packet loss means that some never arrive. You see blocks, or a frozen picture."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Quality",
+        "items": [
+          { "at": 2, "term": "Latency", "text": "The delay from source to screen" },
+          { "at": 3, "term": "Jitter", "text": "Packets arrive at an uneven pace" },
+          { "at": 4, "term": "Packet loss", "text": "Packets never arrive" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "This is the big difference from office traffic.",
+        "An e-mail can wait a second, and nobody will notice. A live picture cannot.",
+        "AV traffic is heavy, constant, and seen by the whole audience."
+      ],
+      "see": {
+        "type": "table",
+        "title": "Office or AV?",
+        "head": ["", "Office", "AV"],
+        "rows": [
+          { "at": 2, "cells": ["Can it wait?", "Yes", "No"] },
+          { "at": 3, "cells": ["Traffic", "Short bursts", "Heavy and constant"] },
+          { "at": 3, "cells": ["Who notices?", "One person", "The whole audience"], "tone": "ask" }
+        ]
+      }
+    },
+    {
+      "say": ["One question is left.", "If one camera must appear on fifty screens, do we send fifty copies?", "No. We use multicast, and that is the next lecture."],
+      "see": { "type": "title", "big": "One source, fifty screens?", "small": "Next: multicast" }
+    }
+  ],
+  "questions": [
+    {
+      "q": "What does an encoder do?",
+      "options": ["It turns a video signal into network packets", "It gives out IP addresses", "It makes the cable longer"],
+      "answer": 0,
+      "why": "The encoder is at the source. The decoder does the opposite at the display."
+    },
+    {
+      "q": "Two streams of 800 Mbps go out of one port of 1 Gbps. What happens?",
+      "options": ["The port becomes faster", "Nothing", "Packets are lost and the pictures break up"],
+      "answer": 2,
+      "why": "1600 Mbps does not fit in 1000 Mbps, so the switch drops packets."
+    },
+    {
+      "q": "What is latency?",
+      "options": ["The size of the picture", "The delay from source to screen", "The number of screens"],
+      "answer": 1,
+      "why": "Live events need very low latency."
+    }
+  ]
+}

@@ -8,7 +8,7 @@ const KEY = 'proav-quest-v1';
 const RANKS = [[0, 'Cable Runner'], [150, 'Patch Tech'], [400, 'Stream Tech'], [800, 'Show Engineer'], [1300, 'Signal Lead'], [2000, 'AV Architect']];
 
 const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
-const fresh = () => ({ xp: 0, done: {}, answers: {}, cur: DATA.missions[0].id, days: [], hint: {}, seen: {}, quiz: {}, sound: true, hist: [], labs: {} });
+const fresh = () => ({ xp: 0, done: {}, answers: {}, cur: DATA.missions[0].id, days: [], hint: {}, seen: {}, quiz: {}, sound: true, hist: [], labs: {}, page: 'learn', watched: {}, place: {}, voice: true, rate: 1 });
 // Missions open in order. One that was started before stays open, whatever comes in front of it later.
 function isOpen(s, id) {
   const list = DATA.missions.filter(m => m.chapter === DATA.missions.find(x => x.id === id).chapter), i = list.findIndex(m => m.id === id);
@@ -27,6 +27,9 @@ function clean(saved) {
     if (!(Number.isInteger(s.hint[m.id]) && s.hint[m.id] >= 0 && s.hint[m.id] <= m.hints.length)) delete s.hint[m.id];
     if (!isObj(s.answers[m.id])) delete s.answers[m.id];
   }
+  for (const l of DATA.lectures) if (!(Number.isFinite(s.place[l.id]) && s.place[l.id] >= 0)) delete s.place[l.id];
+  if (!['learn', 'play'].includes(s.page)) s.page = 'learn';
+  if (![0.75, 1, 1.25, 1.5].includes(s.rate)) s.rate = 1;
   if (!DATA.missions.some(m => m.id === s.cur) || !isOpen(s, s.cur)) s.cur = DATA.missions[0].id;
   return s;
 }
@@ -75,6 +78,7 @@ export function heldMinutes() { const l = lab(); return l.okSince === null ? 0 :
 
 const pad = n => String(n).padStart(2, '0');
 const dayName = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+function markDay() { const day = dayName(new Date()); if (!S.days.includes(day)) S.days.push(day); }
 export function streak() {
   const d = new Date();
   let n = 0;
@@ -118,6 +122,15 @@ export function passQuiz(id) {
   return true;
 }
 
+export const LECTURE_XP = 20;
+export function finishLecture(id) {
+  delete S.place[id];
+  const first = !S.watched[id];
+  if (first) { S.watched[id] = true; S.xp += LECTURE_XP; markDay(); }
+  fanfare(); changed();
+  return first;
+}
+
 // The commands that talk to the game instead of a switch.
 let showLesson = () => {};
 export const setLessonOpener = fn => { showLesson = fn; };
@@ -146,8 +159,7 @@ export function run(line) {
   if (!S.done[m.id] && after.every(Boolean)) {
     won = m.xp;
     S.done[m.id] = true; S.xp += won;
-    const day = dayName(new Date());
-    if (!S.days.includes(day)) S.days.push(day);
+    markDay();
     fanfare();
   }
   changed();

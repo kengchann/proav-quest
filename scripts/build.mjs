@@ -1,9 +1,9 @@
 // Joins src/ into one page, dist/index.html. No dependencies.
-import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import vm from 'node:vm';
-import { missionProblems, lessonProblems } from './validate.mjs';
+import { missionProblems, lessonProblems, lectureProblems } from './validate.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..'), SRC = join(ROOT, 'src');
 const read = p => readFileSync(p, 'utf8');
@@ -12,8 +12,8 @@ const short = p => relative(ROOT, p).replaceAll('\\', '/');
 export function loadContent(dir = join(SRC, 'content')) {
   const problems = [];
   const json = p => { try { return JSON.parse(read(p)); } catch (e) { problems.push(short(p) + ': not valid JSON (' + e.message + ')'); return null; } };
-  const folder = name => readdirSync(join(dir, name)).filter(f => f.endsWith('.json')).sort().map(f => [join(dir, name, f), json(join(dir, name, f))]).filter(x => x[1]);
-  const chapters = json(join(dir, 'chapters.json')) || [], missions = folder('missions'), lessons = folder('lessons');
+  const folder = name => (existsSync(join(dir, name)) ? readdirSync(join(dir, name)) : []).filter(f => f.endsWith('.json')).sort().map(f => [join(dir, name, f), json(join(dir, name, f))]).filter(x => x[1]);
+  const chapters = json(join(dir, 'chapters.json')) || [], missions = folder('missions'), lessons = folder('lessons'), lectures = folder('lectures');
   for (const [p, m] of missions) {
     for (const msg of missionProblems(m, chapters)) problems.push(short(p) + ': ' + msg);
     if (missions.some(([p2, m2]) => p2 !== p && m2.id === m.id)) problems.push(short(p) + ': another mission also has id ' + m.id);
@@ -23,7 +23,11 @@ export function loadContent(dir = join(SRC, 'content')) {
     for (const msg of lessonProblems(l)) problems.push(short(p) + ': ' + msg);
     if (!missions.some(([, m]) => m.id === l.mission)) problems.push(short(p) + ': there is no mission ' + l.mission);
   }
-  return { problems, data: { chapters, missions: missions.map(x => x[1]).sort((a, b) => a.id - b.id), lessons: Object.fromEntries(lessons.map(([, l]) => [l.mission, l])) } };
+  for (const [p, l] of lectures) {
+    for (const msg of lectureProblems(l, missions.map(([, m]) => m.id))) problems.push(short(p) + ': ' + msg);
+    if (lectures.some(([p2, l2]) => p2 !== p && l2.id === l.id)) problems.push(short(p) + ': another lecture also has id ' + l.id);
+  }
+  return { problems, data: { chapters, lectures: lectures.map(x => x[1]).sort((a, b) => a.id - b.id), missions: missions.map(x => x[1]).sort((a, b) => a.id - b.id), lessons: Object.fromEntries(lessons.map(([, l]) => [l.mission, l])) } };
 }
 
 // All files share one scope in the page, so imports are removed and no two files may use the same top-level name.
@@ -64,10 +68,10 @@ export function build() {
   }
   mkdirSync(join(ROOT, 'dist'), { recursive: true });
   writeFileSync(join(ROOT, 'dist', 'index.html'), html);
-  return { missions: data.missions.length, bytes: Buffer.byteLength(html) };
+  return { missions: data.missions.length, lectures: data.lectures.length, bytes: Buffer.byteLength(html) };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  try { const r = build(); console.log('Built dist/index.html: ' + r.missions + ' mission(s), ' + Math.round(r.bytes / 1024) + ' KB'); }
+  try { const r = build(); console.log('Built dist/index.html: ' + r.missions + ' mission(s), ' + r.lectures + ' lecture(s), ' + Math.round(r.bytes / 1024) + ' KB'); }
   catch (e) { console.error('Build stopped. ' + e.message); process.exit(1); }
 }

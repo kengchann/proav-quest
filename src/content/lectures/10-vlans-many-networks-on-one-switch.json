@@ -1,0 +1,137 @@
+{
+  "id": 10,
+  "part": "Part 1: Networking from zero",
+  "title": "VLANs: many networks on one switch",
+  "about": "Access ports, trunk ports, tags and the PVID.",
+  "before": [
+    301,
+    305,
+    306
+  ],
+  "terms": [
+    ["VLAN", "Virtual LAN: a separate layer 2 network on the same switches. Each has a number, the VLAN ID."],
+    ["Access port", "A port for one VLAN, usually for a host. Frames have no tag."],
+    ["Trunk port", "A port that carries several VLANs, usually between switches. Frames have a tag."],
+    ["802.1Q tag", "A small field in the frame that holds the VLAN ID."],
+    ["PVID", "Port VLAN ID: the VLAN in which a switch puts untagged frames that arrive on a port."],
+    ["Uplink", "The link from one switch to another."]
+  ],
+  "scenes": [
+    {
+      "say": [
+        "One building, but many jobs: video, sound, office, guests.",
+        "You do not want all of them in one big network.",
+        "And you do not want to buy a switch for each one. The answer is the VLAN."
+      ],
+      "see": { "type": "title", "big": "VLANs", "small": "Virtual local area networks" }
+    },
+    {
+      "say": [
+        "A VLAN splits one switch into several separate networks.",
+        "Here, two ports are in VLAN 20 for video, and two are in VLAN 30 for the office.",
+        "A frame from VLAN 20 never leaves on a port of VLAN 30."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "sw", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+          { "id": "a", "kind": "encoder", "x": 140, "y": 100, "label": "VLAN 20" },
+          { "id": "b", "kind": "decoder", "x": 660, "y": 100, "label": "VLAN 20" },
+          { "id": "c", "kind": "laptop", "x": 140, "y": 330, "label": "VLAN 30" },
+          { "id": "d", "kind": "server", "x": 660, "y": 330, "label": "VLAN 30" }
+        ],
+        "links": [{ "a": "a", "b": "sw" }, { "a": "b", "b": "sw" }, { "a": "c", "b": "sw" }, { "a": "d", "b": "sw" }],
+        "flows": [{ "path": ["a", "sw", "b"], "text": "20", "at": 2, "to": 3 }, { "path": ["c", "sw", "d"], "text": "30", "at": 2, "to": 3, "tone": "reply" }]
+      }
+    },
+    {
+      "say": ["Each VLAN is its own broadcast domain.", "It normally has its own IP subnet too.", "To go from one VLAN to another, traffic must pass through a router."],
+      "see": {
+        "type": "table",
+        "title": "One VLAN, one subnet",
+        "head": ["VLAN", "Name", "Subnet"],
+        "rows": [{ "at": 1, "cells": ["20", "AV-Video", "10.20.0.0/24"] }, { "at": 1, "cells": ["30", "Office", "10.30.0.0/24"], "tone": "reply" }]
+      }
+    },
+    {
+      "say": [
+        "A port for a normal host is an access port. It belongs to one VLAN.",
+        "The host knows nothing about VLANs. Its frames have no tag: they are untagged.",
+        "The switch puts untagged frames in the VLAN of the port. That setting is the PVID, the port VLAN ID."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [{ "id": "a", "kind": "laptop", "x": 150, "y": 210, "label": "Host" }, { "id": "sw", "kind": "switch", "x": 480, "y": 210, "label": "Switch" }],
+        "links": [{ "a": "a", "b": "sw" }],
+        "flows": [{ "path": ["a", "sw"], "text": "untagged", "at": 2, "to": 3 }],
+        "notes": [{ "x": 480, "y": 90, "text": "access port, VLAN 20", "at": 1 }, { "x": 480, "y": 340, "text": "PVID 20", "at": 3, "tone": "reply" }]
+      }
+    },
+    {
+      "say": [
+        "Now connect two switches. That link is called an uplink. It must carry many VLANs, so its ports are trunk ports.",
+        "Each frame gets a tag with its VLAN number, so the other switch knows where it belongs.",
+        "This is the 802.1Q tag, named after its standard."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "encoder", "x": 80, "y": 210, "label": "VLAN 20" },
+          { "id": "s1", "kind": "switch", "x": 260, "y": 210, "label": "Switch A" },
+          { "id": "s2", "kind": "switch", "x": 540, "y": 210, "label": "Switch B" },
+          { "id": "b", "kind": "decoder", "x": 720, "y": 210, "label": "VLAN 20" }
+        ],
+        "links": [{ "a": "a", "b": "s1" }, { "a": "s1", "b": "s2" }, { "a": "s2", "b": "b" }],
+        "flows": [{ "path": ["s1", "s2"], "text": "tag 20", "at": 2, "to": 3 }, { "path": ["s1", "s2"], "text": "tag 30", "at": 3, "tone": "reply" }],
+        "notes": [{ "x": 400, "y": 120, "text": "trunk", "at": 1 }]
+      }
+    },
+    {
+      "say": [
+        "Two mistakes happen all the time.",
+        "One: the port is a member of the VLAN, but its PVID is still 1. Then the frames of the host go to the wrong VLAN.",
+        "Two: the VLAN is missing at one end of the trunk. Then nothing in that VLAN can cross."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Classic VLAN faults",
+        "items": [
+          { "at": 2, "term": "Wrong PVID", "text": "Frames of the host land in another VLAN" },
+          { "at": 3, "term": "Missing on the trunk", "text": "The VLAN cannot cross to the other switch" }
+        ]
+      }
+    },
+    {
+      "say": ["On the switches in this game, a host port needs two settings: the VLAN membership and the PVID.", "A port between switches needs the membership and the tagging."],
+      "see": {
+        "type": "table",
+        "title": "What to set",
+        "head": ["Port", "Commands"],
+        "rows": [
+          { "at": 1, "cells": ["To a host", "vlan participation include 20, vlan pvid 20"] },
+          { "at": 2, "cells": ["To a switch", "vlan participation include 20, vlan tagging 20"], "tone": "reply" }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "What does the PVID decide?",
+      "options": ["The speed of the port", "The VLAN for untagged frames that arrive on the port", "The IP address of the switch"],
+      "answer": 1,
+      "why": "Hosts send untagged frames. The PVID tells the switch which VLAN they belong to."
+    },
+    {
+      "q": "Why do frames on a trunk have a tag?",
+      "options": ["So that the other switch knows their VLAN", "To make them faster", "To hide them"],
+      "answer": 0,
+      "why": "One cable carries many VLANs, and the 802.1Q tag keeps them apart."
+    },
+    {
+      "q": "How does traffic get from VLAN 20 to VLAN 30?",
+      "options": ["Through any switch port", "It can never happen", "Through a router"],
+      "answer": 2,
+      "why": "VLANs are separate layer 2 networks. Going between networks is layer 3 work."
+    }
+  ]
+}

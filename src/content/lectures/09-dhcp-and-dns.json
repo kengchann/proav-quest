@@ -1,0 +1,144 @@
+{
+  "id": 9,
+  "part": "Part 1: Networking from zero",
+  "title": "DHCP and DNS",
+  "about": "Where addresses come from, and how names become addresses.",
+  "before": [
+
+  ],
+  "terms": [
+    ["DHCP", "Dynamic Host Configuration Protocol: gives hosts their IP settings automatically."],
+    ["Lease", "The time for which a DHCP address is lent to a host."],
+    ["Static address", "An IP address that somebody typed in by hand."],
+    ["Link-local address", "An address from 169.254.x.x that a host gives itself when it finds no DHCP server."],
+    ["DNS", "Domain Name System: turns names into IP addresses."]
+  ],
+  "scenes": [
+    {
+      "say": [
+        "Two services run quietly in almost every network.",
+        "When one of them stops, people say \"the network is down\".",
+        "They are DHCP and DNS. Both belong to the application layer."
+      ],
+      "see": { "type": "title", "big": "DHCP and DNS", "small": "Two quiet helpers" }
+    },
+    {
+      "say": [
+        "A host needs an IP address, a subnet mask and a gateway.",
+        "You can type them in by hand. That is a static address.",
+        "Or the host gets them automatically, from a DHCP server."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Two ways to get an address",
+        "items": [{ "at": 2, "term": "Static", "text": "Typed in by hand, stays the same" }, { "at": 3, "term": "DHCP", "text": "Given out automatically" }]
+      }
+    },
+    {
+      "say": [
+        "DHCP works in four steps. First the new host sends a broadcast: Discover. Is there a DHCP server?",
+        "The server makes an Offer.",
+        "The host sends a Request for that address.",
+        "And the server confirms with an Acknowledge. The first letters spell DORA."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "laptop", "x": 150, "y": 210, "label": "New host" },
+          { "id": "sw", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+          { "id": "b", "kind": "server", "x": 650, "y": 210, "label": "DHCP server" }
+        ],
+        "links": [{ "a": "a", "b": "sw" }, { "a": "sw", "b": "b" }],
+        "flows": [
+          { "path": ["a", "sw", "b"], "text": "Discover", "at": 1, "tone": "ask" },
+          { "path": ["b", "sw", "a"], "text": "Offer", "at": 2, "tone": "reply" },
+          { "path": ["a", "sw", "b"], "text": "Request", "at": 3, "tone": "ask" },
+          { "path": ["b", "sw", "a"], "text": "Acknowledge", "at": 4, "tone": "reply" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "The address is only lent, for a time called the lease.",
+        "If no DHCP server answers, many devices give themselves an address that starts with 169.254.",
+        "When you see that, ask: why did this host not reach the DHCP server?"
+      ],
+      "see": {
+        "type": "split",
+        "parts": [{ "at": 2, "text": "169.254", "label": "No DHCP answer", "tone": "ask" }, { "at": 2, "text": ".17.8", "label": "Chosen by the host", "tone": "data" }],
+        "note": "Link-local address"
+      }
+    },
+    {
+      "say": [
+        "Now DNS. People remember names. Computers need IP addresses.",
+        "The host asks a DNS server: what is the address of this name?",
+        "The server answers with the IP address, and only then can the host connect."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "laptop", "x": 150, "y": 210, "label": "You" },
+          { "id": "sw", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+          { "id": "b", "kind": "server", "x": 650, "y": 110, "label": "DNS server" },
+          { "id": "c", "kind": "server", "x": 650, "y": 310, "label": "example.com", "at": 3 }
+        ],
+        "links": [{ "a": "a", "b": "sw" }, { "a": "sw", "b": "b" }, { "a": "sw", "b": "c", "at": 3 }],
+        "flows": [
+          { "path": ["a", "sw", "b"], "text": "example.com?", "at": 2, "tone": "ask" },
+          { "path": ["b", "sw", "a"], "text": "its address", "at": 3, "tone": "reply" },
+          { "path": ["a", "sw", "c"], "text": "hello", "at": 3 }
+        ]
+      }
+    },
+    {
+      "say": ["Here is a useful trick.", "If you can ping an IP address but not the name, the path is fine. Look at DNS."],
+      "see": {
+        "type": "table",
+        "title": "Path or DNS?",
+        "head": ["Test", "Result"],
+        "rows": [
+          { "at": 2, "cells": ["ping by address", "Works"], "tone": "reply" },
+          { "at": 2, "cells": ["ping by name", "Fails"], "tone": "ask" },
+          { "at": 2, "cells": ["So look at", "DNS"] }
+        ]
+      }
+    },
+    {
+      "say": [
+        "In AV, important devices such as encoders and decoders often get a fixed address.",
+        "Then you always know where to find them.",
+        "If you do that, keep a list, and keep those addresses out of the range that DHCP gives out."
+      ],
+      "see": {
+        "type": "points",
+        "title": "In AV systems",
+        "items": [
+          { "at": 1, "term": "Fixed", "text": "Give key devices an address that stays" },
+          { "at": 3, "term": "List", "text": "Write down who has which address" },
+          { "at": 3, "term": "Range", "text": "Keep them outside the DHCP range" }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "A laptop has the address 169.254.10.5. What is most likely?",
+      "options": ["It got no answer from a DHCP server", "It is on the internet", "Its DNS name is wrong"],
+      "answer": 0,
+      "why": "A host picks a 169.254 address when it finds no DHCP server."
+    },
+    {
+      "q": "Pinging the address works, but pinging the name does not. Where do you look?",
+      "options": ["The cable", "The subnet mask", "DNS"],
+      "answer": 2,
+      "why": "The path works. Only the translation from name to address fails."
+    },
+    {
+      "q": "What does DHCP give to a host?",
+      "options": ["A new MAC address", "Its IP settings", "More bandwidth"],
+      "answer": 1,
+      "why": "IP address, subnet mask, gateway, and often a DNS server."
+    }
+  ]
+}

@@ -135,7 +135,7 @@
     "BAL-SW2 does not carry VLAN 20 on its uplink. On BAL-SW2: `enable`, `configure`, `interface 0/10`, `vlan participation include 20`, `vlan tagging 20`. Then `ping 10.20.0.11` from the # prompt, and `wait 15m`."
   ],
   "debrief": [
-    "The balcony end of the link was not a member of VLAN 20. FOH-SW1 sent the video VLAN with a tag, and BAL-SW2 threw it away. Nothing on VLAN 20 could cross: no video, no joins, no roll call, and no ping.",
+    "The balcony end of the link was not a member of VLAN 20. FOH-SW1 sent the video VLAN with a tag, and BAL-SW2 threw it away. Nothing on VLAN 20 could cross: no video, no joins, no queries, and no ping.",
     "IGMP was fine all along. The balcony saw no querier because the querier's question never arrived, which looks just like an IGMP fault.",
     "A ping takes ten seconds and splits the problem in half. If ordinary traffic does not get through, fix that first. If it does, then look at multicast."
   ],

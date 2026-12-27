@@ -1,0 +1,129 @@
+{
+  "id": 4,
+  "part": "Part 1: Networking from zero",
+  "title": "Layer 1: cables, speed and power",
+  "about": "Copper, fibre, bandwidth, link lights and PoE.",
+  "before": [
+
+  ],
+  "terms": [
+    ["Bandwidth", "How much data a link can carry each second, such as 1 Gbps."],
+    ["Mbps and Gbps", "Megabits and gigabits per second. 1 Gbps is 1000 Mbps."],
+    ["Link", "A working physical connection between two ports."],
+    ["Full duplex", "Both sides can send at the same time."],
+    ["Auto-negotiation", "Two ports agree on the best speed that both support."],
+    ["PoE", "Power over Ethernet: power and data on one network cable."]
+  ],
+  "scenes": [
+    {
+      "say": ["Layer one is the part that you can touch.", "Many faults live here, and they are often the quickest to fix."],
+      "see": { "type": "title", "big": "Layer 1: Physical", "small": "Cables, speed and power" }
+    },
+    {
+      "say": [
+        "Most devices use twisted pair copper cable with an RJ45 connector.",
+        "Copper Ethernet normally reaches one hundred metres.",
+        "For longer distances, or between switches, we often use optical fibre."
+      ],
+      "see": {
+        "type": "table",
+        "title": "Common cables",
+        "head": ["Cable", "Typical use"],
+        "rows": [
+          { "at": 1, "cells": ["Cat 5e", "1 Gbps up to 100 m"] },
+          { "at": 2, "cells": ["Cat 6A", "10 Gbps up to 100 m"] },
+          { "at": 3, "cells": ["Fibre", "Longer distances, switch to switch"] }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Bandwidth is how much data a link can carry each second.",
+        "We measure it in bits per second. One gigabit per second is one thousand megabits per second.",
+        "Be careful: files are measured in bytes, and one byte is eight bits."
+      ],
+      "see": {
+        "type": "bars",
+        "max": 1000,
+        "items": [{ "at": 1, "label": "Link of 100 Mbps", "value": 100 }, { "at": 2, "label": "Link of 1 Gbps", "value": 1000 }],
+        "note": "1 byte = 8 bits"
+      }
+    },
+    {
+      "say": [
+        "When you plug in a cable, the two ports agree on a speed. That is auto-negotiation.",
+        "The link runs at the best speed that both ends support.",
+        "A laptop of one gigabit on a port of ten gigabit gives a link of one gigabit."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "laptop", "x": 170, "y": 210, "label": "Laptop", "sub": "1 Gbps" },
+          { "id": "sw", "kind": "switch", "x": 630, "y": 210, "label": "Switch", "sub": "10 Gbps" }
+        ],
+        "links": [{ "a": "a", "b": "sw" }],
+        "flows": [{ "path": ["a", "sw"], "text": "speed?", "at": 1, "tone": "ask" }, { "path": ["sw", "a"], "text": "1 Gbps", "at": 2, "to": 3, "tone": "reply" }],
+        "notes": [{ "x": 400, "y": 120, "text": "link: 1 Gbps", "at": 3, "tone": "reply" }]
+      }
+    },
+    {
+      "say": ["Modern links are full duplex: both sides send at the same time.", "So one gigabit means one gigabit out, and one gigabit in."],
+      "see": {
+        "type": "net",
+        "nodes": [{ "id": "a", "kind": "laptop", "x": 170, "y": 210, "label": "Laptop" }, { "id": "sw", "kind": "switch", "x": 630, "y": 210, "label": "Switch" }],
+        "links": [{ "a": "a", "b": "sw" }],
+        "flows": [{ "path": ["a", "sw"], "text": "out", "at": 1, "to": 2 }, { "path": ["sw", "a"], "text": "in", "at": 1, "to": 2, "tone": "reply" }]
+      }
+    },
+    {
+      "say": [
+        "A switch can also send electrical power on the same cable. This is Power over Ethernet, or PoE.",
+        "Cameras, access points and many AV devices need no other power supply.",
+        "But every switch has a limit, for each port and for all ports together. That total is the PoE budget."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "sw", "kind": "switch", "x": 400, "y": 110, "label": "PoE switch" },
+          { "id": "c", "kind": "camera", "x": 150, "y": 320, "label": "Camera", "at": 2 },
+          { "id": "ap", "kind": "ap", "x": 400, "y": 320, "label": "Access point", "at": 2 },
+          { "id": "d", "kind": "encoder", "x": 650, "y": 320, "label": "Encoder", "at": 2 }
+        ],
+        "links": [{ "a": "sw", "b": "c", "at": 2 }, { "a": "sw", "b": "ap", "at": 2 }, { "a": "sw", "b": "d", "at": 2 }],
+        "flows": [
+          { "path": ["sw", "c"], "text": "power", "at": 2, "to": 3 },
+          { "path": ["sw", "ap"], "text": "power", "at": 2, "to": 3 },
+          { "path": ["sw", "d"], "text": "power", "at": 2, "to": 3 }
+        ]
+      }
+    },
+    {
+      "say": ["Is the device dead? Start with layer one.", "Look for the link light. Try another cable. Try another port. Then check the power."],
+      "see": {
+        "type": "points",
+        "title": "Layer 1 checks",
+        "items": [
+          { "at": 2, "term": "1", "text": "Is the link light on?" },
+          { "at": 2, "term": "2", "text": "Another cable?" },
+          { "at": 2, "term": "3", "text": "Another port?" },
+          { "at": 2, "term": "4", "text": "Does the device get power?" }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    { "q": "How many Mbps is 1 Gbps?", "options": ["100", "1000", "8"], "answer": 1, "why": "1 gigabit is 1000 megabits." },
+    {
+      "q": "What does PoE do?",
+      "options": ["Makes the network faster", "Encrypts the video", "Sends power and data on the same cable"],
+      "answer": 2,
+      "why": "Power over Ethernet feeds cameras, access points and many AV devices."
+    },
+    {
+      "q": "A port of 10 Gbps is connected to a laptop of 1 Gbps. How fast is the link?",
+      "options": ["1 Gbps", "10 Gbps", "11 Gbps"],
+      "answer": 0,
+      "why": "Auto-negotiation picks the best speed that both ends support."
+    }
+  ]
+}

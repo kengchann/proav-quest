@@ -1,10 +1,10 @@
 // Animated lesson scenes. Each one stops when live() turns false. With reduced motion nothing slides, but the numbers and labels still change.
 import { mk } from './dom.js';
 
-const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const NS = 'http://www.w3.org/2000/svg';
-function svg(tag, attrs, text) {
+export function svg(tag, attrs, text) {
   const e = document.createElementNS(NS, tag);
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
   if (text !== undefined) e.textContent = text;

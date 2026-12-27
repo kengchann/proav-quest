@@ -12,7 +12,7 @@
       "try": "show vlan 20"
     },
     {
-      "say": "Then the far side gets no video. It also gets no roll call from the querier, so it looks like an IGMP problem. It is not.",
+      "say": "Then the far side gets no video. It also gets no queries from the querier, so it looks like an IGMP problem. It is not.",
       "see": {
         "type": "term",
         "prompt": "(DEMO-SW2) #",

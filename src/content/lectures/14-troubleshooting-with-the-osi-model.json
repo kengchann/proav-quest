@@ -1,0 +1,121 @@
+{
+  "id": 14,
+  "part": "Part 2: From networks to ProAV",
+  "title": "Troubleshooting with the OSI model",
+  "about": "One method for every fault: start at the bottom.",
+  "before": [
+    305,
+    306
+  ],
+  "terms": [
+    ["Bottom-up", "Troubleshooting from layer 1 towards layer 7."],
+    ["Symptom", "What people see, such as a black screen."],
+    ["Root cause", "The reason behind it."],
+    ["Scope", "Who is affected: one device, one switch, or everyone."],
+    ["Command line, CLI", "Command line interface: controlling a switch by typing commands."]
+  ],
+  "scenes": [
+    {
+      "say": [
+        "A screen is black, and the doors open in thirty minutes.",
+        "Do not guess. The black screen is only the symptom. You are looking for the root cause.",
+        "You already have a method for that: the OSI model, from the bottom up."
+      ],
+      "see": { "type": "title", "big": "Troubleshooting", "small": "Start at the bottom" }
+    },
+    {
+      "say": [
+        "Before you touch anything, ask three questions.",
+        "What exactly do you see? Who is affected? And when does it happen?",
+        "One screen, or all of them? That is the scope of the fault. Always, or only after ten minutes? The answers save you a lot of time."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Ask first",
+        "items": [
+          { "at": 2, "term": "What?", "text": "The exact symptom" },
+          { "at": 2, "term": "Who?", "text": "One device, one switch, or everyone" },
+          { "at": 2, "term": "When?", "text": "Always, after some time, or after a change" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Now work bottom-up. Start at layer one.",
+        "Is there a link light? Does the device have power? On the command line of the switch, the CLI, you can see if the port is switched on."
+      ],
+      "see": {
+        "type": "layers",
+        "hot": [{ "at": 1, "layers": [1] }],
+        "side": [{ "at": 1, "title": "Layer 1: Physical", "text": "Link, cable, power, port state" }, { "at": 2, "title": "Command", "text": "show port all" }]
+      }
+    },
+    {
+      "say": ["Next, layer two.", "Is the device in the MAC address table, on the port you expect? Is the port in the right VLAN? Does the trunk carry that VLAN?"],
+      "see": {
+        "type": "layers",
+        "hot": [{ "at": 1, "layers": [2] }],
+        "side": [{ "at": 1, "title": "Layer 2: Data Link", "text": "MAC table, VLAN, PVID, trunk" }, { "at": 2, "title": "Commands", "text": "show mac-addr-table, show vlan 20" }]
+      }
+    },
+    {
+      "say": ["Then layer three.", "Are the IP address and the mask right? Can you ping the other side?", "If an ordinary ping fails, fix that before you look at multicast."],
+      "see": {
+        "type": "layers",
+        "hot": [{ "at": 1, "layers": [3] }],
+        "side": [
+          { "at": 1, "title": "Layer 3: Network", "text": "IP address, mask, gateway" },
+          { "at": 2, "title": "Command", "text": "ping 10.20.0.11" },
+          { "at": 3, "title": "Layer 3: Network", "text": "Unicast first, then multicast" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Now multicast. Is snooping on? Is there a querier? Which ports have joined?",
+        "And above that: is the decoder tuned to the right source? Is the encoder really sending?"
+      ],
+      "see": {
+        "type": "layers",
+        "hot": [{ "at": 1, "layers": [2, 3] }, { "at": 2, "layers": [4, 5, 6, 7] }],
+        "side": [{ "at": 1, "title": "Multicast", "text": "show igmpsnooping group" }, { "at": 2, "title": "Layers 4 to 7", "text": "The encoder, the decoder and their settings" }]
+      }
+    },
+    {
+      "say": ["Change one thing at a time, and test after every change.", "If it did not help, put it back.", "And write down what you did. The next person will thank you."],
+      "see": {
+        "type": "points",
+        "title": "Good habits",
+        "items": [
+          { "at": 1, "term": "One change", "text": "Then test" },
+          { "at": 2, "term": "Undo", "text": "If it did not help" },
+          { "at": 3, "term": "Write it down", "text": "What you saw and what you changed" }
+        ]
+      }
+    },
+    {
+      "say": ["That is the whole foundation: from a cable to a multicast stream.", "The missions are your practice ground. You cannot break anything there, so try things."],
+      "see": { "type": "title", "big": "You have the foundation", "small": "Now go and practise" }
+    }
+  ],
+  "questions": [
+    {
+      "q": "A display is black. Where do you start?",
+      "options": ["With the multicast settings", "At layer 1: link, cable and power", "By replacing the switch"],
+      "answer": 1,
+      "why": "Work from the bottom up. Layer 1 is quick to check."
+    },
+    {
+      "q": "An ordinary ping to the encoder fails. What do you do?",
+      "options": ["Fix that before you look at multicast", "Turn off IGMP snooping", "Change the picture format"],
+      "answer": 0,
+      "why": "If unicast does not get through, multicast will not either."
+    },
+    {
+      "q": "Why change only one thing at a time?",
+      "options": ["The switch allows only one change", "It is faster to type", "So that you know what fixed it, or what made it worse"],
+      "answer": 2,
+      "why": "With several changes at once you cannot tell which one mattered."
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "id": 8,
+  "part": "Part 1: Networking from zero",
+  "title": "Layer 4: TCP, UDP and ports",
+  "about": "Reliable or fast: why live video usually picks UDP.",
+  "before": [
+
+  ],
+  "terms": [
+    ["Port number", "Shows which program the data is for, such as 443 for secure web pages. Not the same as a port on a switch."],
+    ["TCP", "Transmission Control Protocol: checks that everything arrives, in order."],
+    ["UDP", "User Datagram Protocol: sends without checking. Less delay."],
+    ["Three-way handshake", "How TCP opens a connection: SYN, SYN-ACK, ACK."],
+    ["Retransmission", "Sending lost data again."]
+  ],
+  "scenes": [
+    {
+      "say": ["An IP address brings data to the right host.", "But a host runs many programs at once. Which one gets the data?", "That is the job of layer four."],
+      "see": { "type": "title", "big": "Layer 4: Transport", "small": "TCP, UDP and ports" }
+    },
+    {
+      "say": [
+        "Layer four uses port numbers.",
+        "Port 443 is for secure web pages. Port 53 is for DNS. Port 22 is for secure remote login.",
+        "Do not mix this up with the ports on a switch. Those are sockets. These are only numbers."
+      ],
+      "see": {
+        "type": "table",
+        "title": "Well-known ports",
+        "head": ["Port", "Used by"],
+        "rows": [
+          { "at": 2, "cells": ["443", "HTTPS, secure web pages"] },
+          { "at": 2, "cells": ["53", "DNS, names to addresses"] },
+          { "at": 2, "cells": ["22", "SSH, secure remote login"] }
+        ]
+      }
+    },
+    {
+      "say": ["The first big protocol is TCP.", "Before it sends any data, it opens a connection in three steps: SYN, SYN-ACK, ACK.", "We call that the three-way handshake."],
+      "see": {
+        "type": "net",
+        "nodes": [{ "id": "a", "kind": "laptop", "x": 160, "y": 210, "label": "Client" }, { "id": "b", "kind": "server", "x": 640, "y": 210, "label": "Server" }],
+        "links": [{ "a": "a", "b": "b" }],
+        "flows": [
+          { "path": ["a", "b"], "text": "SYN", "at": 2, "tone": "ask" },
+          { "path": ["b", "a"], "text": "SYN-ACK", "at": 2, "tone": "reply", "then": true },
+          { "path": ["a", "b"], "text": "ACK", "at": 3 }
+        ]
+      }
+    },
+    {
+      "say": [
+        "TCP numbers its data, and the receiver confirms what arrived.",
+        "If something is lost, TCP sends it again. That is a retransmission.",
+        "Perfect for files, web pages and settings, where every byte counts."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [{ "id": "a", "kind": "laptop", "x": 160, "y": 210, "label": "Client" }, { "id": "b", "kind": "server", "x": 640, "y": 210, "label": "Server" }],
+        "links": [{ "a": "a", "b": "b" }],
+        "flows": [
+          { "path": ["a", "b"], "text": "1  2  3", "at": 1 },
+          { "path": ["b", "a"], "text": "2 is missing", "at": 2, "tone": "ask" },
+          { "path": ["a", "b"], "text": "2 again", "at": 2, "then": true },
+          { "path": ["b", "a"], "text": "all here", "at": 3, "tone": "reply" }
+        ]
+      }
+    },
+    {
+      "say": ["The second one is UDP.", "UDP has no handshake, no confirmation and no second try. It just sends.", "That sounds bad, but it keeps the delay low."],
+      "see": {
+        "type": "net",
+        "nodes": [{ "id": "a", "kind": "encoder", "x": 160, "y": 210, "label": "Encoder" }, { "id": "b", "kind": "decoder", "x": 640, "y": 210, "label": "Decoder" }],
+        "links": [{ "a": "a", "b": "b" }],
+        "flows": [{ "path": ["a", "b"], "text": "video", "at": 2, "to": 3 }]
+      }
+    },
+    {
+      "say": [
+        "Think of live video. A frame that arrives late is useless, because its moment has passed.",
+        "So most live audio and video uses UDP.",
+        "The price: when the network drops packets, you see or hear it at once."
+      ],
+      "see": {
+        "type": "table",
+        "title": "TCP or UDP?",
+        "head": ["", "TCP", "UDP"],
+        "rows": [
+          { "at": 1, "cells": ["Checks delivery", "Yes", "No"] },
+          { "at": 1, "cells": ["Delay", "Can grow", "Low"] },
+          { "at": 2, "cells": ["Good for", "Files, web, control", "Live audio and video"], "tone": "reply" }
+        ]
+      }
+    },
+    {
+      "say": ["Remember the difference.", "TCP is like a parcel that must be signed for. UDP is like a live radio show: if you miss a word, the show goes on."],
+      "see": {
+        "type": "points",
+        "title": "Remember",
+        "items": [{ "at": 2, "term": "TCP", "text": "A parcel you sign for" }, { "at": 2, "term": "UDP", "text": "A live radio show" }]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "Why does most live video use UDP?",
+      "options": ["It is encrypted", "It does not wait to resend, so the delay stays low", "It needs no IP address"],
+      "answer": 1,
+      "why": "Resent video would arrive too late to be useful."
+    },
+    {
+      "q": "What does TCP do when data is lost?",
+      "options": ["It sends it again", "It ignores it", "It restarts the switch"],
+      "answer": 0,
+      "why": "TCP confirms what arrived and resends what is missing."
+    },
+    {
+      "q": "What does a port number tell a host?",
+      "options": ["Which cable to use", "How far away the sender is", "Which program the data is for"],
+      "answer": 2,
+      "why": "The IP address finds the host. The port number finds the program."
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "id": 7,
+  "part": "Part 1: Networking from zero",
+  "title": "Default gateway and ARP",
+  "about": "How a packet leaves its subnet, and how IP finds a MAC address.",
+  "before": [
+    305
+  ],
+  "terms": [
+    ["Default gateway", "The router address that a host uses for everything outside its own subnet."],
+    ["Routing", "Choosing the path of a packet from one network to another."],
+    ["ARP", "Address Resolution Protocol: finds the MAC address that belongs to an IP address."],
+    ["Ping", "A small test that asks a host to answer. It uses the protocol ICMP."]
+  ],
+  "scenes": [
+    {
+      "say": ["You know MAC addresses, and you know IP addresses.", "Now see how the two work together to deliver a packet."],
+      "see": { "type": "title", "big": "Gateway and ARP", "small": "From IP address to MAC address" }
+    },
+    {
+      "say": ["Before a host sends a packet, it asks itself one question.", "Is the destination in my own subnet?", "It uses its subnet mask to find the answer."],
+      "see": {
+        "type": "points",
+        "title": "Is it in my subnet?",
+        "items": [{ "at": 2, "term": "Yes", "text": "Send it directly, through the switch" }, { "at": 2, "term": "No", "text": "Send it to the default gateway" }]
+      }
+    },
+    {
+      "say": [
+        "Say that the destination is local. The host knows the IP address, but a frame needs a MAC address.",
+        "So it sends a broadcast: who has 10.20.0.21?",
+        "Only the owner answers, with its MAC address. This is ARP, the Address Resolution Protocol."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "laptop", "x": 130, "y": 210, "label": "10.20.0.42" },
+          { "id": "sw", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+          { "id": "b", "kind": "decoder", "x": 670, "y": 100, "label": "10.20.0.21" },
+          { "id": "c", "kind": "camera", "x": 670, "y": 320, "label": "10.20.0.30" }
+        ],
+        "links": [{ "a": "a", "b": "sw" }, { "a": "sw", "b": "b" }, { "a": "sw", "b": "c" }],
+        "flows": [
+          { "path": ["a", "sw", "b"], "text": "who has .21?", "at": 2, "tone": "ask" },
+          { "path": ["a", "sw", "c"], "text": "who has .21?", "at": 2, "tone": "ask" },
+          { "path": ["b", "sw", "a"], "text": "I do!", "at": 3, "tone": "reply" }
+        ]
+      }
+    },
+    {
+      "say": ["The host keeps the answer in its ARP table for a while, so it does not need to ask every time.", "Now it can build the frame and send it."],
+      "see": {
+        "type": "table",
+        "title": "ARP table of the laptop",
+        "head": ["IP address", "MAC address"],
+        "rows": [{ "at": 1, "cells": ["10.20.0.21", "02:20:00:00:00:21"], "tone": "reply" }]
+      }
+    },
+    {
+      "say": [
+        "If the destination is in another subnet, the host sends the packet to its default gateway.",
+        "That is the address of a router in its own subnet.",
+        "The router looks at the IP address, chooses the way, and sends the packet on. This is routing."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "laptop", "x": 90, "y": 210, "label": "10.20.0.42" },
+          { "id": "sw", "kind": "switch", "x": 260, "y": 210, "label": "Switch" },
+          { "id": "r", "kind": "router", "x": 440, "y": 210, "label": "10.20.0.1", "sub": "gateway" },
+          { "id": "w", "kind": "cloud", "x": 680, "y": 210, "label": "Other networks" }
+        ],
+        "links": [{ "a": "a", "b": "sw" }, { "a": "sw", "b": "r" }, { "a": "r", "b": "w" }],
+        "flows": [{ "path": ["a", "sw", "r"], "text": "packet", "at": 1, "to": 2 }, { "path": ["a", "sw", "r", "w"], "text": "packet", "at": 3 }]
+      }
+    },
+    {
+      "say": [
+        "So a host needs three settings: an IP address, a subnet mask, and a default gateway.",
+        "No gateway? Then local devices work, but nothing outside the subnet does.",
+        "That is a classic clue."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Three settings",
+        "items": [
+          { "at": 1, "term": "IP address", "text": "10.20.0.42" },
+          { "at": 1, "term": "Subnet mask", "text": "255.255.255.0" },
+          { "at": 1, "term": "Gateway", "text": "10.20.0.1" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "To test a path, use ping.",
+        "It sends a small request, and waits for the reply.",
+        "If the ping works, layers one, two and three are working between those two hosts.",
+        "If it fails, be careful: some devices are set not to answer."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "laptop", "x": 150, "y": 210, "label": "You" },
+          { "id": "sw", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+          { "id": "b", "kind": "encoder", "x": 650, "y": 210, "label": "10.20.0.11" }
+        ],
+        "links": [{ "a": "a", "b": "sw" }, { "a": "sw", "b": "b" }],
+        "flows": [{ "path": ["a", "sw", "b"], "text": "ping", "at": 1, "to": 2 }, { "path": ["b", "sw", "a"], "text": "reply", "at": 3, "to": 3, "tone": "reply" }],
+        "notes": [{ "x": 400, "y": 90, "text": "layers 1, 2 and 3 work", "at": 3, "to": 3, "tone": "reply" }]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "What does ARP find?",
+      "options": ["The fastest route", "The MAC address for an IP address", "The name of a website"],
+      "answer": 1,
+      "why": "A frame needs a MAC address, so the host asks who owns the IP address."
+    },
+    {
+      "q": "A device reaches its own subnet but nothing outside. What do you check first?",
+      "options": ["Its default gateway", "Its screen resolution", "Its MAC address"],
+      "answer": 0,
+      "why": "Traffic to other subnets goes through the default gateway."
+    },
+    {
+      "q": "A ping works. What does that tell you?",
+      "options": ["The application is working", "The video format is right", "Layers 1 to 3 work between the two hosts"],
+      "answer": 2,
+      "why": "Ping tests the path up to layer 3. The application can still have its own problem."
+    }
+  ]
+}

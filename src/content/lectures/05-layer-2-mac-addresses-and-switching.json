@@ -1,0 +1,149 @@
+{
+  "id": 5,
+  "part": "Part 1: Networking from zero",
+  "title": "Layer 2: MAC addresses and switching",
+  "about": "How a switch learns who is where, and what it does when it does not know.",
+  "before": [
+    301,
+    304
+  ],
+  "terms": [
+    ["MAC address", "The hardware address of a network interface, written as six pairs such as 02:20:00:00:00:21."],
+    ["MAC address table", "The list in which a switch keeps which MAC address is behind which port."],
+    ["Unicast", "A frame for one receiver."],
+    ["Broadcast", "A frame for everyone, sent to FF:FF:FF:FF:FF:FF."],
+    ["Flooding", "Sending a frame out of every port except the one it came in on."],
+    ["Broadcast domain", "All devices that receive each other's broadcasts."]
+  ],
+  "scenes": [
+    {
+      "say": ["Layer two moves frames between devices on the same network.", "To do that, every device needs an address."],
+      "see": { "type": "title", "big": "Layer 2: Data Link", "small": "MAC addresses and switching" }
+    },
+    {
+      "say": [
+        "Every network interface has a MAC address.",
+        "It is forty-eight bits long, and we write it as six pairs of characters.",
+        "The first half usually shows the maker. The second half is different for each device."
+      ],
+      "see": {
+        "type": "split",
+        "parts": [
+          { "at": 1, "text": "02:20:00", "label": "Maker", "tone": "data", "labelAt": 3 },
+          { "at": 1, "text": ":00:00:21", "label": "This device", "tone": "reply", "labelAt": 3 }
+        ],
+        "note": "MAC address: 48 bits"
+      }
+    },
+    {
+      "say": ["A new switch knows nobody.", "When a frame comes in, it reads the source MAC address, and stores it together with the port.", "This list is the MAC address table."],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "laptop", "x": 130, "y": 120, "label": "A" },
+          { "id": "b", "kind": "display", "x": 130, "y": 320, "label": "B" },
+          { "id": "sw", "kind": "switch", "x": 360, "y": 220, "label": "Switch" }
+        ],
+        "links": [{ "a": "a", "b": "sw" }, { "a": "b", "b": "sw" }],
+        "flows": [{ "path": ["a", "sw"], "text": "from A", "at": 2, "to": 3 }],
+        "notes": [
+          { "x": 600, "y": 150, "text": "MAC table: empty", "at": 1, "to": 1 },
+          { "x": 600, "y": 150, "text": "MAC table", "at": 2 },
+          { "x": 600, "y": 200, "text": "A is on port 1", "at": 2, "tone": "reply" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Next, the switch reads the destination MAC address.",
+        "If it knows the port, it sends the frame only there. That is forwarding.",
+        "A frame for a single receiver like this is a unicast frame. The other devices never see it."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "laptop", "x": 130, "y": 210, "label": "A" },
+          { "id": "sw", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+          { "id": "b", "kind": "display", "x": 670, "y": 110, "label": "B" },
+          { "id": "c", "kind": "server", "x": 670, "y": 310, "label": "C" }
+        ],
+        "links": [{ "a": "a", "b": "sw" }, { "a": "sw", "b": "b" }, { "a": "sw", "b": "c" }],
+        "flows": [{ "path": ["a", "sw"], "text": "to B", "at": 1 }, { "path": ["a", "sw", "b"], "text": "to B", "at": 2, "to": 3 }]
+      }
+    },
+    {
+      "say": [
+        "If the switch does not know the address, it sends the frame out of every port except the one it came from.",
+        "That is flooding. When the right device answers, the switch learns its port too."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "laptop", "x": 130, "y": 210, "label": "A" },
+          { "id": "sw", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+          { "id": "b", "kind": "display", "x": 670, "y": 110, "label": "B" },
+          { "id": "c", "kind": "server", "x": 670, "y": 310, "label": "C" }
+        ],
+        "links": [{ "a": "a", "b": "sw" }, { "a": "sw", "b": "b" }, { "a": "sw", "b": "c" }],
+        "flows": [
+          { "path": ["a", "sw", "b"], "text": "to C?", "at": 1 },
+          { "path": ["a", "sw", "c"], "text": "to C?", "at": 1 },
+          { "path": ["c", "sw", "a"], "text": "reply", "at": 2, "tone": "reply" }
+        ]
+      }
+    },
+    {
+      "say": ["Some frames are meant for everyone. They are called broadcasts.", "A switch floods every broadcast.", "All the devices that receive it form one broadcast domain."],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "laptop", "x": 130, "y": 210, "label": "A" },
+          { "id": "sw", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+          { "id": "b", "kind": "display", "x": 670, "y": 80, "label": "B" },
+          { "id": "c", "kind": "server", "x": 670, "y": 210, "label": "C" },
+          { "id": "d", "kind": "camera", "x": 670, "y": 340, "label": "D" }
+        ],
+        "links": [{ "a": "a", "b": "sw" }, { "a": "sw", "b": "b" }, { "a": "sw", "b": "c" }, { "a": "sw", "b": "d" }],
+        "flows": [
+          { "path": ["a", "sw", "b"], "text": "all", "at": 1, "to": 3, "tone": "ask" },
+          { "path": ["a", "sw", "c"], "text": "all", "at": 1, "to": 3, "tone": "ask" },
+          { "path": ["a", "sw", "d"], "text": "all", "at": 1, "to": 3, "tone": "ask" }
+        ],
+        "notes": [{ "x": 300, "y": 60, "text": "one broadcast domain", "at": 3, "tone": "reply" }]
+      }
+    },
+    {
+      "say": [
+        "The MAC table is also a great detective tool.",
+        "It tells you which device is on which port. Two addresses on one port mean that two devices share it.",
+        "You will use that in the missions."
+      ],
+      "see": {
+        "type": "table",
+        "title": "MAC address table",
+        "head": ["MAC address", "Port"],
+        "rows": [{ "cells": ["02:20:00:00:00:11", "0/1"] }, { "cells": ["02:20:00:00:00:21", "0/5"], "tone": "ask" }, { "cells": ["02:20:00:00:00:22", "0/5"], "tone": "ask" }]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "How does a switch learn where a device is?",
+      "options": ["From the source MAC address of its frames", "From the DNS server", "You must type in every device"],
+      "answer": 0,
+      "why": "The switch reads the source address of each incoming frame and stores it with the port."
+    },
+    {
+      "q": "What does a switch do with a frame for an unknown MAC address?",
+      "options": ["It deletes it", "It sends it back", "It floods it to all other ports"],
+      "answer": 2,
+      "why": "Flooding makes sure that the right device gets the frame. The answer teaches the switch the port."
+    },
+    {
+      "q": "What is a broadcast domain?",
+      "options": ["The Wi-Fi range", "All devices that receive each other's broadcasts", "A video channel"],
+      "answer": 1,
+      "why": "A broadcast reaches every device in the same broadcast domain."
+    }
+  ]
+}

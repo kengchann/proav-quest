@@ -2,11 +2,11 @@
   "mission": 302,
   "title": "Who is still watching?",
   "scenes": [
-    { "say": "A display asks the network for a stream by its group address. That request is called a join. The switch notes which port asked, and sends the video only there.",
+    { "say": "A display asks the network for a stream by its group address. That request is an IGMP membership report, usually called a join. With IGMP snooping, the switch learns which port asked, and sends the video only there.",
       "see": { "type": "join" } },
-    { "say": "The switch does not keep that note forever. Each one has a timer. If it reaches zero, the switch decides nobody is watching and stops sending. The display is still on, but its picture freezes.",
+    { "say": "The switch does not keep that entry forever. Each one has a timer, the group membership interval. If it reaches zero, the switch decides nobody is watching and stops sending. The display is still on, but its picture freezes.",
       "see": { "type": "querier", "present": false }, "try": "show igmpsnooping group" },
-    { "say": "So somebody has to take a roll call. That is the querier. Every so often it asks the whole VLAN: who is still watching? Each display answers, and its timer goes back to full.",
+    { "say": "So somebody has to keep asking. That is the IGMP querier. It regularly sends a general query to the whole VLAN: who is still watching? Each display answers, and its timer goes back to full.",
       "see": { "type": "querier", "present": true } },
     { "say": "Snooping and the querier are separate jobs. A switch can have snooping on and still have no querier. Check both.",
       "see": { "type": "term", "prompt": "(DEMO-SW) #", "lines": [["$", "show igmpsnooping | include \"Admin Mode\""], ["o", "Admin Mode..................................... Enable"], ["$", "show igmpsnooping querier | include \"Admin Mode\""], ["o", "Admin Mode..................................... Disable"]] }, "try": "show igmpsnooping querier" }
@@ -19,6 +19,6 @@
       "Every port on the VLAN gets every stream"
     ],
     "answer": 1,
-    "why": "The first join is enough to start the video. With no roll call, nobody repeats it, so the timers run out."
+    "why": "The first join is enough to start the video. With no queries, nobody repeats it, so the timers run out."
   }
 }

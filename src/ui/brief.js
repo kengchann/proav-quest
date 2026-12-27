@@ -48,6 +48,10 @@ function renderMission() {
   $('mtitle').textContent = m.title;
   $('story').replaceChildren(...m.story.map(t => mk('p', '', t)));
   $('facts').replaceChildren(...m.facts.map(t => rich('li', t)));
+  $('before').replaceChildren(...DATA.lectures.filter(l => l.before.includes(m.id)).map(l => {
+    const b = mk('button', '', (S.watched[l.id] ? '✓ ' : '▶ ') + l.id + '. ' + l.title); b.type = 'button'; b.dataset.id = l.id;
+    return b;
+  }));
   $('goals').replaceChildren(...m.goals.map((g, i) => {
     const li = mk('li', met[i] ? 'met' : ''), text = mk('span', '', g.text + '.');
     if (met[i]) text.append(mk('span', 'sr', ' Done.'));

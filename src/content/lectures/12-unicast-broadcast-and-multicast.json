@@ -1,0 +1,163 @@
+{
+  "id": 12,
+  "part": "Part 2: From networks to ProAV",
+  "title": "Unicast, broadcast and multicast",
+  "about": "Three ways to deliver, and why AV loves the third.",
+  "before": [
+    301,
+    302
+  ],
+  "terms": [
+    ["Unicast", "One sender, one receiver."],
+    ["Broadcast", "One sender, everyone in the broadcast domain."],
+    ["Multicast", "One sender, and every receiver that has joined the group."],
+    ["Multicast group", "An IP address from 224.0.0.0 to 239.255.255.255 that stands for a stream, not for one device."],
+    ["Flooding", "Sending to every port in the VLAN."]
+  ],
+  "scenes": [
+    {
+      "say": ["One camera, many screens.", "There are three ways to send data. Only one of them suits this job."],
+      "see": { "type": "title", "big": "Three ways to send", "small": "Unicast, broadcast, multicast" }
+    },
+    {
+      "say": [
+        "The first way is unicast: one sender, one receiver.",
+        "Web pages and files work like this.",
+        "For three screens, the encoder must send three copies. Its own port fills up quickly."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "sw", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+          { "id": "e", "kind": "encoder", "x": 130, "y": 210, "label": "Encoder" },
+          { "id": "a", "kind": "display", "x": 670, "y": 80, "label": "Screen 1" },
+          { "id": "b", "kind": "display", "x": 670, "y": 210, "label": "Screen 2" },
+          { "id": "c", "kind": "display", "x": 670, "y": 340, "label": "Screen 3" }
+        ],
+        "links": [{ "a": "e", "b": "sw" }, { "a": "a", "b": "sw" }, { "a": "b", "b": "sw" }, { "a": "c", "b": "sw" }],
+        "flows": [
+          { "path": ["e", "sw", "a"], "text": "copy", "at": 1, "to": 3 },
+          { "path": ["e", "sw", "b"], "text": "copy", "at": 3 },
+          { "path": ["e", "sw", "c"], "text": "copy", "at": 3 }
+        ],
+        "notes": [{ "x": 250, "y": 110, "text": "3 copies here", "at": 3, "tone": "ask" }]
+      }
+    },
+    {
+      "say": [
+        "The second way is broadcast: one sender, and everyone receives.",
+        "The encoder sends one copy, but the switch gives it to every device in the VLAN.",
+        "Laptops and touch panels get video that they never asked for."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "sw", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+          { "id": "e", "kind": "encoder", "x": 130, "y": 210, "label": "Encoder" },
+          { "id": "a", "kind": "display", "x": 670, "y": 80, "label": "Screen" },
+          { "id": "b", "kind": "laptop", "x": 670, "y": 210, "label": "Laptop" },
+          { "id": "c", "kind": "phone", "x": 670, "y": 340, "label": "Touch panel" }
+        ],
+        "links": [{ "a": "e", "b": "sw" }, { "a": "a", "b": "sw" }, { "a": "b", "b": "sw" }, { "a": "c", "b": "sw" }],
+        "flows": [
+          { "path": ["e", "sw", "a"], "text": "all", "at": 1, "to": 3, "tone": "ask" },
+          { "path": ["e", "sw", "b"], "text": "all", "at": 1, "to": 3, "tone": "ask" },
+          { "path": ["e", "sw", "c"], "text": "all", "at": 1, "to": 3, "tone": "ask" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "The third way is multicast: one sender, and only those who want it.",
+        "The encoder sends one copy to a group address.",
+        "The switch makes copies, only for the ports that joined the group."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "sw", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+          { "id": "e", "kind": "encoder", "x": 130, "y": 210, "label": "Encoder" },
+          { "id": "a", "kind": "display", "x": 670, "y": 80, "label": "Joined" },
+          { "id": "b", "kind": "laptop", "x": 670, "y": 210, "label": "Not joined" },
+          { "id": "c", "kind": "display", "x": 670, "y": 340, "label": "Joined" }
+        ],
+        "links": [{ "a": "e", "b": "sw" }, { "a": "a", "b": "sw" }, { "a": "b", "b": "sw" }, { "a": "c", "b": "sw" }],
+        "flows": [{ "path": ["e", "sw", "a"], "text": "stream", "at": 1, "to": 3, "tone": "reply" }, { "path": ["e", "sw", "c"], "text": "stream", "at": 1, "to": 3, "tone": "reply" }],
+        "notes": [{ "x": 250, "y": 110, "text": "1 copy here", "at": 2, "tone": "reply" }]
+      }
+    },
+    {
+      "say": [
+        "A multicast address looks like an IP address, but it stands for a group.",
+        "The range goes from 224.0.0.0 to 239.255.255.255.",
+        "Inside your own network, use addresses that start with 239.",
+        "Think of it as a channel number. Each stream gets its own."
+      ],
+      "see": {
+        "type": "split",
+        "parts": [
+          { "at": 1, "text": "239", "label": "For private use", "labelAt": 3, "tone": "reply" },
+          { "at": 1, "text": ".1.1.1", "label": "The channel", "labelAt": 4, "tone": "data" }
+        ],
+        "note": "Multicast group address"
+      }
+    },
+    {
+      "say": [
+        "There is one catch.",
+        "A switch does not know by itself who joined.",
+        "Without help, it treats multicast like broadcast, and sends it to the whole VLAN. That is flooding."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "sw", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+          { "id": "e", "kind": "encoder", "x": 130, "y": 210, "label": "Encoder" },
+          { "id": "a", "kind": "display", "x": 670, "y": 80, "label": "Wants it" },
+          { "id": "b", "kind": "laptop", "x": 670, "y": 210, "label": "Does not" },
+          { "id": "c", "kind": "phone", "x": 670, "y": 340, "label": "Does not" }
+        ],
+        "links": [{ "a": "e", "b": "sw" }, { "a": "a", "b": "sw" }, { "a": "b", "b": "sw" }, { "a": "c", "b": "sw" }],
+        "flows": [
+          { "path": ["e", "sw", "a"], "text": "stream", "at": 3, "tone": "ask" },
+          { "path": ["e", "sw", "b"], "text": "stream", "at": 3, "tone": "ask" },
+          { "path": ["e", "sw", "c"], "text": "stream", "at": 3, "tone": "ask" }
+        ],
+        "notes": [{ "x": 400, "y": 80, "text": "who joined?", "at": 2, "tone": "ask" }]
+      }
+    },
+    {
+      "say": ["So the switch needs a way to learn who wants which group.", "That protocol is called IGMP."],
+      "see": {
+        "type": "table",
+        "title": "Three ways",
+        "head": ["Way", "Receivers", "Good for"],
+        "rows": [
+          { "cells": ["Unicast", "One", "Web, files, control"] },
+          { "cells": ["Broadcast", "Everyone in the VLAN", "ARP, DHCP"] },
+          { "cells": ["Multicast", "Those who joined", "One stream, many screens"], "tone": "reply" }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "One encoder feeds 50 screens with multicast. How many copies does the encoder send?",
+      "options": ["50", "1", "None"],
+      "answer": 1,
+      "why": "The encoder sends one stream. The switches make the copies."
+    },
+    {
+      "q": "Which address is a multicast group?",
+      "options": ["10.20.0.11", "192.168.1.1", "239.1.1.1"],
+      "answer": 2,
+      "why": "Multicast addresses go from 224.0.0.0 to 239.255.255.255."
+    },
+    {
+      "q": "What does a switch do with multicast if it does not know who joined?",
+      "options": ["It floods it to the whole VLAN", "It stores it", "It sends it to the router only"],
+      "answer": 0,
+      "why": "Without that knowledge, multicast is treated like broadcast."
+    }
+  ]
+}
