@@ -6,32 +6,30 @@
 //  - A querier asks at once when it is switched on, and receivers answer immediately.
 import { clone } from './state.js';
 import { refreshTree, cableAt, activeMembers, roleOf } from './tree.js';
-import { endpointsAt, linkAt, powered, portUp, hasLink, carries, vlanOf, across, reach, reachFrom } from './reach.js';
-import { leaseAll, forget, routerTalks, routedTo, routerQueriers } from './routing.js';
+import { snoops, spread } from './spread.js';
+import { groupsOf, timing } from './clock.js';
+import { endpointsAt, linkAt, portUp, hasLink, carries, vlanOf, reach, reachFrom } from './reach.js';
+import { leaseAll, forget, routerTalks, routerQueriers } from './routing.js';
 
 const DEFAULT_QUERY_INTERVAL = 60;
 
-export function snoops(sw, vlan) {
-  const v = sw.igmp.vlans[vlan];
-  return !!(sw.igmp.global && v && v.snooping);
-}
 export function queries(sw, vlan) {
   // The manual: a querier does nothing on a VLAN where snooping is off.
   return !!(sw.igmp.querier.global && sw.igmp.querier.vlans.includes(Number(vlan)) && sw.vlans[vlan] && snoops(sw, vlan));
 }
 // The devices behind one line of the group table.
-export const subscribers = (lab, m) => lab.endpoints.filter(e => e.wants === m.group && reachFrom(lab, e).some(r => r.sw === m.sw && r.vlan === m.vlan && r.from === m.port));
+export const subscribers = (lab, m) => lab.endpoints.filter(e => groupsOf(e).includes(m.group) && reachFrom(lab, e).some(r => r.sw === m.sw && r.vlan === m.vlan && r.from === m.port));
 
 // A receiver says "I want this group". Each snooping switch notes the port and starts the timer.
 function report(lab, ep) {
-  if (!ep.wants || ep.ip === '') return;             // without an address, a display cannot ask
-  for (const at of reachFrom(lab, ep)) {
+  if (ep.ip === '') return;                         // without an address, a display cannot ask
+  for (const group of groupsOf(ep)) for (const at of reachFrom(lab, ep)) {
     const sw = lab.switches[at.sw];
     if (!snoops(sw, at.vlan)) continue;
     const expires = lab.now + sw.igmp.vlans[at.vlan].membership;
-    const old = lab.memberships.find(m => m.sw === at.sw && m.vlan === at.vlan && m.group === ep.wants && m.port === at.from);
+    const old = lab.memberships.find(m => m.sw === at.sw && m.vlan === at.vlan && m.group === group && m.port === at.from);
     if (old) old.expires = expires;
-    else lab.memberships.push({ sw: at.sw, vlan: at.vlan, group: ep.wants, port: at.from, expires });
+    else lab.memberships.push({ sw: at.sw, vlan: at.vlan, group, port: at.from, expires });
   }
 }
 const activeQueriers = lab => [...new Set([...routerQueriers(lab), ...switchQueriers(lab)])];
@@ -63,34 +61,15 @@ function settle(lab) {
   lab.memberships = lab.memberships.filter(m => m.expires > lab.now && snoops(lab.switches[m.sw], m.vlan) && carries(lab, m.sw, m.port, m.vlan));
   return caught;
 }
-// Which cable of a LAG does a stream take? The same addresses always give the same one.
-const pickMember = (members, src, group) => members[(parseInt(src.mac.slice(-2), 16) + Number(group.split('.')[3])) % members.length];
-
 const speedOf = (lab, sw, port) => port.startsWith('lag') ? activeMembers(lab, sw, port).reduce((sum, p) => sum + lab.switches[sw].ports[p].speed, 0) : lab.switches[sw].ports[port].speed;
 
 // Where every stream goes right now: load on each port, and the status each receiver sees.
 export function evaluate(lab) {
   const load = {}, got = {};
   for (const src of lab.endpoints) for (const s of src.sends) {
-    const vlan = vlanOf(lab, src);
-    if (vlan === null) continue;
-    const list = [{ sw: src.sw, vlan, from: src.port, path: [], route: src.port, flood: false }], seen = new Set([src.sw + '|' + vlan]);
-    for (const at of list) {
-      const sw = lab.switches[at.sw], snooping = snoops(sw, at.vlan);
-      const flood = at.flood || !snooping;
-      for (const port of Object.keys(sw.ports)) {
-        if (port === at.from || !carries(lab, at.sw, port, at.vlan)) continue;
-        if (snooping && !lab.memberships.some(m => m.sw === at.sw && m.vlan === at.vlan && m.group === s.group && m.port === port)) continue;
-        const own = at.sw + '|' + port, members = port.startsWith('lag') ? activeMembers(lab, at.sw, port) : [], key = members.length ? at.sw + '|' + pickMember(members, src, s.group) : own;
-        const path = [...at.path, key], route = at.route + ' ' + own;
-        for (const k of new Set([own, key])) load[k] = (load[k] || 0) + s.mbps;
-        for (const ep of endpointsAt(lab, at.sw, port)) if (vlanOf(lab, ep) === at.vlan && ep.ip !== '') got[ep.name + '|' + s.group] = { path, route, flood, from: src.sw };
-        const next = across(lab, at.sw, port, at.vlan);
-        if (next && !seen.has(next.sw + '|' + next.vlan)) { seen.add(next.sw + '|' + next.vlan); list.push({ ...next, path, route, flood }); }
-      }
-      // A routing switch may send a copy into other VLANs.
-      if (sw.l3) for (const v of routedTo(lab, at.sw, at.vlan, src, s.group)) if (!seen.has(at.sw + '|' + v)) { seen.add(at.sw + '|' + v); list.push({ sw: at.sw, vlan: v, from: null, path: at.path, route: at.route, flood: false }); }
-    }
+    const way = spread(lab, src, s.group);
+    for (const k of way.hops) load[k] = (load[k] || 0) + s.mbps;
+    for (const [name, g] of Object.entries(way.got)) got[name + '|' + s.group] = g;
   }
   // A storm fills every port that has a link.
   const storm = lab.tree ? lab.tree.storm : [];
@@ -108,7 +87,7 @@ export function evaluate(lab) {
   });
   // A laptop or touch panel only suffers from video that it never asked for.
   const swamped = lab.endpoints.filter(e => !e.wants && !e.sends.length && load[e.sw + '|' + e.port] > 0).map(e => e.name);
-  return { streams, load, swamped };
+  return { streams, load, swamped, clocks: timing(lab, load) };
 }
 
 const NEW_PATH = 2;   // seconds without a picture when RSTP changes to another path
@@ -136,12 +115,17 @@ export function simulate(before, seconds = 0) {
       ep.status = s.status;
       if (s.status !== 'none') ep.had = true;
     }
+    for (const c of result.clocks.filter(x => x.sound)) {
+      const ep = lab.endpoints.find(e => e.name === c.name);
+      if (ep.sound !== null && ep.sound !== c.sound) events.push({ at: lab.now, receiver: c.name, from: ep.sound, to: c.sound });
+      ep.sound = c.sound;
+    }
     for (const ep of lab.endpoints.filter(e => e.power)) {
       const on = hasLink(lab, ep) ? 1 : 0;
       if (ep.on !== null && ep.on !== on) events.push({ at: lab.now, receiver: ep.name, from: ep.on ? 'on' : 'off', to: on ? 'on' : 'off' });
       ep.on = on;
     }
-    if (!result.streams.every(s => s.status === 'ok')) lab.okSince = null;
+    if (!result.streams.every(s => s.status === 'ok') || !result.clocks.every(c => !c.sound || c.sound === 'clean')) lab.okSince = null;
     else if (lab.okSince === null) lab.okSince = lab.now;
   };
   look();
@@ -170,11 +154,6 @@ export function answers(lab, name, ip) {
   const ep = lab.endpoints.find(e => e.ip === ip), other = Object.values(lab.switches).find(s => s.mgmt && s.mgmt.ip === ip);
   if (ep) { const vlan = vlanOf(lab, ep); return vlan !== null && meets(here, ep.sw, vlan) && meets({ sw: ep.sw, vlan, from: ep.port }, name, home.vlan); }
   return !!other && meets(here, other.name, other.mgmt.vlan) && meets({ sw: other.name, vlan: other.mgmt.vlan, from: null }, name, home.vlan);
-}
-// Can two devices talk to each other at layer 2, in both directions?
-export function connected(lab, a, b) {
-  const one = (x, y) => { const v = vlanOf(lab, y); return v !== null && (reachFrom(lab, x).some(at => at.sw === y.sw && at.vlan === v)); };
-  return one(a, b) && one(b, a);
 }
 // The switch at the other end of a cable, and its port.
 export const neighbour = (lab, sw, port) => portUp(lab, sw, port) ? (lab.tree ? cableAt(lab, sw, port) : linkAt(lab, sw, port)) : null;

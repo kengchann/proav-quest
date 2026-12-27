@@ -25,6 +25,7 @@ function makeSwitch(spec) {
   const ports = {};
   for (const name of expandPorts(spec.ports)) {
     ports[name] = { admin: true, speed: spec.speed || 1000, desc: '', pvid: 1, member: [1], tagged: [], fastLeave: false,
+      ...(spec.ptp && { ptp: !(spec.ptp.off || []).includes(name) }),
       ...(spec.stp && { edge: false, guarded: false, lag: null }),
       ...(spec.poe && { poe: { on: true, limitType: 'class', limit: MAX_POE } }) };
   }
@@ -44,7 +45,7 @@ function makeSwitch(spec) {
   return { name: spec.name, model: spec.model, ports, vlans, igmp: clone(spec.igmp), ...(spec.mgmt && { mgmt: clone(spec.mgmt) }),
     ...(spec.version && { version: spec.version }), ...(spec.mac && { mac: spec.mac }),
     ...(spec.stp && { stp: { on: true, priority: 32768, guard: false, ...clone(spec.stp) } }), ...(spec.guest && { guest: true }),
-    ...(spec.l3 && { l3: newL3(clone(spec.l3)) }) };
+    ...(spec.l3 && { l3: newL3(clone(spec.l3)) }), ...(spec.ptp && { ptp: { on: spec.ptp.on !== false } }) };
 }
 
 export function makeLab(mission) {
@@ -57,7 +58,7 @@ export function makeLab(mission) {
     startClock: s.clock || '18:00',
     switches,
     links: clone(s.links || []),  // [{ a: [switch, port], b: [switch, port] }]
-    endpoints: s.endpoints.map(e => Object.assign({ sends: [], wants: null, had: false, status: null, ...(e.power && { on: null }), ...(stp && e.wants && { route: '', heal: 0 }), ...(l3 && { ip: '', mask: '', gw: '', dhcp: 0, server: '' }) }, clone(e))),
+    endpoints: s.endpoints.map(e => Object.assign({ sends: [], wants: null, had: false, status: null, ...(e.ptp && { sound: null }), ...(e.power && { on: null }), ...(stp && e.wants && { route: '', heal: 0 }), ...(l3 && { ip: '', mask: '', gw: '', dhcp: 0, server: '' }) }, clone(e))),
     memberships: [],              // { sw, vlan, group, port, expires }
     queriers: [],                 // active queriers at the last look, as "switch|vlan"
     nextQuery: null,

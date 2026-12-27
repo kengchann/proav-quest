@@ -1,0 +1,82 @@
+{
+  "mission": 606,
+  "title": "A second clock for the second act",
+  "scenes": [
+    {
+      "say": "The grandmaster can fail. Then the other clocks compare themselves again, and the next best one leads. This happens without you.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "clock", "x": 130, "y": 100, "label": "Clock 1" },
+            { "id": "b", "kind": "clock", "x": 130, "y": 310, "label": "Clock 2" },
+            { "id": "s", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+            { "id": "x", "kind": "speaker", "x": 670, "y": 210, "label": "Speaker" }
+          ],
+          "links": [{ "a": "a", "b": "s", "off": true }, { "a": "b", "b": "s" }, { "a": "s", "b": "x" }],
+          "flows": [{ "path": ["b", "s", "x"], "text": "time" }]
+        }
+      }
+    },
+    {
+      "say": "But who is the next best? If you do not decide, it may be a microphone box or a laptop.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Device", "Priority 1", "Place"],
+          "rows": [
+            { "cells": ["Clock 1", "10", "leads"], "tone": "reply" },
+            { "cells": ["Clock 2", "20", "is next"], "tone": "data" },
+            { "cells": ["All others", "128", "only if both are gone"] }
+          ]
+        }
+      },
+      "try": "clocks"
+    },
+    {
+      "say": "For the final check, go from the bottom to the top: the VLAN, the querier, the transparent clock, and the leader.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "Four checks",
+          "items": [
+            { "term": "VLAN", "text": "does it reach every switch?" },
+            { "term": "Querier", "text": "on, for this VLAN too?" },
+            { "term": "Correction", "text": "every switch, every port?" },
+            { "term": "Leader", "text": "the right one, and the right spare?" }
+          ]
+        }
+      },
+      "try": "show vlan 30"
+    },
+    {
+      "say": "And test the change. Turn the port of the first clock off, look who leads, and turn it on again.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "The test",
+          "items": [
+            { "term": "1", "text": "shutdown on the port of Clock 1" },
+            { "term": "2", "text": "clocks: does Clock 2 lead for all?" },
+            { "term": "3", "text": "no shutdown, and look again" }
+          ]
+        }
+      },
+      "try": "shutdown"
+    }
+  ],
+  "quiz": {
+    "q": "You have two reference clocks. How do you make sure that the second one takes over?",
+    "options": [
+      "Give the first the lowest priority 1, the second the next, and all others a higher number",
+      "Unplug the second one until it is needed",
+      "Put them into two different domains"
+    ],
+    "answer": 0,
+    "why": "Then the order is clear. In different domains, the second clock would lead a group of its own."
+  }
+}

@@ -2,7 +2,7 @@
 
 A free, game-like way to learn ProAV networking on a simulated switch.
 
-**Play: https://kengchann.github.io/proav-quest/** (phone or PC). 27 short lectures that start from zero (how data travels, frames and packets, OSI model, IP addresses, VLANs, STP, LAG, routing, QoS, security, then multicast and IGMP for ProAV), then twenty-eight missions on a simulated switch, in five chapters: ports and power, VLANs, multicast video, spanning tree and LAGs, and routing with DHCP and PIM; progress saves in your own browser.
+**Play: https://kengchann.github.io/proav-quest/** (phone or PC). 30 short lectures that start from zero (how data travels, frames and packets, OSI model, IP addresses, VLANs, STP, LAG, routing, QoS, security, then multicast, IGMP and PTP clocks for ProAV), then thirty-four missions on a simulated switch, in six chapters: ports and power, VLANs, multicast video, spanning tree and LAGs, routing with DHCP and PIM, and PTP clocks for sound; progress saves in your own browser.
 
 Unofficial study project. Not affiliated with or endorsed by NETGEAR. The switch is simulated for learning: check the CLI manual before changing a live network. Finishing the game gives no certification.
 

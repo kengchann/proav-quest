@@ -1,0 +1,156 @@
+{
+  "id": 28,
+  "order": 27,
+  "part": "Part 3: From networks to ProAV",
+  "title": "Why sound needs one clock",
+  "about": "What a sample is, and why two good clocks are not good enough.",
+  "before": [601, 605],
+  "terms": [
+    ["Sample", "One number that says how strong the sound is at one moment."],
+    ["Sample rate", "How many samples there are in a second. Often 48 kHz: 48,000 per second."],
+    ["Media clock", "The clock that tells a device when to take or play the next sample."],
+    ["Drift", "Two clocks run at a slightly different speed, so the difference grows."],
+    ["Buffer", "A small store of samples inside a receiver."],
+    ["Synchronization", "Keeping all clocks at the same time and speed. Often called sync."],
+    ["Microsecond", "One millionth of a second."]
+  ],
+  "scenes": [
+    {
+      "say": [
+        "Two musicians play the same song in two different rooms.",
+        "Both are good. But without a conductor, after a while they are not together any more.",
+        "Devices that send sound over a network have the same problem."
+      ],
+      "see": { "type": "title", "big": "One clock", "small": "The conductor of the network" }
+    },
+    {
+      "say": [
+        "Let us start with digital sound.",
+        "A mixer measures the sound again and again. Each measurement is a number, called a sample.",
+        "A usual sample rate is 48 kilohertz. That means 48,000 samples in every second."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Digital sound",
+        "items": [
+          { "at": 2, "term": "Sample", "text": "One measurement of the sound" },
+          { "at": 3, "term": "Sample rate", "text": "48 kHz: 48,000 samples per second" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "The mixer packs the samples into packets, and sends them over the network.",
+        "The speaker takes them out, and plays them one after the other.",
+        "It must play them at the same speed at which the mixer took them."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "m", "kind": "mixer", "x": 130, "y": 210, "label": "Mixer", "sub": "takes samples" },
+          { "id": "s", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+          { "id": "a", "kind": "speaker", "x": 670, "y": 210, "label": "Speaker", "sub": "plays samples" }
+        ],
+        "links": [{ "a": "m", "b": "s" }, { "a": "s", "b": "a" }],
+        "flows": [{ "path": ["m", "s", "a"], "text": "samples", "at": 1, "to": 3 }]
+      }
+    },
+    {
+      "say": [
+        "In each device, a media clock says: now the next sample.",
+        "It is a small crystal, and it is very good. But no two crystals are exactly the same.",
+        "So one device takes 48,000 samples in a second, and the other one plays 48,001. This slow difference is called drift."
+      ],
+      "see": {
+        "type": "table",
+        "title": "One second",
+        "head": ["Device", "Samples"],
+        "rows": [{ "at": 3, "cells": ["Mixer", "48,000"], "tone": "reply" }, { "at": 3, "cells": ["Speaker", "48,001"], "tone": "ask" }]
+      }
+    },
+    {
+      "say": [
+        "One sample does not sound like much. But it adds up.",
+        "The speaker keeps a few samples in a buffer, a small store. If the speaker is too fast, the buffer runs empty.",
+        "If it is too slow, the buffer runs over. In both cases, a piece of the sound is missing, and you hear a click."
+      ],
+      "see": {
+        "type": "bars",
+        "max": 100,
+        "unit": "percent full",
+        "note": "The buffer in the speaker",
+        "items": [
+          { "label": "Same speed", "value": 50, "tone": "reply", "at": 1 },
+          { "label": "Speaker too fast", "value": 2, "tone": "ask", "at": 2 },
+          { "label": "Speaker too slow", "value": 100, "tone": "ask", "at": 3 }
+        ]
+      }
+    },
+    {
+      "say": [
+        "A better crystal does not help. It only takes longer until the first click.",
+        "The answer is synchronization, or sync: one clock leads, and all others follow it.",
+        "Then they are never perfect, but they do not drift apart any more."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "c", "kind": "clock", "x": 400, "y": 80, "label": "Clock", "at": 2 },
+          { "id": "m", "kind": "mixer", "x": 160, "y": 300, "label": "Mixer" },
+          { "id": "a", "kind": "speaker", "x": 400, "y": 300, "label": "Speaker 1" },
+          { "id": "b", "kind": "speaker", "x": 640, "y": 300, "label": "Speaker 2" }
+        ],
+        "links": [{ "a": "c", "b": "m", "at": 2 }, { "a": "c", "b": "a", "at": 2 }, { "a": "c", "b": "b", "at": 2 }],
+        "flows": [
+          { "path": ["c", "m"], "text": "time", "at": 2, "to": 3 },
+          { "path": ["c", "a"], "text": "time", "at": 2, "to": 3 },
+          { "path": ["c", "b"], "text": "time", "at": 2, "to": 3 }
+        ]
+      }
+    },
+    {
+      "say": [
+        "How exact must it be?",
+        "At 48 kilohertz, a new sample comes about every 21 microseconds. A microsecond is a millionth of a second.",
+        "So the clocks should agree to about one microsecond. The clock of your laptop, set over the internet, is usually off by milliseconds, a thousand times more."
+      ],
+      "see": {
+        "type": "table",
+        "title": "How exact?",
+        "head": ["What", "Microseconds"],
+        "rows": [
+          { "at": 2, "cells": ["From one sample to the next", "about 21"] },
+          { "at": 3, "cells": ["What sound devices aim for", "about 1"], "tone": "reply" },
+          { "at": 3, "cells": ["A clock set over the internet", "1,000 and more"], "tone": "ask" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Remember one thing: a click is often not a problem of the sound, but of the time.",
+        "Next, you learn the protocol that brings one clock to all devices. It is called PTP."
+      ],
+      "see": { "type": "title", "big": "Clicks? Look at the clock", "small": "Next: PTP" }
+    }
+  ],
+  "questions": [
+    {
+      "q": "What does a sample rate of 48 kHz mean?",
+      "options": ["48,000 measurements of the sound in every second", "48 speakers at most", "48 megabits per second"],
+      "answer": 0,
+      "why": "Kilo is thousand, and hertz is \"per second\"."
+    },
+    {
+      "q": "Two devices each have a very good clock of their own. What happens?",
+      "options": ["They stay together forever", "They drift apart slowly, and at some point the sound clicks", "The switch stops both"],
+      "answer": 1,
+      "why": "No two clocks run at exactly the same speed. The difference adds up."
+    },
+    {
+      "q": "What keeps devices together?",
+      "options": ["More bandwidth", "A louder speaker", "One clock that all of them follow"],
+      "answer": 2,
+      "why": "Then the difference cannot grow."
+    }
+  ]
+}

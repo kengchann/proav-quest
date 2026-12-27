@@ -41,7 +41,7 @@ export function setInput(text) {
   input.focus({ preventScroll: true });
   input.setSelectionRange(text.length, text.length);
 }
-const said = { none: 'froze', ok: 'picture is back', degraded: 'is breaking up', flooding: 'picture is back', off: 'lost its link', on: 'is back on', guarded: 'was turned off by BPDU guard' };
+const said = { none: 'froze', ok: 'picture is back', degraded: 'is breaking up', flooding: 'picture is back', off: 'lost its link', on: 'is back on', guarded: 'was turned off by BPDU guard', clean: 'sound is clear again', clicks: 'sound clicks', silent: 'no sound' };
 
 export function submitLine() {
   const line = input.value;

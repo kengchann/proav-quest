@@ -1,0 +1,197 @@
+{
+  "id": 605,
+  "rev": 1,
+  "chapter": "clock-tower",
+  "title": "Two leaders in one room",
+  "xp": 100,
+  "story": [
+    "15:40. A rental company brought two extra speakers and a reference clock of their own. Everything is connected. The speakers of the house are clear. The rented ones click.",
+    "\"Our equipment is fine,\" says the rental technician. \"Look, it is perfectly in sync.\" It is. But with whom?",
+    "Both teams are right, and it still does not work."
+  ],
+  "facts": [
+    "FOH-SW1 and STAGE-SW2 are joined by port 0/10. All sound devices are in VLAN 30.",
+    "The house has CLOCK-1. The rental company has CLOCK-R. The speakers AMP-R1 and AMP-R2 are theirs.",
+    "The sound for all speakers comes from MIXER-1, which belongs to the house.",
+    "A PTP domain is a number from 0 to 127. Devices only listen to clocks with the same number.",
+    "The transparent clock and the querier are set up well. CLOCK-1 should lead for everybody."
+  ],
+  "setup": {
+    "clock": "15:40",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video", "30": "Audio" },
+        "access": { "20": ["0/7-0/8"], "30": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "ptp": {  },
+        "portConfig": { "0/10": { "member": [1, 20, 30], "tagged": [20, 30] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            },
+            "30": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.30.0.1", "interval": 60, "vlans": [20, 30] }
+        }
+      },
+      {
+        "name": "STAGE-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video", "30": "Audio" },
+        "access": { "20": ["0/7-0/8"], "30": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "ptp": {  },
+        "portConfig": { "0/10": { "member": [1, 20, 30], "tagged": [20, 30] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            },
+            "30": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.30.0.2", "interval": 60, "vlans": [] }
+        }
+      }
+    ],
+    "links": [{ "a": ["FOH-SW1", "0/10"], "b": ["STAGE-SW2", "0/10"] }],
+    "endpoints": [
+      {
+        "name": "CLOCK-1",
+        "kind": "clock",
+        "sw": "FOH-SW1",
+        "port": "0/1",
+        "ip": "10.30.0.11",
+        "mac": "02:60:00:00:30:11",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 6 }
+      },
+      {
+        "name": "MIXER-1",
+        "kind": "mixer",
+        "sw": "FOH-SW1",
+        "port": "0/2",
+        "ip": "10.30.0.12",
+        "mac": "02:60:00:00:30:12",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 248 }
+      },
+      {
+        "name": "AMP-1",
+        "kind": "speaker",
+        "sw": "STAGE-SW2",
+        "port": "0/1",
+        "ip": "10.30.0.21",
+        "mac": "02:60:00:00:30:21",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 248 },
+        "plays": "MIXER-1",
+        "screen": "House left"
+      },
+      {
+        "name": "AMP-2",
+        "kind": "speaker",
+        "sw": "STAGE-SW2",
+        "port": "0/2",
+        "ip": "10.30.0.22",
+        "mac": "02:60:00:00:30:22",
+        "ptp": { "lead": true, "domain": 0, "p1": 128, "class": 248 },
+        "plays": "MIXER-1",
+        "screen": "House right"
+      },
+      {
+        "name": "CLOCK-R",
+        "kind": "clock",
+        "sw": "STAGE-SW2",
+        "port": "0/4",
+        "ip": "10.30.0.13",
+        "mac": "02:60:00:00:30:13",
+        "ptp": { "lead": true, "domain": 10, "p1": 100, "class": 6 }
+      },
+      {
+        "name": "AMP-R1",
+        "kind": "speaker",
+        "sw": "STAGE-SW2",
+        "port": "0/5",
+        "ip": "10.30.0.31",
+        "mac": "02:60:00:00:30:31",
+        "ptp": { "lead": true, "domain": 10, "p1": 128, "class": 248 },
+        "plays": "MIXER-1",
+        "screen": "Rented left"
+      },
+      {
+        "name": "AMP-R2",
+        "kind": "speaker",
+        "sw": "STAGE-SW2",
+        "port": "0/6",
+        "ip": "10.30.0.32",
+        "mac": "02:60:00:00:30:32",
+        "ptp": { "lead": true, "domain": 10, "p1": 128, "class": 248 },
+        "plays": "MIXER-1",
+        "screen": "Rented right"
+      }
+    ]
+  },
+  "goals": [
+    {
+      "type": "clock",
+      "text": "All devices follow CLOCK-1, the rented ones too",
+      "names": ["CLOCK-1", "MIXER-1", "AMP-1", "AMP-2", "CLOCK-R", "AMP-R1", "AMP-R2"],
+      "leader": "CLOCK-1"
+    },
+    { "type": "held", "text": "The sound is clear on all speakers for 10 minutes", "minutes": 10 }
+  ],
+  "commands": ["streams", "clocks", "setclock AMP-R1 domain 0", "enable", "show igmpsnooping querier", "wait 10m"],
+  "hints": [
+    "Look at `clocks`. There are two leaders. Each group is exact, but the two groups do not know about each other. Which column is different?",
+    "The rented devices use domain 10. Give all three of them domain 0. Then look again: who leads now, and why?",
+    "`setclock CLOCK-R domain 0`, and the same for AMP-R1 and AMP-R2. CLOCK-R has priority 100, which is better than 128, so now it leads for everybody. `setclock CLOCK-R priority 200` puts CLOCK-1 in front. Then `wait 10m`."
+  ],
+  "debrief": [
+    "The rented devices were in PTP domain 10, and the house in domain 0. Each domain chose its own leader. Two clocks that do not know each other always run a tiny bit apart, so the rented speakers clicked, although both groups were \"in sync\".",
+    "When you moved the clock of the rental company into domain 0, it wanted to lead, because its priority 1 was lower. The two faults hid each other. Look again after every repair.",
+    "Domains are useful when two systems must stay apart on the same network. They are a trap when the systems must play together. Agree on the domain and on the leader before the trucks arrive."
+  ],
+  "askCustomer": ["Which PTP domain does each device use?", "Do all devices show the same clock leader, or only \"in sync\"?"]
+}

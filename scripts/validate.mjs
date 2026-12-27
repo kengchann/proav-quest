@@ -42,12 +42,17 @@ export function missionProblems(m, chapters) {
   if (s.switches.some(x => x.stp)) for (const x of s.switches) need(!!x.stp && isText(x.mac), x.name + ': with spanning tree, every switch needs stp and mac');
   // With routing, every device needs a full address or DHCP, and every routed VLAN must exist.
   if (s.switches.some(x => x.l3)) for (const e of s.endpoints) need(e.dhcp === 1 ? !e.ip : isText(e.ip) && isText(e.mask) && isText(e.gw), e.name + ': with routing, a device needs ip, mask and gw, or "dhcp": 1');
+  // With PTP, every switch says how it treats the messages, and every sound comes from a device with a clock.
+  const ptp = s.endpoints.filter(e => e.ptp).map(e => e.name);
+  if (ptp.length) for (const x of s.switches) need(!!x.ptp && (x.ptp.off || []).every(p => has(x.name, p)), x.name + ': with PTP devices, every switch needs "ptp", and its "off" ports must exist');
+  for (const e of s.endpoints.filter(x => x.ptp)) need([e.ptp.domain, e.ptp.p1, e.ptp.class].every(Number.isInteger) && typeof e.ptp.lead === 'boolean' && isText(e.mac) && (!e.plays || ptp.includes(e.plays)), e.name + ': ptp needs lead, domain, p1 and class, and "plays" must name a PTP device');
   for (const e of s.endpoints) need(!e.partner || names.includes(e.partner), e.name + ': its partner ' + e.partner + ' does not exist');
   for (const x of s.switches) for (const v of Object.keys(x.l3?.vlans || {})) need(v === '1' || !!(x.vlans || {})[v], x.name + ': VLAN ' + v + ' is routed but not listed in vlans');
   for (const e of s.endpoints) if (e.power) need(e.power.mw > 0 && !!s.switches.find(x => x.name === e.sw)?.poe, e.name + ' needs PoE, so its switch needs "poe": true');
   for (const g of m.goals || []) {
     for (const n of [...(g.names || []), ...Object.keys(g.labels || {}), ...(g.name ? [g.name] : [])]) need(names.includes(n) || (g.type === 'labels' && (s.links || []).some(l => l.b[0] === n)), 'the ' + g.type + ' goal names ' + n + ', which does not exist');
     for (const n of [...(g.pairs || []).flat(), ...(g.apart || []).flat(), ...Object.keys(g.homes || {})]) need(names.includes(n), 'the ' + g.type + ' goal names ' + n + ', which does not exist');
+    if (g.type === 'clock') for (const n of [...g.names, g.leader, ...(g.backup ? [g.backup] : [])]) need(ptp.includes(n), 'the clock goal names ' + n + ', which has no PTP clock');
     for (const x of g.ends || []) need(has(...x), 'the ' + g.type + ' goal uses ' + x.join(' port ') + ', which does not exist');
     for (const n of [...(g.between || []), ...(g.sw ? [g.sw] : [])]) need(s.switches.some(x => x.name === n), 'the ' + g.type + ' goal names switch ' + n + ', which does not exist');
     for (const p of g.sw ? g.ports || [] : []) need(has(g.sw, p), 'the ' + g.type + ' goal uses ' + g.sw + ' port ' + p + ', which does not exist');

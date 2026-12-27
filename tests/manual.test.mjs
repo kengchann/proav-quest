@@ -59,6 +59,9 @@ for (const [line, modes, page] of [
   ['show ip helper-address', Object.keys(PLACE).slice(1), 1024], ['show ip mcast', Object.keys(PLACE), 1383], ['show ip pim', Object.keys(PLACE), 1405], ['show ip igmp', Object.keys(PLACE), 1420], ['show ip mroute summary', Object.keys(PLACE), 1385]
 ]) test('manual p. ' + page + ': ' + line, () => assert.deepEqual(routeAt(line), modes));
 
+// Chapter 6: PTP.
+for (const [line, modes, page] of [['ptp clock e2e-transparent', ['config', 'if'], 594], ['no ptp clock e2e-transparent', ['config', 'if'], 595], ['show ptp clock e2e-transparent', DEEP, 595]]) test('manual p. ' + page + ': ' + line, () => assert.deepEqual(worksAt(601, line), modes));
+
 test('PoE commands say so when a switch gives no power', () => { for (const l of ['show poe port info all', 'show poe port info 0/1']) assert.match(errorOf(begin(mission(101)), l), /does not give power/); });
 
 test('manual p. 327: ping works at the > and # prompts', () => {

@@ -1,0 +1,71 @@
+{
+  "mission": 605,
+  "title": "Domains: clocks that ignore each other",
+  "scenes": [
+    {
+      "say": "Each PTP message carries a domain number. A device only listens to messages with its own number.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "clock", "x": 130, "y": 100, "label": "Clock A", "sub": "domain 0" },
+            { "id": "b", "kind": "clock", "x": 130, "y": 310, "label": "Clock B", "sub": "domain 10" },
+            { "id": "s", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+            { "id": "x", "kind": "speaker", "x": 670, "y": 210, "label": "Speaker", "sub": "domain 0" }
+          ],
+          "links": [{ "a": "a", "b": "s" }, { "a": "b", "b": "s" }, { "a": "s", "b": "x" }],
+          "flows": [{ "path": ["a", "s", "x"], "text": "domain 0", "tone": "reply" }, { "path": ["b", "s"], "text": "domain 10", "tone": "ask" }]
+        }
+      }
+    },
+    {
+      "say": "So two domains on one network have two leaders. Inside each domain, everything is exact. Between them, nothing is.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Device", "Domain", "Follows"],
+          "rows": [
+            { "cells": ["Mixer", "0", "Clock A"], "tone": "reply" },
+            { "cells": ["House speaker", "0", "Clock A"], "tone": "reply" },
+            { "cells": ["Rented speaker", "10", "Clock B"], "tone": "ask" }
+          ]
+        }
+      },
+      "try": "clocks"
+    },
+    {
+      "say": "Two free clocks always run a little apart, like two good watches. The difference grows, until the speaker has too much or too little sound. That is the click.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "The mixer sends, the speaker plays",
+          "items": [
+            { "term": "Speaker too fast", "text": "it runs out of sound: click" },
+            { "term": "Speaker too slow", "text": "it has too much sound: click" }
+          ]
+        }
+      }
+    },
+    {
+      "say": "Devices that play together need one domain. After you change it, look who leads now. A new device in the domain can win.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "Before the show",
+          "items": [{ "term": "Domain", "text": "the same number everywhere" }, { "term": "Leader", "text": "agree on it, and check it" }]
+        }
+      },
+      "try": "setclock AMP-R1 domain 0"
+    }
+  ],
+  "quiz": {
+    "q": "A rented speaker shows \"in sync\", but it clicks. What do you check?",
+    "options": ["Its colour and its weight", "If it follows the same clock as the device that sends the sound", "If the video is in high definition"],
+    "answer": 1,
+    "why": "\"In sync\" only means that it follows some clock. It must be the same one that the sender follows."
+  }
+}
