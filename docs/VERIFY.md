@@ -83,3 +83,27 @@ These are choices, not claims about the switch. Later missions rely on them.
 ## 5. Wording that is the game's own
 
 Error messages ("is not in this simulator", "That needs more", "could be") are not copies of the switch's messages. The manual lists the real ones on p. 16.
+
+## Lectures: networking, Part 2
+
+What the lectures say about M4250 switches, with the page in the NETGEAR manual named above:
+
+| Statement | Page |
+|---|---|
+| STP is on by default for the switch, its ports and LAGs | 496 |
+| RSTP is the default mode | 505 |
+| Bridge priority is 32768 by default, and is set in steps of 4096 | 507, 508 |
+| BPDU guard is off by default. `spanning-tree edgeport` lets a port forward without delay | 500, 503 |
+| A LAG is also called a port-channel. VLANs belong on the LAG | 669 |
+| MLAG is called VPC, and works only on certain M4350 models | 697 |
+| The hash of a LAG can use different address fields | 686, 687 |
+| A port trusts 802.1p (`dot1p`) by default | 1289, 1290 |
+| Broadcast storm control is on by default | 655 |
+| Sending LLDP is off by default on a port | 819 |
+| `write memory` saves the configuration | 331 |
+
+Not settled:
+
+- **Default type of a new LAG.** Page 683 says in its text that a new port-channel is static, and lists "Default: Disabled" for static mode right below. The lecture only says to check the type.
+- **General facts** (how STP, RSTP, LACP, OSPF, NAT, QoS and Wi-Fi work) come from general knowledge. STP timers, RSTP port states, one flow per LAG member, DSCP and CoS ranges, longest prefix match and the 2.4 GHz channels were also checked against vendor documentation. The rest was not.
+- **Recovery time of RSTP** ("often less than a second, up to a few seconds") depends on the network.

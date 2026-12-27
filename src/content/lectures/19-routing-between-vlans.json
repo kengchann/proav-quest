@@ -1,0 +1,138 @@
+{
+  "id": 19,
+  "order": 15,
+  "part": "Part 2: Building real networks",
+  "title": "Routing between VLANs",
+  "about": "Layer 3 switches, VLAN interfaces and DHCP relay.",
+  "before": [
+
+  ],
+  "terms": [
+    ["Inter-VLAN routing", "Moving packets from one VLAN to another."],
+    ["Layer 3 switch", "A switch that can also route."],
+    ["VLAN interface", "An IP address of the switch inside a VLAN. Often called an SVI, switched virtual interface."],
+    ["Router on a stick", "One router with a single trunk cable that carries all VLANs."],
+    ["DHCP relay", "Passes DHCP requests on to a server in another subnet."]
+  ],
+  "scenes": [
+    {
+      "say": ["VLANs keep networks apart.", "But a control system in one VLAN may need to reach a projector in another.", "For that you need routing."],
+      "see": { "type": "title", "big": "Inter-VLAN routing", "small": "From one VLAN to another" }
+    },
+    {
+      "say": [
+        "Remember: each VLAN has its own subnet.",
+        "A host sends everything outside its subnet to its default gateway.",
+        "So every VLAN needs a gateway: a router with an address in that VLAN."
+      ],
+      "see": {
+        "type": "table",
+        "title": "One gateway for each VLAN",
+        "head": ["VLAN", "Subnet", "Gateway"],
+        "rows": [{ "at": 1, "cells": ["20 Video", "10.20.0.0/24", "10.20.0.1"] }, { "at": 1, "cells": ["30 Control", "10.30.0.0/24", "10.30.0.1"], "tone": "reply" }]
+      }
+    },
+    {
+      "say": [
+        "One way is a separate router with a trunk to the switch. People call it a router on a stick.",
+        "It works, but all traffic between VLANs goes up and down the same cable."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "laptop", "x": 130, "y": 310, "label": "VLAN 30" },
+          { "id": "sw", "kind": "switch", "x": 400, "y": 310, "label": "Switch" },
+          { "id": "b", "kind": "display", "x": 670, "y": 310, "label": "VLAN 20" },
+          { "id": "r", "kind": "router", "x": 400, "y": 90, "label": "Router" }
+        ],
+        "links": [{ "a": "a", "b": "sw" }, { "a": "sw", "b": "b" }, { "a": "sw", "b": "r" }],
+        "notes": [{ "x": 470, "y": 200, "text": "trunk", "at": 1 }],
+        "flows": [{ "path": ["a", "sw", "r", "sw", "b"], "text": "packet", "at": 1, "to": 2 }]
+      }
+    },
+    {
+      "say": [
+        "A better way is a layer three switch. That is a switch that can also route.",
+        "It gets an IP address inside each VLAN. This is a VLAN interface, often called an SVI.",
+        "The hosts use these addresses as their default gateway."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "laptop", "x": 130, "y": 210, "label": "VLAN 30" },
+          { "id": "sw", "kind": "switch", "x": 400, "y": 210, "label": "Layer 3 switch" },
+          { "id": "b", "kind": "display", "x": 670, "y": 210, "label": "VLAN 20" }
+        ],
+        "links": [{ "a": "a", "b": "sw" }, { "a": "sw", "b": "b" }],
+        "notes": [{ "x": 270, "y": 130, "text": "10.30.0.1", "at": 2, "tone": "reply" }, { "x": 540, "y": 130, "text": "10.20.0.1", "at": 2, "tone": "reply" }],
+        "flows": [{ "path": ["a", "sw", "b"], "text": "packet", "at": 3 }]
+      }
+    },
+    {
+      "say": [
+        "On the switches in this game, three things are needed.",
+        "Turn on routing for the switch. Turn on routing for the VLAN. Then give the VLAN interface its address.",
+        "If one of them is missing, the hosts can talk inside their VLAN, but not outside."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Three things",
+        "items": [
+          { "at": 2, "term": "1", "text": "Routing on for the switch: ip routing" },
+          { "at": 2, "term": "2", "text": "Routing on for the VLAN" },
+          { "at": 2, "term": "3", "text": "An IP address on the VLAN interface" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "What about DHCP? The first request is a broadcast, and a router does not pass on broadcasts.",
+        "So a DHCP server in another VLAN never hears it.",
+        "DHCP relay solves this. The gateway catches the request, and sends it to the server as a unicast packet."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "laptop", "x": 130, "y": 210, "label": "New host" },
+          { "id": "sw", "kind": "switch", "x": 400, "y": 210, "label": "Gateway" },
+          { "id": "b", "kind": "server", "x": 670, "y": 210, "label": "DHCP server" }
+        ],
+        "links": [{ "a": "a", "b": "sw" }, { "a": "sw", "b": "b" }],
+        "notes": [{ "x": 400, "y": 130, "text": "stops here", "at": 1, "to": 2, "tone": "ask" }, { "x": 400, "y": 130, "text": "DHCP relay", "at": 3, "tone": "reply" }],
+        "flows": [{ "path": ["a", "sw"], "text": "broadcast", "at": 1, "to": 2, "tone": "ask" }, { "path": ["a", "sw", "b"], "text": "request", "at": 3, "tone": "reply" }]
+      }
+    },
+    {
+      "say": ["One last thought. When you connect two VLANs, you also open a door between them.", "Later you will see how an access list decides who may pass."],
+      "see": {
+        "type": "points",
+        "title": "Remember",
+        "items": [
+          { "at": 1, "term": "Inside a VLAN", "text": "Layer 2, switching" },
+          { "at": 1, "term": "Between VLANs", "text": "Layer 3, routing" },
+          { "at": 2, "term": "Who may pass?", "text": "An access list" }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "What does a layer 3 switch add to a normal switch?",
+      "options": ["Wi-Fi", "It can also route between VLANs", "More power for cameras"],
+      "answer": 1,
+      "why": "It has an IP address in each VLAN and works as the gateway."
+    },
+    {
+      "q": "What address should a host in VLAN 20 use as its gateway?",
+      "options": ["The VLAN interface of VLAN 20", "The MAC address of the switch", "Any address in VLAN 30"],
+      "answer": 0,
+      "why": "The gateway must be in the same subnet as the host."
+    },
+    {
+      "q": "Why do you need DHCP relay?",
+      "options": ["To make leases longer", "To encrypt addresses", "Routers do not pass on broadcasts"],
+      "answer": 2,
+      "why": "Without the relay, a DHCP server in another subnet never hears the request."
+    }
+  ]
+}

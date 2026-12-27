@@ -1,6 +1,7 @@
 {
   "id": 14,
-  "part": "Part 2: From networks to ProAV",
+  "order": 26,
+  "part": "Part 3: From networks to ProAV",
   "title": "Troubleshooting with the OSI model",
   "about": "One method for every fault: start at the bottom.",
   "before": [

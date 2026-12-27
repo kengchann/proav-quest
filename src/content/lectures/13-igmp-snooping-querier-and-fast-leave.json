@@ -1,6 +1,7 @@
 {
   "id": 13,
-  "part": "Part 2: From networks to ProAV",
+  "order": 25,
+  "part": "Part 3: From networks to ProAV",
   "title": "IGMP: snooping, querier and fast leave",
   "about": "How a switch learns who is watching, and when they stop.",
   "before": [

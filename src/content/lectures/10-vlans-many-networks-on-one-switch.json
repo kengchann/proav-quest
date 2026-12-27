@@ -1,5 +1,6 @@
 {
   "id": 10,
+  "order": 10,
   "part": "Part 1: Networking from zero",
   "title": "VLANs: many networks on one switch",
   "about": "Access ports, trunk ports, tags and the PVID.",

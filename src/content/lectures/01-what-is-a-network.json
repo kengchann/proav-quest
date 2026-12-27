@@ -1,5 +1,6 @@
 {
   "id": 1,
+  "order": 1,
   "part": "Part 1: Networking from zero",
   "title": "What is a network?",
   "about": "Hosts, switches, routers, and the words everybody uses.",

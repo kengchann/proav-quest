@@ -13,7 +13,7 @@ let openMission = () => {};
 export function renderLectures() {
   const done = DATA.lectures.filter(l => S.watched[l.id]).length, next = DATA.lectures.find(l => !S.watched[l.id]);
   $('lecdone').textContent = done + ' of ' + DATA.lectures.length + ' lectures finished';
-  $('lecgo').textContent = !next ? 'Go to the missions' : (S.place[next.id] ? 'Continue' : 'Start') + ' lecture ' + next.id + ': ' + next.title;
+  $('lecgo').textContent = !next ? 'Go to the missions' : (S.place[next.id] ? 'Continue' : 'Start') + ' lecture ' + next.number + ': ' + next.title;
   $('lecgo').dataset.id = next ? next.id : '';
   const parts = [...new Set(DATA.lectures.map(l => l.part))];
   $('leclist').replaceChildren(...parts.flatMap(part => {
@@ -22,7 +22,7 @@ export function renderLectures() {
       const li = mk('li'), b = mk('button', S.watched[l.id] ? 'done' : ''), text = mk('span', 'what');
       b.type = 'button'; b.dataset.id = l.id;
       text.append(mk('b', '', l.title), mk('small', '', l.about));
-      b.append(mk('span', 'num', S.watched[l.id] ? '✓' : l.id), text, mk('span', 'len', timeText(lectureTime(l))));
+      b.append(mk('span', 'num', S.watched[l.id] ? '✓' : l.number), text, mk('span', 'len', timeText(lectureTime(l))));
       if (S.watched[l.id]) b.append(mk('span', 'sr', ' Finished.'));
       li.append(b);
       return li;
@@ -134,7 +134,7 @@ function askQuestion(n) {
 function endLecture() {
   const won = finishLecture(lec.id), box = mk('div', 'quiz'), row = mk('div', 'row'), next = DATA.lectures[DATA.lectures.indexOf(lec) + 1];
   const add = (text, main, fn) => { const b = mk('button', 'btn' + (main ? ' main' : ''), text); b.type = 'button'; b.addEventListener('click', fn); row.append(b); return b; };
-  box.append(mk('h3', '', 'Lecture ' + lec.id + ' finished'), mk('p', '', won ? '+' + LECTURE_XP + ' XP' : 'You already had the XP for this one.'), row);
+  box.append(mk('h3', '', 'Lecture ' + lec.number + ' finished'), mk('p', '', won ? '+' + LECTURE_XP + ' XP' : 'You already had the XP for this one.'), row);
   const first = next ? add('Next: ' + next.title, true, () => { openLecture(next.id); play(); }) : add('Go to the missions', true, () => { $('lecture').close(); openMission(); });
   add('Back to the list', false, () => $('lecture').close());
   $('vstage').replaceChildren(box);
@@ -144,7 +144,7 @@ function endLecture() {
 export function openLecture(id) {
   if (playing) stop();
   lec = lectureOf(id); cues = cuesOf(lec); total = lectureTime(lec);
-  $('vkicker').textContent = 'Lecture ' + lec.id + ' of ' + DATA.lectures.length;
+  $('vkicker').textContent = 'Lecture ' + lec.number + ' of ' + DATA.lectures.length;
   $('vtitle').textContent = lec.title;
   $('vterms').replaceChildren(...lec.terms.flatMap(([t, d]) => [mk('dt', '', t), mk('dd', '', d)]));
   $('vseek').max = total;

@@ -5,6 +5,7 @@ import { svg, STILL } from './scenes.js';
 
 const LAYER_NAMES = ['Physical', 'Data Link', 'Network', 'Transport', 'Session', 'Presentation', 'Application'];
 const latest = (list, line) => (list || []).findLast(x => (x.at || 1) <= line);
+const amount = (v, unit) => (unit ? v + ' ' + unit : mbps(v));
 const mbps = v => (v >= 1000 ? v / 1000 + ' Gbps' : v + ' Mbps');
 // Things that come later keep their place, so nothing jumps when they appear.
 const wait = (el, x, line) => { if ((x.at || 1) > line) el.classList.add('later'); return el; };
@@ -22,7 +23,7 @@ const ICONS = {
 function net(see, line) {
   const root = svg('svg', { viewBox: '0 0 800 440', class: 'pic-net', role: 'img', 'aria-label': 'Drawing: ' + see.nodes.map(n => n.label).join(', ') });
   const spot = Object.fromEntries(see.nodes.map(n => [n.id, n]));
-  for (const k of (see.links || []).filter(k => onScreen(k, line))) root.append(svg('line', { class: 'cable' + (k.radio ? ' radio' : ''), x1: spot[k.a].x, y1: spot[k.a].y, x2: spot[k.b].x, y2: spot[k.b].y }));
+  for (const k of (see.links || []).filter(k => onScreen(k, line))) root.append(svg('line', { class: 'cable' + (k.radio ? ' radio' : '') + (k.off ? ' off' : ''), x1: spot[k.a].x, y1: spot[k.a].y + (k.shift || 0), x2: spot[k.b].x, y2: spot[k.b].y + (k.shift || 0) }));
   for (const n of see.nodes.filter(n => onScreen(n, line))) {
     const g = svg('g', { transform: `translate(${n.x} ${n.y})` });
     g.append(svg('rect', { class: 'plate', x: -48, y: -36, width: 96, height: 72, rx: 10 }), svg('path', { class: 'icon', d: ICONS[n.kind] }), svg('text', { y: 62, 'text-anchor': 'middle' }, n.label));
@@ -35,7 +36,7 @@ function net(see, line) {
   let turn = 0;
   const flows = (see.flows || []).filter(f => (f.at || 1) <= line && line <= (f.to ?? f.at ?? 1)).map(f => {
     if (f.then) turn++;
-    const g = svg('g', { class: 'flow ' + (f.tone || '') }), w = f.text.length * 12.5 + 22, pts = f.path.map(id => spot[id]);
+    const g = svg('g', { class: 'flow ' + (f.tone || '') }), w = f.text.length * 12.5 + 22, pts = f.path.map(id => ({ x: spot[id].x, y: spot[id].y + (f.shift || 0) }));
     g.append(svg('rect', { x: -w / 2, y: -18, width: w, height: 36, rx: 18 }), svg('text', { y: 8, 'text-anchor': 'middle' }, f.text));
     root.append(g);
     const legs = pts.slice(1).map((p, i) => Math.hypot(p.x - pts[i].x, p.y - pts[i].y));
@@ -93,13 +94,13 @@ const DRAW = {
     const box = mk('div', 'pic-bars');
     for (const x of see.items.filter(x => !gone(x, line))) {
       const d = wait(mk('div'), x, line), rail = mk('div', 'rail'), fill = mk('i', x.tone || ''), head = mk('p');
-      head.append(mk('span', '', x.label), mk('b', '', mbps(x.value)));
+      head.append(mk('span', '', x.label), mk('b', '', amount(x.value, see.unit)));
       fill.style.width = x.value / see.max * 100 + '%';
       rail.append(fill);
       if (see.limit) { const l = mk('u'); l.style.left = see.limit / see.max * 100 + '%'; rail.append(l); }
       d.append(head, rail); box.append(d);
     }
-    const note = see.limit ? 'White line: what the link can carry, ' + mbps(see.limit) : see.note;
+    const note = see.limit ? 'White line: ' + (see.limitText || 'what the link can carry') + ', ' + mbps(see.limit) : see.note;
     if (note) box.append(mk('p', 'foot', note));
     return [box];
   },

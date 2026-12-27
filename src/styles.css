@@ -179,7 +179,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 .pic-net{width:100%;height:100%}
 .pic-net text{font:600 24px var(--sans);fill:var(--ink)}
 .pic-net .sub{font-size:20px;fill:var(--dim)}
-.pic-net .cable{stroke:#6b6056;stroke-width:4}.pic-net .radio{stroke-dasharray:4 10}
+.pic-net .cable{stroke:#6b6056;stroke-width:4}.pic-net .radio{stroke-dasharray:4 10}.pic-net .off{stroke:var(--red);stroke-dasharray:14 12;opacity:.75}
 .pic-net .plate{fill:var(--panel);stroke:var(--line);stroke-width:2}
 .pic-net .icon{fill:none;stroke:var(--ink);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
 .pic-net .mark{fill:var(--amber)}.pic-net .mark.reply{fill:var(--teal)}.pic-net .mark.ask{fill:var(--red)}

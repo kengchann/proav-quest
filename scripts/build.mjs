@@ -26,8 +26,10 @@ export function loadContent(dir = join(SRC, 'content')) {
   for (const [p, l] of lectures) {
     for (const msg of lectureProblems(l, missions.map(([, m]) => m.id))) problems.push(short(p) + ': ' + msg);
     if (lectures.some(([p2, l2]) => p2 !== p && l2.id === l.id)) problems.push(short(p) + ': another lecture also has id ' + l.id);
+    if (lectures.some(([p2, l2]) => p2 !== p && l2.order === l.order)) problems.push(short(p) + ': another lecture also has order ' + l.order);
   }
-  return { problems, data: { chapters, lectures: lectures.map(x => x[1]).sort((a, b) => a.id - b.id), missions: missions.map(x => x[1]).sort((a, b) => a.id - b.id), lessons: Object.fromEntries(lessons.map(([, l]) => [l.mission, l])) } };
+  return { problems, data: { chapters, // Saved progress uses the id, which never changes. The number people see is the place in the course.
+    lectures: lectures.map(x => x[1]).sort((a, b) => a.order - b.order).map((l, i) => ({ ...l, number: i + 1 })), missions: missions.map(x => x[1]).sort((a, b) => a.id - b.id), lessons: Object.fromEntries(lessons.map(([, l]) => [l.mission, l])) } };
 }
 
 // All files share one scope in the page, so imports are removed and no two files may use the same top-level name.

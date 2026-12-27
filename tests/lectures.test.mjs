@@ -9,11 +9,11 @@ const IDS = data.missions.map(m => m.id), all = data.lectures;
 const bad = change => { const l = structuredClone(all[0]); change(l); return lectureProblems(l, IDS).join('; '); };
 
 test('the course starts at zero: what a network is, then the OSI model, then layer by layer', () => {
-  assert.deepEqual(all.map(l => l.id), all.map((l, i) => i + 1));
+  assert.deepEqual(all.map(l => l.number), all.map((l, i) => i + 1));
   assert.match(all[0].title, /What is a network/);
   assert.match(all[1].title, /OSI model/);
   const at = re => all.findIndex(l => re.test(l.title));
-  const order = [/OSI/, /Layer 1/, /Layer 2/, /Layer 3/, /Layer 4/, /VLAN/, /AV over IP/, /multicast/, /IGMP/].map(at);
+  const order = [/OSI/, /Layer 1/, /Layer 2/, /Layer 3/, /Layer 4/, /VLANs:/, /STP/, /LAG/, /Routing between/, /QoS/, /AV over IP/, /multicast/, /IGMP/].map(at);
   assert.deepEqual(order, order.toSorted((a, b) => a - b));
   assert.ok(!order.includes(-1));
 });
@@ -35,6 +35,15 @@ test('the term that a lecture explains is really said or shown in it', () => {
 test('every mission points at one or more lectures, and at IGMP for the IGMP missions', () => {
   for (const id of IDS) assert.ok(all.some(l => l.before.includes(id)), 'no lecture for mission ' + id);
   for (const id of [301, 302, 303, 304]) assert.ok(all.find(l => /^IGMP/.test(l.title)).before.includes(id));
+});
+test('ids of published lectures never change, because saved progress uses them', () => {
+  const title = id => all.find(l => l.id === id).title;
+  assert.match([1, 2, 10, 11, 13, 14].map(title).join('|'), /^What is.*\|The OSI.*\|VLANs.*\|AV over IP.*\|IGMP.*\|Troubleshooting/);
+  assert.equal(new Set(all.map(l => l.id)).size, all.length);
+});
+test('the parts are not mixed: all networking comes before ProAV', () => {
+  const parts = all.map(l => Number(l.part.match(/^Part (\d)/)[1]));
+  assert.deepEqual(parts, parts.toSorted((a, b) => a - b));
 });
 test('sentences follow each other without gaps, and any second finds its sentence', () => {
   for (const l of all) {

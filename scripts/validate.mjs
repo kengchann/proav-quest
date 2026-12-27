@@ -71,6 +71,7 @@ const quizOk = q => q && isText(q.q) && isText(q.why) && isTextList(q.options) &
 export function lectureProblems(l, missions) {
   const bad = [], need = (ok, msg) => { if (!ok) bad.push(msg); };
   need(Number.isInteger(l.id), 'id must be a whole number');
+  need(Number.isInteger(l.order), '"order" (the place in the course) must be a whole number');
   need(isText(l.title) && isText(l.about) && isText(l.part), 'title, about and part are needed');
   need(Array.isArray(l.terms) && l.terms.length >= 3 && l.terms.every(t => isTextList(t) && t.length === 2), 'terms must be a list of at least 3 pairs: the term and what it means');
   need(Array.isArray(l.questions) && l.questions.length === 3 && l.questions.every(quizOk), 'there must be 3 questions, each with q, options, answer and why');

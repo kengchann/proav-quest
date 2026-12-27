@@ -1,0 +1,140 @@
+{
+  "id": 18,
+  "order": 14,
+  "part": "Part 2: Building real networks",
+  "title": "Designing for failure: core, access and MLAG",
+  "about": "How bigger networks are shaped, and how to survive a dead switch.",
+  "before": [
+
+  ],
+  "terms": [
+    ["Single point of failure", "One part that stops everything when it fails."],
+    ["Access switch", "The switch that hosts connect to."],
+    ["Core switch", "The central switch that connects the other switches."],
+    ["Star topology", "Every access switch connects to the core."],
+    ["Daisy chain", "Switches connected one after the other."],
+    ["Stacking", "Several switches that are managed and work as one."],
+    ["MLAG", "Multi-chassis link aggregation: a LAG whose cables end on two different switches."],
+    ["Oversubscription", "The hosts together can send more than the uplink can carry."]
+  ],
+  "scenes": [
+    {
+      "say": ["You know STP, and you know LAG.", "Now let us use them to design a network that survives a fault."],
+      "see": { "type": "title", "big": "Designing for failure", "small": "What happens when it breaks?" }
+    },
+    {
+      "say": [
+        "Small systems often grow like this: one switch is connected to the next, and that one to the next.",
+        "This is a daisy chain.",
+        "If a switch in the middle fails, everything behind it is offline. And the first link must carry the traffic of all the others."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "switch", "x": 100, "y": 210, "label": "Switch 1" },
+          { "id": "b", "kind": "switch", "x": 300, "y": 210, "label": "Switch 2" },
+          { "id": "c", "kind": "switch", "x": 500, "y": 210, "label": "Switch 3" },
+          { "id": "d", "kind": "switch", "x": 700, "y": 210, "label": "Switch 4" }
+        ],
+        "links": [{ "a": "a", "b": "b" }, { "a": "b", "b": "c", "to": 2 }, { "a": "b", "b": "c", "at": 3, "off": true }, { "a": "c", "b": "d" }],
+        "notes": [{ "x": 300, "y": 140, "text": "fails", "at": 3, "tone": "ask" }, { "x": 600, "y": 320, "text": "offline", "at": 3, "tone": "ask" }]
+      }
+    },
+    {
+      "say": [
+        "A star topology is better.",
+        "Hosts connect to access switches. Every access switch connects to one core switch.",
+        "Each path is short, and one broken access switch affects only its own hosts."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "m", "kind": "switch", "x": 400, "y": 90, "label": "Core" },
+          { "id": "a", "kind": "switch", "x": 140, "y": 310, "label": "Access 1" },
+          { "id": "b", "kind": "switch", "x": 400, "y": 310, "label": "Access 2" },
+          { "id": "c", "kind": "switch", "x": 660, "y": 310, "label": "Access 3" }
+        ],
+        "links": [{ "a": "m", "b": "a" }, { "a": "m", "b": "b" }, { "a": "m", "b": "c" }],
+        "flows": [{ "path": ["a", "m", "c"], "text": "data", "at": 3, "tone": "reply" }]
+      }
+    },
+    {
+      "say": ["But look at the core. If it fails, everything stops.", "That is a single point of failure. Look for them in every design: one switch, one cable, one power supply."],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "m", "kind": "switch", "x": 400, "y": 90, "label": "Core" },
+          { "id": "a", "kind": "switch", "x": 140, "y": 310, "label": "Access 1" },
+          { "id": "b", "kind": "switch", "x": 400, "y": 310, "label": "Access 2" },
+          { "id": "c", "kind": "switch", "x": 660, "y": 310, "label": "Access 3" }
+        ],
+        "links": [{ "a": "m", "b": "a", "off": true }, { "a": "m", "b": "b", "off": true }, { "a": "m", "b": "c", "off": true }],
+        "notes": [{ "x": 400, "y": 35, "text": "single point of failure", "at": 1, "tone": "ask" }]
+      }
+    },
+    {
+      "say": [
+        "One answer is stacking: several switches that work and are managed as one.",
+        "Another one is MLAG, multi-chassis link aggregation.",
+        "Two core switches act as partners. An access switch builds one LAG, with one cable to each of them.",
+        "If one core switch fails, the other cable carries on."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "x", "kind": "switch", "x": 230, "y": 90, "label": "Core 1" },
+          { "id": "y", "kind": "switch", "x": 570, "y": 90, "label": "Core 2" },
+          { "id": "a", "kind": "switch", "x": 400, "y": 310, "label": "Access" }
+        ],
+        "links": [{ "a": "x", "b": "y" }, { "a": "a", "b": "x", "to": 3 }, { "a": "a", "b": "x", "at": 4, "off": true }, { "a": "a", "b": "y" }],
+        "notes": [
+          { "x": 400, "y": 60, "text": "partners", "at": 3 },
+          { "x": 400, "y": 230, "text": "one LAG", "at": 3, "tone": "reply" },
+          { "x": 230, "y": 30, "text": "fails", "at": 4, "tone": "ask" }
+        ],
+        "flows": [{ "path": ["a", "y"], "text": "data", "at": 4, "tone": "reply" }]
+      }
+    },
+    {
+      "say": ["Not every switch can do this. In the NETGEAR manual, MLAG is only for certain M4350 models, and is also called VPC.", "So check your model before you plan with it."],
+      "see": {
+        "type": "table",
+        "title": "What protects you from what?",
+        "head": ["Tool", "Survives"],
+        "rows": [
+          { "at": 1, "cells": ["LAG", "A broken cable"] },
+          { "at": 1, "cells": ["STP", "A broken link in a ring"] },
+          { "at": 1, "cells": ["Stack or MLAG", "A dead switch"], "tone": "reply" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Last, think about size. Twenty-four ports of one gigabit can send twenty-four gigabits to the uplink.",
+        "If the uplink carries ten, that is oversubscription.",
+        "It is normal in an office, where not everybody sends at once. Heavy, constant traffic needs a careful calculation."
+      ],
+      "see": { "type": "bars", "max": 24000, "limit": 10000, "items": [{ "at": 1, "label": "24 ports together", "value": 24000, "tone": "ask" }] }
+    }
+  ],
+  "questions": [
+    {
+      "q": "Which design has the shortest paths?",
+      "options": ["A daisy chain", "A star topology", "A ring of ten switches"],
+      "answer": 1,
+      "why": "In a star, every access switch is one step from the core."
+    },
+    {
+      "q": "What does MLAG protect you from?",
+      "options": ["A failed switch", "A wrong IP address", "A weak password"],
+      "answer": 0,
+      "why": "The cables of one LAG end on two switches, so one of them may fail."
+    },
+    {
+      "q": "What is a single point of failure?",
+      "options": ["A port with an error", "The first switch you bought", "One part that stops everything when it fails"],
+      "answer": 2,
+      "why": "Good designs avoid them, or at least know where they are."
+    }
+  ]
+}

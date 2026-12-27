@@ -1,5 +1,6 @@
 {
   "id": 5,
+  "order": 5,
   "part": "Part 1: Networking from zero",
   "title": "Layer 2: MAC addresses and switching",
   "about": "How a switch learns who is where, and what it does when it does not know.",

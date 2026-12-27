@@ -1,5 +1,6 @@
 {
   "id": 9,
+  "order": 9,
   "part": "Part 1: Networking from zero",
   "title": "DHCP and DNS",
   "about": "Where addresses come from, and how names become addresses.",

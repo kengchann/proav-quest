@@ -1,0 +1,141 @@
+{
+  "id": 20,
+  "order": 16,
+  "part": "Part 2: Building real networks",
+  "title": "The routing table: static and dynamic routes",
+  "about": "How a router chooses the way, and what OSPF does.",
+  "before": [
+
+  ],
+  "terms": [
+    ["Routing table", "The list of networks a router knows, and how to reach each one."],
+    ["Next hop", "The next router on the way."],
+    ["Connected route", "A network to which the router is directly attached."],
+    ["Static route", "A route that somebody typed in."],
+    ["Default route", "The route for everything else, written 0.0.0.0/0."],
+    ["Longest prefix match", "The most specific route wins."],
+    ["Dynamic routing", "Routers tell each other which networks they know."],
+    ["OSPF", "Open Shortest Path First: a common dynamic routing protocol inside a company."]
+  ],
+  "scenes": [
+    {
+      "say": ["A packet arrives at a router.", "Where should it go next? The router looks in its routing table."],
+      "see": { "type": "title", "big": "The routing table", "small": "How a router chooses the way" }
+    },
+    {
+      "say": ["Each line is a route. It says: this network, that way.", "The way is either a connected network, or the address of the next router. That address is the next hop."],
+      "see": {
+        "type": "table",
+        "title": "Routing table",
+        "head": ["Network", "Type", "Way"],
+        "rows": [
+          { "at": 2, "cells": ["10.20.0.0/24", "Connected", "VLAN 20"], "tone": "reply" },
+          { "at": 2, "cells": ["10.30.0.0/24", "Connected", "VLAN 30"], "tone": "reply" },
+          { "at": 2, "cells": ["10.50.0.0/16", "Static", "10.20.0.254"] }
+        ]
+      }
+    },
+    {
+      "say": [
+        "A connected route appears by itself, when the router has an address in that network.",
+        "A static route is typed in by a person. It is simple, and it stays until somebody changes it.",
+        "The default route is the line for everything else. It is written as 0.0.0.0/0, and it usually leads to the internet."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Kinds of routes",
+        "items": [
+          { "at": 1, "term": "Connected", "text": "Appears by itself" },
+          { "at": 2, "term": "Static", "text": "Typed in by a person" },
+          { "at": 3, "term": "Default", "text": "0.0.0.0/0, for everything else" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Sometimes several lines fit the same packet.",
+        "Then the most specific route wins. That is the longest prefix match.",
+        "A packet to 10.50.7.9 fits all three lines here. The slash twenty-four is the most specific, so the router takes it."
+      ],
+      "see": {
+        "type": "table",
+        "title": "Packet to 10.50.7.9",
+        "head": ["Network", "Next hop"],
+        "rows": [
+          { "at": 1, "cells": ["0.0.0.0/0", "10.20.0.1"] },
+          { "at": 1, "cells": ["10.50.0.0/16", "10.20.0.253"] },
+          { "at": 1, "to": 2, "cells": ["10.50.7.0/24", "10.20.0.254"] },
+          { "at": 3, "cells": ["10.50.7.0/24", "10.20.0.254"], "tone": "reply" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Do not forget the way back. The answer needs a route too.",
+        "If the other side does not know your network, your packets arrive, but the replies are lost.",
+        "It looks like a dead device, but it is only a missing route."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "laptop", "x": 90, "y": 210, "label": "You" },
+          { "id": "r", "kind": "router", "x": 300, "y": 210, "label": "Router 1" },
+          { "id": "s", "kind": "router", "x": 510, "y": 210, "label": "Router 2" },
+          { "id": "b", "kind": "server", "x": 710, "y": 210, "label": "Server" }
+        ],
+        "links": [{ "a": "a", "b": "r" }, { "a": "r", "b": "s" }, { "a": "s", "b": "b" }],
+        "flows": [{ "path": ["a", "r", "s", "b"], "text": "ping", "at": 1 }, { "path": ["b", "s"], "text": "reply", "at": 2, "to": 3, "tone": "ask" }],
+        "notes": [{ "x": 510, "y": 130, "text": "no way back", "at": 2, "tone": "ask" }]
+      }
+    },
+    {
+      "say": [
+        "With many routers, typing every route is slow, and easy to get wrong.",
+        "With dynamic routing, routers tell each other which networks they know.",
+        "OSPF is a common protocol for this inside a company. If a link fails, the routers find another way by themselves."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "router", "x": 400, "y": 80, "label": "Router 1" },
+          { "id": "b", "kind": "router", "x": 170, "y": 300, "label": "Router 2" },
+          { "id": "c", "kind": "router", "x": 630, "y": 300, "label": "Router 3" }
+        ],
+        "links": [{ "a": "a", "b": "b" }, { "a": "b", "b": "c" }, { "a": "a", "b": "c" }],
+        "flows": [{ "path": ["a", "b"], "text": "I know .20", "at": 2, "to": 3 }, { "path": ["b", "c"], "text": "I know .30", "at": 2, "to": 3, "tone": "reply" }]
+      }
+    },
+    {
+      "say": [
+        "Two tools help you here. Look at the table with show ip route.",
+        "And use traceroute, which lists every router on the way.",
+        "Small AV systems often need only connected routes and one default route."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Tools",
+        "items": [{ "at": 1, "term": "show ip route", "text": "What does this router know?" }, { "at": 2, "term": "traceroute", "text": "Which way does the packet take?" }]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "Two routes fit a packet: 10.0.0.0/8 and 10.50.7.0/24. Which one wins?",
+      "options": ["The /24, because it is more specific", "The /8, because it is bigger", "Both take turns"],
+      "answer": 0,
+      "why": "The longest prefix match always wins."
+    },
+    {
+      "q": "What is the default route for?",
+      "options": ["Only for DNS", "For the switch itself", "For everything without a better route"],
+      "answer": 2,
+      "why": "It is written 0.0.0.0/0 and usually leads to the internet."
+    },
+    {
+      "q": "Your packets arrive, but no reply comes back. What could be missing?",
+      "options": ["A faster cable", "A route back to your network", "A new MAC address"],
+      "answer": 1,
+      "why": "Both directions need a route."
+    }
+  ]
+}

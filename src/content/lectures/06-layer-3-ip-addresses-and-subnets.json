@@ -1,5 +1,6 @@
 {
   "id": 6,
+  "order": 6,
   "part": "Part 1: Networking from zero",
   "title": "Layer 3: IP addresses and subnets",
   "about": "Reading an IP address, a subnet mask and the /24 behind it.",

@@ -1,6 +1,7 @@
 {
   "id": 12,
-  "part": "Part 2: From networks to ProAV",
+  "order": 24,
+  "part": "Part 3: From networks to ProAV",
   "title": "Unicast, broadcast and multicast",
   "about": "Three ways to deliver, and why AV loves the third.",
   "before": [

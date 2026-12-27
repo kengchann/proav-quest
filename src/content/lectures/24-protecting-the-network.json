@@ -1,0 +1,134 @@
+{
+  "id": 24,
+  "order": 20,
+  "part": "Part 2: Building real networks",
+  "title": "Protecting the network",
+  "about": "Access lists, port security, DHCP snooping and storm control.",
+  "before": [
+
+  ],
+  "terms": [
+    ["Access control list, ACL", "A list of rules that permit or deny traffic. The first match counts."],
+    ["Implicit deny", "Traffic that matches no rule is blocked."],
+    ["Port security", "Limits which MAC addresses, or how many, may use a port."],
+    ["DHCP snooping", "Allows DHCP servers only on trusted ports."],
+    ["Rogue DHCP server", "A DHCP server that should not be there, such as a home router."],
+    ["Storm control", "Limits broadcast, multicast or unknown traffic on a port."],
+    ["802.1X", "A device must sign in before the port works."]
+  ],
+  "scenes": [
+    {
+      "say": ["A network socket in a lobby is an open door.", "Anybody can plug in a laptop, or a home router.", "Here are the tools that keep the door under control."],
+      "see": { "type": "title", "big": "Protecting the network", "small": "Simple tools, big effect" }
+    },
+    {
+      "say": [
+        "Start with the basics. Shut the ports that nobody uses.",
+        "Keep guests in a VLAN of their own.",
+        "And change the default password of every switch and every AV device."
+      ],
+      "see": {
+        "type": "points",
+        "title": "The basics",
+        "items": [
+          { "at": 1, "term": "Unused ports", "text": "Shut them" },
+          { "at": 2, "term": "Guests", "text": "In their own VLAN" },
+          { "at": 3, "term": "Passwords", "text": "Never keep the default" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "An access control list, or ACL, is a list of rules. Each rule permits or denies something.",
+        "The switch reads from top to bottom, and stops at the first match.",
+        "If nothing matches, the traffic is blocked. This last invisible rule is the implicit deny."
+      ],
+      "see": {
+        "type": "table",
+        "title": "ACL between two VLANs",
+        "head": ["Rule", "From", "To"],
+        "rows": [
+          { "at": 1, "cells": ["Permit", "Control system", "Projectors"], "tone": "reply" },
+          { "at": 1, "cells": ["Deny", "Guests", "Projectors"], "tone": "ask" },
+          { "at": 3, "cells": ["Implicit deny", "Everything else", "Everywhere"], "tone": "ask" }
+        ]
+      }
+    },
+    {
+      "say": ["So the order matters, and a forgotten permit rule blocks more than you wanted.", "Test after every change. And do not lock yourself out of the switch."],
+      "see": {
+        "type": "points",
+        "title": "Careful with ACLs",
+        "items": [
+          { "at": 1, "term": "Order", "text": "The first match counts" },
+          { "at": 1, "term": "Permit", "text": "What is not permitted is blocked" },
+          { "at": 2, "term": "Yourself", "text": "Keep your own access open" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Port security works at layer two. It limits which MAC addresses may use a port, or how many.",
+        "A stronger way is 802.1X. The device must sign in before the port works at all."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "decoder", "x": 150, "y": 110, "label": "Known" },
+          { "id": "b", "kind": "laptop", "x": 150, "y": 320, "label": "Unknown" },
+          { "id": "sw", "kind": "switch", "x": 600, "y": 210, "label": "Switch" }
+        ],
+        "links": [{ "a": "a", "b": "sw" }, { "a": "b", "b": "sw", "off": true }],
+        "flows": [{ "path": ["a", "sw"], "text": "welcome", "at": 1, "to": 2, "tone": "reply" }],
+        "notes": [{ "x": 390, "y": 330, "text": "blocked", "at": 1, "tone": "ask" }]
+      }
+    },
+    {
+      "say": [
+        "Now a real classic: somebody brings a home router and plugs it in.",
+        "It starts to give out wrong IP addresses. This is a rogue DHCP server.",
+        "With DHCP snooping, the switch accepts DHCP answers only from ports that you trust."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "laptop", "x": 130, "y": 210, "label": "New host" },
+          { "id": "sw", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+          { "id": "b", "kind": "server", "x": 670, "y": 100, "label": "DHCP server" },
+          { "id": "c", "kind": "router", "x": 670, "y": 320, "label": "Home router" }
+        ],
+        "links": [{ "a": "a", "b": "sw" }, { "a": "sw", "b": "b" }, { "a": "sw", "b": "c" }],
+        "flows": [{ "path": ["c", "sw", "a"], "text": "wrong address", "at": 2, "tone": "ask" }, { "path": ["b", "sw", "a"], "text": "right address", "at": 3, "tone": "reply" }],
+        "notes": [{ "x": 540, "y": 100, "text": "trusted", "at": 3, "tone": "reply" }, { "x": 530, "y": 330, "text": "not trusted", "at": 3, "tone": "ask" }]
+      }
+    },
+    {
+      "say": [
+        "Storm control limits how much broadcast, multicast or unknown traffic may enter a port.",
+        "It softens a broadcast storm. But be careful with the multicast limit: it can also cut off your video.",
+        "On M4250 switches, broadcast storm control is on by default."
+      ],
+      "see": { "type": "bars", "max": 1000, "limit": 200, "limitText": "the limit you set", "items": [{ "at": 1, "label": "Broadcast in a storm", "value": 1000, "tone": "ask" }] }
+    }
+  ],
+  "questions": [
+    {
+      "q": "No rule in an ACL matches the traffic. What happens?",
+      "options": ["It passes", "It is blocked", "It waits"],
+      "answer": 1,
+      "why": "Every ACL ends with an implicit deny."
+    },
+    {
+      "q": "Hosts suddenly get wrong IP addresses. What do you suspect?",
+      "options": ["A rogue DHCP server", "A bad cable", "Too much bandwidth"],
+      "answer": 0,
+      "why": "Often it is a home router that somebody plugged in. DHCP snooping prevents it."
+    },
+    {
+      "q": "Why be careful with storm control for multicast?",
+      "options": ["It is illegal", "It needs Wi-Fi", "It can also cut off video streams"],
+      "answer": 2,
+      "why": "Many AV streams are multicast, and a low limit drops them."
+    }
+  ]
+}

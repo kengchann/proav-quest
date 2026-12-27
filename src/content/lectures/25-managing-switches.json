@@ -1,0 +1,137 @@
+{
+  "id": 25,
+  "order": 21,
+  "part": "Part 2: Building real networks",
+  "title": "Managing switches",
+  "about": "Console, SSH, saving your work, LLDP, logs and SNMP.",
+  "before": [
+
+  ],
+  "terms": [
+    ["Console port", "A local connection to the switch that works without a network."],
+    ["SSH", "Secure Shell: an encrypted command line over the network."],
+    ["Management VLAN", "The VLAN in which you reach the switches themselves."],
+    ["Running configuration", "The settings that are active now. Lost at a restart unless you save them."],
+    ["Startup configuration", "The saved settings that the switch loads when it starts."],
+    ["Firmware", "The software of the switch."],
+    ["LLDP", "Link Layer Discovery Protocol: neighbours tell each other who they are."],
+    ["SNMP", "Simple Network Management Protocol: lets a monitoring system read many devices."],
+    ["Syslog", "Sends log messages to a central server."],
+    ["NTP", "Network Time Protocol: sets the clock of every device."]
+  ],
+  "scenes": [
+    {
+      "say": ["An unmanaged switch just works, or it does not. You cannot ask it anything.", "A managed switch has settings, counters and logs.", "Let us see how you reach them."],
+      "see": { "type": "title", "big": "Managing switches", "small": "Getting in, saving, watching" }
+    },
+    {
+      "say": [
+        "There are three ways in. The console port works even when the network is down.",
+        "SSH gives you the command line over the network, and it is encrypted. Telnet is not encrypted, so avoid it.",
+        "And most switches have a web page. Use HTTPS for it."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Three ways in",
+        "items": [
+          { "at": 1, "term": "Console port", "text": "Local, works without a network" },
+          { "at": 2, "term": "SSH", "text": "Command line, encrypted" },
+          { "at": 3, "term": "HTTPS", "text": "Web page, encrypted" }
+        ]
+      }
+    },
+    {
+      "say": ["Give each switch a fixed IP address in a management VLAN.", "Then normal users and guests cannot even see its login page."],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "laptop", "x": 140, "y": 110, "label": "You", "sub": "management VLAN" },
+          { "id": "g", "kind": "phone", "x": 140, "y": 310, "label": "Guest" },
+          { "id": "sw", "kind": "switch", "x": 600, "y": 210, "label": "Switch" }
+        ],
+        "links": [{ "a": "a", "b": "sw" }, { "a": "g", "b": "sw" }],
+        "flows": [{ "path": ["a", "sw"], "text": "SSH", "at": 1, "to": 2, "tone": "reply" }],
+        "notes": [{ "x": 390, "y": 330, "text": "no access", "at": 2, "tone": "ask" }]
+      }
+    },
+    {
+      "say": [
+        "Now the mistake that everybody makes once.",
+        "When you change a setting, it works at once. That is the running configuration.",
+        "But after a power cut, the switch loads the startup configuration. If you did not save, your work is gone.",
+        "On M4250 switches, you save with write memory."
+      ],
+      "see": {
+        "type": "table",
+        "title": "Two configurations",
+        "head": ["", "Active now?", "After a restart?"],
+        "rows": [
+          { "at": 2, "cells": ["Running", "Yes", "Lost, if not saved"], "tone": "ask" },
+          { "at": 3, "cells": ["Startup", "No", "Loaded"], "tone": "reply" },
+          { "at": 4, "cells": ["Save with", "write memory", ""], "tone": "data" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Keep a backup of the configuration on another computer.",
+        "Before you update the firmware, read the release notes, make a backup, and choose a quiet moment. Never do it on show day."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Backup and firmware",
+        "items": [{ "at": 1, "term": "Backup", "text": "A copy that is not on the switch" }, { "at": 2, "term": "Firmware", "text": "Release notes, backup, quiet moment" }]
+      }
+    },
+    {
+      "say": [
+        "Which device is on the other end of this cable? LLDP can tell you.",
+        "Neighbours send each other their name and their port. You can draw the whole network from that.",
+        "On M4250 switches, sending LLDP is off by default on a port, so you may need to turn it on."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [{ "id": "a", "kind": "switch", "x": 190, "y": 210, "label": "Switch A" }, { "id": "b", "kind": "switch", "x": 610, "y": 210, "label": "Switch B" }],
+        "links": [{ "a": "a", "b": "b" }],
+        "flows": [{ "path": ["a", "b"], "text": "I am A, port 10", "at": 2, "to": 3 }, { "path": ["b", "a"], "text": "I am B, port 24", "at": 2, "to": 3, "tone": "reply", "then": true }],
+        "notes": [{ "x": 400, "y": 330, "text": "show lldp remote-device all", "at": 2 }]
+      }
+    },
+    {
+      "say": [
+        "With many devices, you do not want to look at each one by hand.",
+        "With SNMP, a monitoring system reads all of them, and warns you. Syslog collects their log messages in one place.",
+        "And NTP gives them all the same time. Without it, you cannot compare two logs."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Watching the network",
+        "items": [
+          { "at": 2, "term": "SNMP", "text": "Reads counters and states" },
+          { "at": 2, "term": "Syslog", "text": "Collects log messages" },
+          { "at": 3, "term": "NTP", "text": "The same time everywhere" }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "You changed a setting and the power fails before you save. What happens?",
+      "options": ["The change is lost", "The change is saved by itself", "The switch is broken"],
+      "answer": 0,
+      "why": "The running configuration is lost. The switch loads the startup configuration."
+    },
+    {
+      "q": "The network is down. How can you still reach the switch?",
+      "options": ["With SNMP", "With the console port", "With DNS"],
+      "answer": 1,
+      "why": "The console port is a direct local connection."
+    },
+    {
+      "q": "What does LLDP show you?",
+      "options": ["The passwords of the switch", "The weather", "Which device and port is at the other end of a cable"],
+      "answer": 2,
+      "why": "Neighbours tell each other who they are."
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+{
+  "id": 22,
+  "order": 18,
+  "part": "Part 2: Building real networks",
+  "title": "Quality of service (QoS)",
+  "about": "Who goes first when a link is busy.",
+  "before": [
+
+  ],
+  "terms": [
+    ["QoS", "Quality of service: treating some traffic better than other traffic."],
+    ["Congestion", "More traffic wants to leave a port than the port can send."],
+    ["Queue", "A waiting line for packets inside a port."],
+    ["DSCP", "A priority number from 0 to 63 in the IP header, layer 3."],
+    ["CoS", "Class of service, IEEE 802.1p: a priority from 0 to 7 in the VLAN tag, layer 2."],
+    ["Trust", "The switch believes the priority that is already in the packet."],
+    ["Strict priority", "This queue is always served first."]
+  ],
+  "scenes": [
+    {
+      "say": [
+        "Imagine a busy road, and an ambulance behind a hundred trucks.",
+        "Everybody moves aside, and the ambulance goes first.",
+        "In a network, that is quality of service, or QoS."
+      ],
+      "see": { "type": "title", "big": "Quality of service", "small": "Who goes first?" }
+    },
+    {
+      "say": [
+        "When more traffic wants to leave a port than the port can send, we call it congestion.",
+        "The packets wait in a queue. If the queue is full, new packets are dropped.",
+        "A file does not mind waiting. Live sound does."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "server", "x": 130, "y": 100, "label": "Files" },
+          { "id": "b", "kind": "encoder", "x": 130, "y": 320, "label": "Live sound" },
+          { "id": "sw", "kind": "switch", "x": 420, "y": 210, "label": "Switch" },
+          { "id": "c", "kind": "switch", "x": 690, "y": 210, "label": "Next switch" }
+        ],
+        "links": [{ "a": "a", "b": "sw" }, { "a": "b", "b": "sw" }, { "a": "sw", "b": "c" }],
+        "notes": [{ "x": 555, "y": 160, "text": "queue", "at": 2, "tone": "ask" }],
+        "flows": [{ "path": ["a", "sw", "c"], "text": "file", "at": 1, "to": 3 }, { "path": ["b", "sw", "c"], "text": "sound", "at": 1, "to": 3, "tone": "reply" }]
+      }
+    },
+    {
+      "say": [
+        "QoS works in three steps. First, packets get a mark that shows how important they are.",
+        "Second, the switch reads the mark, and puts each packet into one of several queues.",
+        "Third, it empties the important queue first."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Three steps",
+        "items": [
+          { "at": 1, "term": "Mark", "text": "How important is this packet?" },
+          { "at": 2, "term": "Queue", "text": "Each class waits in its own line" },
+          { "at": 3, "term": "Schedule", "text": "The important line goes first" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "There are two places for the mark.",
+        "At layer three it is the DSCP value in the IP header, from 0 to 63. It stays with the packet through routers.",
+        "At layer two it is the class of service, CoS, from 0 to 7. It sits in the VLAN tag, so untagged frames do not have it."
+      ],
+      "see": {
+        "type": "table",
+        "title": "Where is the mark?",
+        "head": ["", "Layer", "Values"],
+        "rows": [{ "at": 2, "cells": ["DSCP", "3, IP header", "0 to 63"], "tone": "reply" }, { "at": 3, "cells": ["CoS, 802.1p", "2, VLAN tag", "0 to 7"], "tone": "data" }]
+      }
+    },
+    {
+      "say": [
+        "Does the switch believe the mark? That setting is called trust.",
+        "By default, M4250 switches trust the CoS value. To use DSCP, you must change the trust setting on the port.",
+        "If your devices mark with DSCP and the switch looks at CoS, your QoS does nothing."
+      ],
+      "see": {
+        "type": "table",
+        "title": "What the port trusts",
+        "head": ["Setting", "The switch reads"],
+        "rows": [
+          { "at": 2, "cells": ["dot1p (default)", "CoS in the VLAN tag"] },
+          { "at": 2, "cells": ["ip-dscp", "DSCP in the IP header"], "tone": "reply" },
+          { "at": 2, "cells": ["untrusted", "Nothing"], "tone": "ask" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "A queue with strict priority is always served first.",
+        "Use it only for small and critical traffic, such as clock signals and audio.",
+        "If you put everything there, nothing has priority any more, and other traffic may starve."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Strict priority",
+        "items": [{ "at": 2, "term": "Good", "text": "Clock signals, live audio" }, { "at": 3, "term": "Bad", "text": "Everything at once" }]
+      }
+    },
+    {
+      "say": [
+        "Now the honest part. QoS does not create bandwidth.",
+        "It only decides who waits when a link is full. If your video needs more than the link has, you need a bigger link.",
+        "And it must be set on every switch along the way. One switch that does not know the rules is enough to spoil it."
+      ],
+      "see": { "type": "bars", "max": 1500, "limit": 1000, "items": [{ "at": 2, "label": "Video that needs 1.5 Gbps", "value": 1500, "tone": "ask" }] }
+    }
+  ],
+  "questions": [
+    {
+      "q": "When does QoS make a difference?",
+      "options": ["When a link is busy and packets must wait", "Only at night", "When the cable is broken"],
+      "answer": 0,
+      "why": "On an empty link nothing has to wait, so the order does not matter."
+    },
+    {
+      "q": "Your devices mark with DSCP, but the port trusts CoS. What happens?",
+      "options": ["It is twice as fast", "The DSCP marks are ignored", "The port shuts down"],
+      "answer": 1,
+      "why": "The switch reads only the mark that it trusts."
+    },
+    {
+      "q": "Can QoS fix a link that is too small for the video?",
+      "options": ["Yes, always", "Yes, with strict priority for everything", "No, it does not create bandwidth"],
+      "answer": 2,
+      "why": "QoS only decides who waits."
+    }
+  ]
+}

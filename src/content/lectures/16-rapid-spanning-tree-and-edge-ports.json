@@ -1,0 +1,147 @@
+{
+  "id": 16,
+  "order": 12,
+  "part": "Part 2: Building real networks",
+  "title": "Rapid Spanning Tree and edge ports",
+  "about": "Port roles, faster recovery, and why a decoder should not wait for STP.",
+  "before": [
+
+  ],
+  "terms": [
+    ["RSTP", "Rapid Spanning Tree Protocol, IEEE 802.1w: the faster version of STP."],
+    ["Root port", "The port with the best path to the root bridge."],
+    ["Designated port", "The port that forwards towards a link or a host."],
+    ["Alternate port", "A blocked port that is ready to take over."],
+    ["Discarding, learning and forwarding", "The three port states in RSTP."],
+    ["Edge port", "A port for a host. It forwards at once."],
+    ["BPDU guard", "Shuts an edge port when a BPDU arrives, because that means a switch is connected."]
+  ],
+  "scenes": [
+    {
+      "say": ["Classic STP is careful, and slow.", "After a change, a port can wait thirty seconds or more before it carries traffic.", "For a live show, that is far too long."],
+      "see": { "type": "title", "big": "Rapid Spanning Tree", "small": "RSTP: the same idea, faster" }
+    },
+    {
+      "say": [
+        "In classic STP a port first listens for fifteen seconds, and then learns for fifteen seconds.",
+        "If it must also wait for old information to expire, add up to twenty more.",
+        "That makes about thirty to fifty seconds without a picture."
+      ],
+      "see": {
+        "type": "table",
+        "title": "Classic STP, default timers",
+        "head": ["Step", "Time"],
+        "rows": [
+          { "at": 2, "cells": ["Old information expires", "up to 20 s"] },
+          { "at": 1, "cells": ["Listening", "15 s"] },
+          { "at": 1, "cells": ["Learning", "15 s"] },
+          { "at": 3, "cells": ["Total", "30 to 50 s"], "tone": "ask" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Rapid Spanning Tree, RSTP, solves this.",
+        "Neighbouring switches agree directly with each other, instead of waiting for timers.",
+        "Recovery often takes less than a second, up to a few seconds.",
+        "M4250 switches use RSTP by default."
+      ],
+      "see": {
+        "type": "bars",
+        "max": 50,
+        "unit": "s",
+        "items": [{ "at": 1, "label": "Classic STP, worst case", "value": 50, "tone": "ask" }, { "at": 3, "label": "RSTP, a few seconds at most", "value": 3, "tone": "reply" }]
+      }
+    },
+    {
+      "say": [
+        "Each port gets a role. The root port has the best path to the root bridge.",
+        "A designated port forwards towards other switches and hosts.",
+        "An alternate port is blocked, but ready to take over at once."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "switch", "x": 400, "y": 80, "label": "Root bridge" },
+          { "id": "b", "kind": "switch", "x": 170, "y": 300, "label": "Switch B" },
+          { "id": "c", "kind": "switch", "x": 630, "y": 300, "label": "Switch C" }
+        ],
+        "links": [{ "a": "a", "b": "b" }, { "a": "a", "b": "c" }, { "a": "b", "b": "c", "off": true }],
+        "notes": [
+          { "x": 180, "y": 200, "text": "root port", "at": 1, "tone": "reply" },
+          { "x": 620, "y": 200, "text": "root port", "at": 1, "tone": "reply" },
+          { "x": 230, "y": 90, "text": "designated", "at": 2 },
+          { "x": 570, "y": 90, "text": "designated", "at": 2 },
+          { "x": 510, "y": 350, "text": "alternate", "at": 3, "tone": "ask" }
+        ]
+      }
+    },
+    {
+      "say": ["RSTP also has fewer port states.", "Discarding means that the port is blocked. Learning means that it fills its MAC table. Forwarding means that it carries traffic."],
+      "see": {
+        "type": "points",
+        "title": "Port states in RSTP",
+        "items": [
+          { "at": 2, "term": "Discarding", "text": "No normal traffic" },
+          { "at": 2, "term": "Learning", "text": "Learns MAC addresses, no traffic yet" },
+          { "at": 2, "term": "Forwarding", "text": "Everything works" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "A port with a laptop or a decoder cannot make a loop. So why should it wait?",
+        "Set it as an edge port, and it forwards at once.",
+        "Never do this on a port that leads to another switch."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "sw", "kind": "switch", "x": 330, "y": 210, "label": "Switch" },
+          { "id": "d", "kind": "decoder", "x": 620, "y": 110, "label": "Decoder" },
+          { "id": "o", "kind": "switch", "x": 620, "y": 320, "label": "Other switch" }
+        ],
+        "links": [{ "a": "sw", "b": "d" }, { "a": "sw", "b": "o" }],
+        "notes": [{ "x": 480, "y": 105, "text": "edge port", "at": 2, "tone": "reply" }, { "x": 420, "y": 340, "text": "not an edge port", "at": 3, "tone": "ask" }],
+        "flows": [{ "path": ["sw", "d"], "text": "at once", "at": 2, "to": 3, "tone": "reply" }]
+      }
+    },
+    {
+      "say": [
+        "What if somebody connects a small switch to an edge port? That could create a loop.",
+        "BPDU guard protects you. When a BPDU arrives on an edge port, the switch shuts that port.",
+        "On M4250 switches, BPDU guard is off by default, so you must turn it on."
+      ],
+      "see": {
+        "type": "table",
+        "title": "Commands",
+        "head": ["Command", "Where"],
+        "rows": [
+          { "at": 1, "cells": ["spanning-tree edgeport", "On the port"] },
+          { "at": 2, "cells": ["spanning-tree bpduguard", "For the switch"], "tone": "reply" },
+          { "at": 3, "cells": ["show spanning-tree", "To check"] }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "Which port should be an edge port?",
+      "options": ["A port with a decoder", "A port to another switch", "Every port"],
+      "answer": 0,
+      "why": "A single host cannot make a loop, so its port may forward at once."
+    },
+    {
+      "q": "What is an alternate port?",
+      "options": ["A port with a different speed", "A blocked port that is ready to take over", "A port for Wi-Fi"],
+      "answer": 1,
+      "why": "It is the spare path in Rapid Spanning Tree."
+    },
+    {
+      "q": "What does BPDU guard do?",
+      "options": ["It encrypts BPDUs", "It makes the root bridge faster", "It shuts an edge port when a BPDU arrives"],
+      "answer": 2,
+      "why": "A BPDU means that a switch is connected where only a host should be."
+    }
+  ]
+}
