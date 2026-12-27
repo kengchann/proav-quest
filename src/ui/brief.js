@@ -1,8 +1,9 @@
 // The header, the displays in the room and the mission panel.
 import { $, mk, rich } from './dom.js';
-import { S, saveWorks, mission, chapter, lab, goalStates, heldMinutes, rank, streak } from './game.js';
+import { S, saveWorks, mission, chapter, lab, goalStates, heldMinutes, rank, streak, missionList } from './game.js';
 import { clockText } from '../engine/state.js';
 import { looks } from '../engine/commands/game.js';
+import { evaluate } from '../engine/traffic.js';
 
 function renderHeader() {
   const r = rank(), days = streak();
@@ -14,9 +15,14 @@ function renderHeader() {
   $('savenote').textContent = saveWorks ? 'Progress saves in this browser.' : 'This browser is not letting the game save. Progress will be lost when you close the page.';
 }
 function renderWall() {
-  const l = lab();
+  const l = lab(), { swamped } = evaluate(l);
   $('clock').textContent = clockText(l);
   $('wall').replaceChildren(...l.endpoints.filter(e => e.screen).map(e => {
+    if (!e.wants) {
+      const slow = swamped.includes(e.name), tile = mk('div', 'disp panel' + (slow ? ' slow' : ''));
+      tile.append(mk('div', 'pic', slow ? '…' : '✓'), mk('b', '', e.screen), mk('span', '', e.name), mk('em', '', slow ? 'Crawling' : 'Working'));
+      return tile;
+    }
     const frozen = e.status === 'none' && e.had, d = mk('div', 'disp ' + (frozen ? 'frozen' : e.status)), pic = mk('div', 'pic');
     pic.append(mk('i'));
     d.append(pic, mk('b', '', e.screen), mk('span', '', e.name), mk('em', '', { ok: 'Playing', degraded: 'Breaking up', flooding: 'Playing' }[e.status] || (frozen ? 'Frozen' : 'No picture')));
@@ -31,15 +37,23 @@ export function debriefNodes(m) {
 }
 function renderMission() {
   const m = mission(), c = chapter(), met = goalStates(), shown = S.hint[m.id] || 0, done = !!S.done[m.id];
-  $('chap').textContent = 'Chapter ' + c.number + ': ' + c.title + ', mission ' + m.id;
+  $('chap').textContent = 'Chapter ' + c.number + ': ' + c.title + ', mission ' + m.id + (m.boss ? ', boss' : '');
+  $('missions').replaceChildren(...missionList().map(x => {
+    const b = mk('button', (x.done ? 'done' : '') + (x.here ? ' here' : ''), (x.done ? '✓ ' : '') + x.id);
+    b.type = 'button'; b.dataset.id = x.id; b.disabled = !x.open; b.title = x.title;
+    b.setAttribute('aria-label', 'Mission ' + x.id + ', ' + x.title + (x.done ? ', done' : x.open ? '' : ', locked'));
+    if (x.here) b.setAttribute('aria-current', 'true');
+    return b;
+  }));
   $('mtitle').textContent = m.title;
   $('story').replaceChildren(...m.story.map(t => mk('p', '', t)));
-  $('facts').replaceChildren(...m.facts.map(t => mk('li', '', t)));
+  $('facts').replaceChildren(...m.facts.map(t => rich('li', t)));
   $('goals').replaceChildren(...m.goals.map((g, i) => {
     const li = mk('li', met[i] ? 'met' : ''), text = mk('span', '', g.text + '.');
     if (met[i]) text.append(mk('span', 'sr', ' Done.'));
-    else if (g.type === 'answer') text.append(mk('small', '', 'Type submit and the number'));
+    else if (g.type === 'answer') text.append(mk('small', '', 'Type submit and the answer'));
     else if (g.type === 'held') text.append(mk('small', '', Math.min(heldMinutes(), g.minutes) + ' of ' + g.minutes + ' minutes so far'));
+    else if (g.type === 'change') text.append(mk('small', '', 'Type tune, a display and a source'));
     li.append(text);
     return li;
   }));

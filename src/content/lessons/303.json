@@ -1,0 +1,31 @@
+{
+  "mission": 303,
+  "title": "Leaving takes time",
+  "scenes": [
+    {
+      "say": "When a display changes source it sends two messages: a leave for the old stream and a join for the new one.",
+      "see": { "type": "term", "prompt": ">", "lines": [["$", "tune DEC-1 ENC-2"], ["o", "DEC-1 leaves  239.1.1.1"], ["o", "DEC-1 joins   239.1.1.2"]] },
+      "try": "tune DEC-1 ENC-2"
+    },
+    {
+      "say": "The switch starts the new stream at once. But it does not stop the old one yet, because another device on that port might still be watching. So it waits.",
+      "see": { "type": "leave", "fast": false }
+    },
+    {
+      "say": "While it waits, both streams go down the same cable. If they do not fit, both lose packets and the picture breaks up.",
+      "see": { "type": "load", "label": "Port of the display, just after the change", "streams": [800, 800], "speed": 1000 },
+      "try": "show interface 0/5"
+    },
+    {
+      "say": "With fast leave, the switch stops the old stream the moment it hears the leave. Use it only where a port has one device.",
+      "see": { "type": "leave", "fast": true },
+      "try": "show igmpsnooping fast-leave"
+    }
+  ],
+  "quiz": {
+    "q": "Why does a switch normally wait before it stops a stream on a port?",
+    "options": ["The decoder needs time to start", "Another device on that port may still be watching", "To save power on the port"],
+    "answer": 1,
+    "why": "The switch only sees the port, not what is behind it. The wait gives other devices time to answer."
+  }
+}

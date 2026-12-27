@@ -48,7 +48,7 @@ function gameCommand(typed) {
   if (!cmd) return null;
   const rest = cmd.tokens.at(-1) === '<text>' && typed.length > 2 ? [typed[0], typed.slice(1).join(' ')] : typed;
   const args = cmd.tokens.slice(1).map((p, i) => rest[i + 1] === undefined ? undefined : PARAM[p](rest[i + 1]));
-  if (rest.length !== cmd.tokens.length || args.includes(undefined)) return { usage: 'Use it like this: ' + cmd.words + '\n' + cmd.about };
+  if (rest.length !== cmd.tokens.length || args.includes(undefined)) return { usage: 'Use it like this: ' + (cmd.usage || cmd.words) + '\n' + cmd.about };
   return { cmd, args };
 }
 
@@ -71,7 +71,7 @@ function nextWords(lab, typed, partial) {
 const showWords = words => words.map(([w, about]) => ('  ' + w.padEnd(19) + ' ' + about).trimEnd()).join('\n');
 
 export function help(lab) {
-  return 'Game commands, in any mode:\n' + showWords(GAME_CMDS.map(c => [c.words, c.about])) + '\n  man <command>   explain a switch command' +
+  return 'Game commands, in any mode:\n' + showWords(GAME_CMDS.map(c => [c.usage || c.words, c.about])) + '\n  man <command>   explain a switch command' +
     '\n\nSwitch commands: type ? to see what works in this mode, or a word and ?, like: show ?\nShort forms work: sh igmp is show igmpsnooping. Tab completes a word.';
 }
 function man(typed) {

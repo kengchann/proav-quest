@@ -1,8 +1,8 @@
 // Commands that belong to the game, not to a switch. They work in every mode and must be typed in full.
 import { clockText } from '../state.js';
-import { evaluate, moveEndpoint } from '../traffic.js';
+import { evaluate, moveEndpoint, changeSource } from '../traffic.js';
 
-const LOOKS = { ok: 'playing', degraded: 'breaking up', flooding: 'playing, but the whole VLAN is flooded' };
+const LOOKS = { ok: 'playing', degraded: 'breaking up', flooding: 'playing' };
 export const looks = (status, had) => LOOKS[status] || (had ? 'FROZEN' : 'no picture');
 export function duration(sec) {
   const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60;
@@ -13,8 +13,21 @@ const MAX_WAIT = 4 * 3600;
 export const GAME = [
   { words: 'wait <time>', about: 'Let time pass, for example: wait 10m', run: (ctx, [sec]) =>
     sec < 1 || sec > MAX_WAIT ? { err: 'Wait between 1 second and 4 hours, for example: wait 10m' } : { wait: sec } },
-  { words: 'streams', about: 'What the audience sees on every display', run: ({ lab }) => ({ out: 'Time ' + clockText(lab) + '\n' +
-    evaluate(lab).streams.map(s => { const e = lab.endpoints.find(x => x.name === s.receiver); return s.receiver.padEnd(12) + s.group.padEnd(13) + looks(s.status, e.had); }).join('\n') }) },
+  { words: 'streams', about: 'What the audience sees on every display', run: ({ lab }) => {
+    const { streams, swamped } = evaluate(lab), others = lab.endpoints.filter(e => e.screen && !e.wants);
+    return { out: ['Time ' + clockText(lab),
+      ...streams.map(s => { const e = lab.endpoints.find(x => x.name === s.receiver); return s.receiver.padEnd(12) + s.group.padEnd(13) + looks(s.status, e.had); }),
+      ...others.map(e => e.name.padEnd(12) + 'no video'.padEnd(13) + (swamped.includes(e.name) ? 'crawling' : 'working normally'))].join('\n') };
+  } },
+  { words: 'tune <name> <name>', usage: 'tune <display> <source>', about: 'Change the source of a display, for example: tune DEC-1 ENC-2', run: ({ lab }, [name, source]) => {
+    const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+    const ep = lab.endpoints.find(e => e.wants && same(e.name, name)), src = lab.endpoints.find(e => e.sends.length && same(e.name, source));
+    if (!ep) return { err: 'No display called ' + name + '. Here: ' + lab.endpoints.filter(e => e.wants).map(e => e.name).join(', ') };
+    if (!src) return { err: 'No source called ' + source + '. Here: ' + lab.endpoints.filter(e => e.sends.length).map(e => e.name).join(', ') };
+    if (ep.wants === src.sends[0].group) return { err: ep.name + ' is already on ' + src.name + '.' };
+    changeSource(lab, ep.name, src.sends[0].group);
+    return { out: ep.name + ' now asks for ' + src.name + ' (' + src.sends[0].group + ').' };
+  } },
   { words: 'connect <name>', about: 'Move the console to another switch', run: ({ lab }, [name]) => {
     const sw = Object.keys(lab.switches).find(n => n.toLowerCase() === name.toLowerCase());
     if (!sw) return { err: 'No switch called ' + name + '. Here: ' + Object.keys(lab.switches).join(', ') };

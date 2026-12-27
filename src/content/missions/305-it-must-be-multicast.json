@@ -1,0 +1,146 @@
+{
+  "id": 305,
+  "rev": 1,
+  "chapter": "stream-hall",
+  "title": "It must be multicast",
+  "xp": 100,
+  "story": [
+    "15:00. The balcony got its own switch this morning, with one new decoder on it. The two displays downstairs play. The balcony shows nothing.",
+    "\"It must be multicast,\" says the crew chief. \"We already checked IGMP twice.\" They are right: the IGMP settings on both switches are fine.",
+    "So start with a simpler question: can the balcony reach the encoder at all?"
+  ],
+  "facts": [
+    "Switch FOH-SW1 downstairs, 10.20.0.1. Switch BAL-SW2 on the balcony, 10.20.0.2.",
+    "Port 0/10 on one switch is cabled to port 0/10 on the other.",
+    "ENC-1 is downstairs, 10.20.0.11. DEC-3 is on the balcony. Video is on VLAN 20.",
+    "The querier is FOH-SW1. IGMP Plus and Auto-Trunk are off on both switches.",
+    "`connect BAL-SW2` moves your console to the balcony."
+  ],
+  "setup": {
+    "clock": "15:00",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video" },
+        "access": { "20": ["0/1-0/8"] },
+        "portConfig": { "0/10": { "member": [1, 20], "tagged": [20] } },
+        "mgmt": { "vlan": 20, "ip": "10.20.0.1" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 600,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20] }
+        }
+      },
+      {
+        "name": "BAL-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video" },
+        "access": { "20": ["0/1-0/8"] },
+        "mgmt": { "vlan": 20, "ip": "10.20.0.2" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 600,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.20.0.2", "interval": 60, "vlans": [] }
+        }
+      }
+    ],
+    "links": [{ "a": ["FOH-SW1", "0/10"], "b": ["BAL-SW2", "0/10"] }],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:20:00:00:00:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 600 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "FOH-SW1",
+        "port": "0/5",
+        "ip": "10.20.0.21",
+        "mac": "02:20:00:00:00:21",
+        "wants": "239.1.1.1",
+        "screen": "Stage"
+      },
+      {
+        "name": "DEC-2",
+        "kind": "decoder",
+        "sw": "FOH-SW1",
+        "port": "0/6",
+        "ip": "10.20.0.22",
+        "mac": "02:20:00:00:00:22",
+        "wants": "239.1.1.1",
+        "screen": "Foyer"
+      },
+      {
+        "name": "DEC-3",
+        "kind": "decoder",
+        "sw": "BAL-SW2",
+        "port": "0/5",
+        "ip": "10.20.0.23",
+        "mac": "02:20:00:00:00:23",
+        "wants": "239.1.1.1",
+        "screen": "Balcony"
+      }
+    ]
+  },
+  "goals": [
+    { "type": "ping", "text": "BAL-SW2 can ping the encoder, 10.20.0.11", "from": "BAL-SW2", "ip": "10.20.0.11" },
+    { "type": "held", "text": "Every display plays for 15 minutes without a break", "minutes": 15 }
+  ],
+  "commands": [
+    "connect BAL-SW2",
+    "ping 10.20.0.11",
+    "enable",
+    "show igmpsnooping querier vlan 20",
+    "show vlan 20",
+    "connect FOH-SW1",
+    "streams"
+  ],
+  "hints": [
+    "Type `connect BAL-SW2`, then `ping 10.20.0.11`. A ping is not multicast. If it fails too, IGMP is not the first thing to fix.",
+    "Everything for the balcony goes over port 0/10. Compare `show vlan 20` on both switches, and look at that port.",
+    "BAL-SW2 does not carry VLAN 20 on its uplink. On BAL-SW2: `enable`, `configure`, `interface 0/10`, `vlan participation include 20`, `vlan tagging 20`. Then `ping 10.20.0.11` from the # prompt, and `wait 15m`."
+  ],
+  "debrief": [
+    "The balcony end of the link was not a member of VLAN 20. FOH-SW1 sent the video VLAN with a tag, and BAL-SW2 threw it away. Nothing on VLAN 20 could cross: no video, no joins, no roll call, and no ping.",
+    "IGMP was fine all along. The balcony saw no querier because the querier's question never arrived, which looks just like an IGMP fault.",
+    "A ping takes ten seconds and splits the problem in half. If ordinary traffic does not get through, fix that first. If it does, then look at multicast."
+  ],
+  "askCustomer": [
+    "Can any device on the far switch ping the encoder, on the same VLAN?",
+    "Which VLANs are carried on the link between the switches, checked at both ends?"
+  ]
+}

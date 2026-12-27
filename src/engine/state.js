@@ -12,6 +12,9 @@ export function expandPorts(text) {
   return Array.from({ length: to - from + 1 }, (_, i) => base + (from + i));
 }
 
+// The last source change somebody made: when, on which display, and who was still watching the old source.
+export const noChange = () => ({ at: null, name: null, left: [] });
+
 function makeSwitch(spec) {
   const ports = {};
   for (const name of expandPorts(spec.ports)) {
@@ -24,7 +27,7 @@ function makeSwitch(spec) {
     for (const p of list.flatMap(expandPorts)) Object.assign(ports[p], { pvid: Number(id), member: [Number(id)] });
   }
   for (const [p, change] of Object.entries(spec.portConfig || {})) Object.assign(ports[p], clone(change));
-  return { name: spec.name, model: spec.model, ports, vlans, igmp: clone(spec.igmp) };
+  return { name: spec.name, model: spec.model, ports, vlans, igmp: clone(spec.igmp), ...(spec.mgmt && { mgmt: clone(spec.mgmt) }) };
 }
 
 export function makeLab(mission) {
@@ -42,6 +45,7 @@ export function makeLab(mission) {
     queriers: [],                 // active queriers at the last look, as "switch|vlan"
     nextQuery: null,
     okSince: null,                // when every stream last became ok, or null
+    change: noChange(),
     booted: false,
     console: { sw: s.switches[0].name, mode: 'user', ports: [] }
   };

@@ -1,7 +1,7 @@
 // "show" commands. Output is always built from the state of the switch.
 // Names, fields and layouts follow NETGEAR's M4250/M4350 CLI manual (202-12843-05). docs/VERIFY.md lists
 // what the manual leaves open and the fields this simulator leaves out.
-import { portUp, vlanOf, queries, subscribers } from '../traffic.js';
+import { portUp, vlanOf, queries, subscribers, rates, answers, heardQuerier } from '../traffic.js';
 
 const row = (label, value) => label.padEnd(47, '.') + ' ' + value;
 const onOff = b => b ? 'Enable' : 'Disable';
@@ -55,10 +55,11 @@ export const SHOW = [
     row('Querier Timeout', 60)
   ].join('\n') }) },
 
-  { modes, words: 'show igmpsnooping querier vlan <vlan>', about: 'Is this switch the querier on one VLAN', run: ({ sw }, [id]) => sw.vlans[id] ? { out: [
+  { modes, words: 'show igmpsnooping querier vlan <vlan>', about: 'Is this switch the querier on one VLAN', run: ({ lab, sw }, [id]) => sw.vlans[id] ? { out: [
     row('VLAN ID', id),
     row('VLAN Admin Mode', onOff(sw.igmp.querier.vlans.includes(id))),
-    row('VLAN Operational State', queries(sw, id) ? 'Querier' : 'Non-Querier')
+    row('VLAN Operational State', queries(sw, id) ? 'Querier' : 'Non-Querier'),
+    row('Last Querier Address', heardQuerier(lab, sw.name, id) || 'None')
   ].join('\n') } : noVlan(id) },
 
   { modes, words: 'show igmpsnooping fast-leave', about: 'Fast leave on each port. For a VLAN, use show igmpsnooping and its number', run: ({ sw }) => ({ out:
@@ -89,6 +90,19 @@ export const SHOW = [
   { modes, words: 'show port all', about: 'Link and speed of every port', run: ({ lab, sw }) => ({ out: table(
     [['', '', 'Admin', 'Physical', 'Physical', 'Link', 'Link', 'LACP', 'Actor'], ['Intf', 'Type', 'Mode', 'Mode', 'Status', 'Status', 'Trap', 'Mode', 'Timeout']],
     Object.entries(sw.ports).map(([p, x]) => { const up = portUp(lab, sw.name, p); return [p, '', onOff(x.admin), 'Auto', up ? x.speed + ' Full' : '', up ? 'Up' : 'Down', 'Enable', 'Enable', 'long']; })) }) },
+
+  { modes, words: 'show interface <port>', about: 'How much one port is sending and receiving', run: ({ lab, sw }, [p]) => {
+    if (!sw.ports[p]) return { err: 'There is no port ' + p + ' on ' + sw.name + '.' };
+    const { tx, rx } = rates(lab, sw.name, p);
+    return { out: row('Received Rate (Mbps)', rx) + '\n' + row('Transmitted Rate (Mbps)', tx) };
+  } },
+
+  { modes: ['user', 'priv'], words: 'ping <ip>', about: 'Ask one address for an answer. This is ordinary traffic, not multicast', run: ({ lab, sw }, [ip]) => {
+    if (!sw.mgmt) return { err: 'In this mission the switch has no IP address, so it cannot ping.' };
+    const ok = answers(lab, sw.name, ip), ms = ok ? 1 : 0;
+    return { out: 'Pinging ' + ip + ' with 0 bytes of data:\n' + (ok ? 'Received response for icmp_seq = 0. time = 1000 usec\n' : '') + '----' + ip + ' PING statistics----\n1 packets transmitted, ' +
+      (ok ? '1 packets received, 0% packet loss' : '0 packets received, 100% packet loss') + '\nround-trip (msec) min/avg/max = ' + [ms, ms, ms].join('/') };
+  } },
 
   { modes, words: 'show mac-addr-table', about: 'Which device is on which port', run: ({ lab, sw }) => ({ out:
     table([['VLAN ID', 'MAC Address', 'Interface', 'Interface Index', 'Status']], learned(lab, sw).map(e => [vlanOf(lab, e), e.mac.toUpperCase(), e.port, Object.keys(sw.ports).indexOf(e.port) + 1, 'Learned'])) }) },

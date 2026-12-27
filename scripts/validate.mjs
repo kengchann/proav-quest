@@ -37,6 +37,11 @@ export function missionProblems(m, chapters) {
   for (const e of s.endpoints) need(has(e.sw, e.port), e.name + ' is on ' + e.sw + ' port ' + e.port + ', which does not exist');
   for (const l of s.links || []) for (const x of [l.a, l.b]) need(has(...x), 'a link uses ' + x.join(' port ') + ', which does not exist');
   const names = s.endpoints.map(e => e.name);
+  for (const g of m.goals || []) {
+    for (const n of g.names || []) need(names.includes(n), 'the ' + g.type + ' goal names ' + n + ', which does not exist');
+    if (g.type === 'ping') need(!!s.switches.find(x => x.name === g.from)?.mgmt, 'the ping goal starts from ' + g.from + ', which has no mgmt address');
+  }
+  for (const sw of s.switches) if (sw.mgmt) need(isText(sw.mgmt.ip) && (sw.mgmt.vlan === 1 || !!(sw.vlans || {})[sw.mgmt.vlan]), sw.name + ': mgmt needs an ip and a VLAN that exists');
   need(new Set(names).size === names.length, 'two devices share a name');
   if (!bad.length) {
     try {

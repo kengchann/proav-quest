@@ -1,0 +1,132 @@
+{
+  "id": 304,
+  "rev": 1,
+  "chapter": "stream-hall",
+  "title": "One leaves, both go dark",
+  "xp": 100,
+  "story": [
+    "16:45 in the lobby. Two displays stand side by side and show the same source. When the crew changes one of them, the other one goes black.",
+    "It comes back by itself, sometimes in seconds, sometimes after nearly two minutes. The display above the bar never has the problem.",
+    "The crew has already swapped the decoder. Find what the two lobby displays have in common."
+  ],
+  "facts": [
+    "Switch FOH-SW1. Video is on VLAN 20. The free port 0/7 is ready for video.",
+    "The drawing shows one device on each port.",
+    "Fast leave is on for the display ports, 0/5 to 0/8. Each stream is 400 Mbps.",
+    "IGMP Plus and fast leave auto-assignment are off. The querier asks every 120 seconds.",
+    "`tune LOBBY-1 ENC-2` changes a source. `move LOBBY-1 0/7` moves a cable."
+  ],
+  "setup": {
+    "clock": "16:45",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video" },
+        "access": { "20": ["0/1-0/8"] },
+        "portConfig": { "0/5": { "fastLeave": true }, "0/6": { "fastLeave": true }, "0/7": { "fastLeave": true }, "0/8": { "fastLeave": true } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 600,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 120, "vlans": [20] }
+        }
+      }
+    ],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:20:00:00:00:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 400 }]
+      },
+      {
+        "name": "ENC-2",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/2",
+        "ip": "10.20.0.12",
+        "mac": "02:20:00:00:00:12",
+        "sends": [{ "group": "239.1.1.2", "mbps": 400 }]
+      },
+      {
+        "name": "LOBBY-1",
+        "kind": "decoder",
+        "sw": "FOH-SW1",
+        "port": "0/5",
+        "ip": "10.20.0.21",
+        "mac": "02:20:00:00:00:21",
+        "wants": "239.1.1.1",
+        "screen": "Lobby left"
+      },
+      {
+        "name": "LOBBY-2",
+        "kind": "decoder",
+        "sw": "FOH-SW1",
+        "port": "0/5",
+        "ip": "10.20.0.22",
+        "mac": "02:20:00:00:00:22",
+        "wants": "239.1.1.1",
+        "screen": "Lobby right"
+      },
+      {
+        "name": "BAR",
+        "kind": "decoder",
+        "sw": "FOH-SW1",
+        "port": "0/6",
+        "ip": "10.20.0.23",
+        "mac": "02:20:00:00:00:23",
+        "wants": "239.1.1.1",
+        "screen": "Bar"
+      }
+    ]
+  },
+  "goals": [
+    { "type": "answer", "text": "Find the port that has two devices on it", "value": "0/5" },
+    {
+      "type": "change",
+      "text": "With both lobby displays on the same source, change one while the other keeps playing",
+      "names": ["LOBBY-1", "LOBBY-2"]
+    }
+  ],
+  "commands": [
+    "enable",
+    "tune LOBBY-1 ENC-2",
+    "streams",
+    "show mac-addr-table",
+    "show igmpsnooping group",
+    "show igmpsnooping fast-leave",
+    "wait 2m"
+  ],
+  "hints": [
+    "Make it happen: `tune LOBBY-1 ENC-2`, then `streams`. Now type `enable` and `show mac-addr-table`, and compare it with the drawing.",
+    "Port 0/5 has two MAC addresses, so there is a small switch behind it that nobody drew. Fast leave expects one device on a port. What does it do when one of two leaves?",
+    "There are two ways. Give one display a port of its own: `move LOBBY-2 0/7`. Or turn fast leave off on the shared port: `configure`, `interface 0/5`, `no set igmp fast-leave`. Put both displays on the same source, let every picture come back (`wait 2m`), then `tune` one of them."
+  ],
+  "debrief": [
+    "A small unmanaged switch was hidden behind port 0/5, with both lobby displays on it. With fast leave on, the first leave made the switch stop the stream for the whole port, although the second display was still watching.",
+    "The picture came back when the querier asked its next question and the second display answered. That is why the time was different on every try.",
+    "Moving one display to its own port is the better fix: one device on each port, and fast leave stays on. Turning fast leave off on the shared port also works and needs no cable, but then a source change can briefly put the old and the new stream on that port together, as in the last mission.",
+    "So fast leave is right for a port with one device, and wrong for a port with more."
+  ],
+  "askCustomer": [
+    "Is there anything between the switch and the display, such as a small switch or a wall plate?",
+    "When one display goes dark, did somebody just change a different display?"
+  ]
+}

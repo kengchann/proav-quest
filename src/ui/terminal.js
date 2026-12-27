@@ -1,6 +1,6 @@
 // The console: input, output, history and Tab.
 import { $, mk, toast, isPhone } from './dom.js';
-import { S, lab, mission, run } from './game.js';
+import { S, lab, mission, run, nextMission } from './game.js';
 import { debriefNodes } from './brief.js';
 import { clockText } from '../engine/state.js';
 import { promptOf, complete } from '../engine/cli.js';
@@ -41,7 +41,7 @@ export function setInput(text) {
   input.focus({ preventScroll: true });
   input.setSelectionRange(text.length, text.length);
 }
-const said = { none: 'froze', ok: 'picture is back', degraded: 'is breaking up', flooding: 'is playing, but the network is flooded' };
+const said = { none: 'froze', ok: 'picture is back', degraded: 'is breaking up', flooding: 'picture is back' };
 
 export function submitLine() {
   const line = input.value;
@@ -66,6 +66,9 @@ export function submitLine() {
 function finish(xp) {
   $('donexp').textContent = '+' + xp + ' XP';
   $('donemsg').replaceChildren(...debriefNodes(mission()));
+  const next = nextMission();
+  $('donenext').hidden = !next;
+  if (next) $('donenext').textContent = 'Next: ' + next.title;
   input.blur();
   $('done').showModal();
   $('done').scrollTop = 0;

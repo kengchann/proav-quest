@@ -16,6 +16,11 @@ Nothing here has been tried on a real switch. When you try something, write down
 | 5 | `end` leaves any mode. The game accepts it and says it is not in the manual | Not in the manual. It gives `exit` and Ctrl-Z (p. 23) |
 | 6 | `show vlan` with no number lists the VLANs. The game accepts it and says so | The manual only shows it with a VLAN number or `private-vlan` (p. 553) |
 | 7 | `vlan <number>` works in both Config and VLAN mode | The command page says Config mode (p. 540). A sample configuration in the same manual uses it in VLAN mode |
+| 8 | With auto-assignment off, fast leave can be on for one port and off for the next (303, 304, 306) | Port and VLAN commands exist (p. 770). How a port with fast leave off behaves on a VLAN with it on is not spelled out, so no mission depends on it |
+| 9 | A laptop or touch panel becomes slow when hundreds of Mbps of unwanted video reach it (301) | Depends on the device. The flooding itself follows from p. 768 |
+| 10 | A switch can ping from its own address on VLAN 20 (305, 306) | `ping` is on p. 327. The missions assume that management runs on VLAN 20 |
+
+Some settings are **on by default** on a real switch, and the missions say that they are off: IGMP Plus (p. 778), fast leave auto-assignment (p. 771) and Auto-Trunk (p. 539). With them on, several of these faults would not happen in the first place.
 
 The manual disagrees with itself in two places:
 
@@ -35,6 +40,12 @@ The manual disagrees with itself in two places:
 | `enable`, `configure`, `vlan database`, `exit`, Ctrl-Z, and the prompts | 20, 23 |
 | `interface 0/2` and `interface 0/2-0/4`. There is no `interface range` | 23 |
 | `shutdown`, `no shutdown` | 484 |
+| `set igmp fast-leave` and its `no` form on a port, and with a VLAN number in VLAN mode. Use it only where one host is connected to each port. **Missions 303 and 304 depend on this** | 770 |
+| After a leave, a switch without fast leave waits for the max response time before it removes the port. **Mission 303 depends on this** | 789 |
+| `set igmp`, `no set igmp` in Config mode | 768, 769 |
+| `vlan participation exclude`, `no vlan pvid`, `no vlan tagging` | 543, 551 |
+| `ping <ip>` at the `>` and `#` prompts, with an example of a timeout | 327, 329 |
+| `show interface <port>`, with received and transmitted rates in Mbps | 261, 262 |
 | `vlan participation include`, `vlan pvid`, `vlan tagging`, in Interface mode | 543, 550, 551 |
 | `show` works from every mode except the `>` prompt, where only some commands do, such as `show vlan <vlan>` | 14, 553 |
 | `\| include "text"`, ignoring capital letters | 15, 253 |
@@ -48,9 +59,10 @@ The manual lists the fields but shows no example, so order, spacing and Enable o
 Fields the manual lists and the game leaves out, because it does not simulate them:
 
 - `show igmpsnooping`: Multicast Control Frame Count
-- `show igmpsnooping querier vlan <vlan>`: max response time, election, VLAN address, version, last querier, and the settings of the whole switch
+- `show interface <port>`: everything except the two rates. The manual's own example does not show the rates, only its list of fields does
+- `show igmpsnooping querier vlan <vlan>`: max response time, election, VLAN address, version of the last querier, and the settings of the whole switch
 
-Fields shown with a fixed value: querier version 1 and timeout 60 (the manual's defaults), `IGMPv2` in the group table, Auto, Link Trap, LACP and Timeout in `show port all`, frame types, filtering, GVRP and priority in `show vlan port`, and Interface Index (the port's position).
+Fields shown with a fixed value: querier version 1 and timeout 60 (the manual's defaults), `IGMPv2` in the group table, Auto, Link Trap, LACP and Timeout in `show port all`, frame types, filtering, GVRP and priority in `show vlan port`, Interface Index (the port's position), and the ping time. `None` as the last querier address is a guess.
 
 ## 4. Simplifications in the traffic model
 
@@ -61,10 +73,10 @@ These are choices, not claims about the switch. Later missions rely on them.
 | Joins between switches | Every snooping switch in the VLAN learns a join, without needing a querier or router port | 305, 306 |
 | Traffic towards the querier | Streams are not sent to the querier's port as extra load | 306 |
 | Leave without fast leave | The switch keeps sending for up to Max Response Time (120 s) | 303, 304 |
-| Fast leave | On if either the VLAN or the port has it. In the manual the port wins over the VLAN, and auto-assignment is on by default (p. 771). The game has auto-assignment off | 303, 304 |
+| Fast leave | On if either the VLAN or the port has it. In the manual the port wins over the VLAN (p. 771). The game has auto-assignment off | 303, 304 |
 | Querier version | Not simulated. The manual's default is 1, and fast leave needs IGMPv2 (p. 770) | 303 |
-| Snooping per port | `set igmp interfacemode` is not in the game yet | 301 |
-| Snooping for the whole switch | It is on. There is no command to change it in the game yet | 301 |
+| Snooping per port | `set igmp interfacemode` is not in the game yet | none |
+| Two devices on one port | The unmanaged switch between them passes everything on and adds no delay or limit of its own | 304, 306 |
 | Overload | A port over its speed breaks up every stream on it | 303, 306 |
 | Untagged frames from a device | They enter the port's PVID, but only if the port is a member of that VLAN | 202, 306 |
 

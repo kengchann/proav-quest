@@ -1,0 +1,118 @@
+{
+  "id": 303,
+  "rev": 1,
+  "chapter": "stream-hall",
+  "title": "The channel surfer",
+  "xp": 80,
+  "story": [
+    "19:10 in the theatre. The operator switches the stage display between the camera and the slides, and every time the picture breaks up into blocks.",
+    "After about two minutes it is clean again, until the next change. The operator is sure that the new decoder is broken.",
+    "Make a source change that nobody in the audience can see."
+  ],
+  "facts": [
+    "Switch FOH-SW1. Video is on VLAN 20, and every port runs at 1000 Mbps.",
+    "ENC-1 is the camera and ENC-2 the slides. Each stream is 800 Mbps.",
+    "DEC-1 and DEC-2 each have a port of their own.",
+    "IGMP Plus and fast leave auto-assignment are off. A querier is running.",
+    "You are the operator too: `tune DEC-1 ENC-2` changes a source."
+  ],
+  "setup": {
+    "clock": "19:10",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video" },
+        "access": { "20": ["0/1-0/8"] },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 600,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20] }
+        }
+      }
+    ],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:20:00:00:00:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 800 }]
+      },
+      {
+        "name": "ENC-2",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/2",
+        "ip": "10.20.0.12",
+        "mac": "02:20:00:00:00:12",
+        "sends": [{ "group": "239.1.1.2", "mbps": 800 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "FOH-SW1",
+        "port": "0/5",
+        "ip": "10.20.0.21",
+        "mac": "02:20:00:00:00:21",
+        "wants": "239.1.1.1",
+        "screen": "Stage"
+      },
+      {
+        "name": "DEC-2",
+        "kind": "decoder",
+        "sw": "FOH-SW1",
+        "port": "0/6",
+        "ip": "10.20.0.22",
+        "mac": "02:20:00:00:00:22",
+        "wants": "239.1.1.1",
+        "screen": "Foyer"
+      }
+    ]
+  },
+  "goals": [
+    { "type": "answer", "text": "Find how many seconds VLAN 20 may keep sending a stream after a display leaves it", "value": "120" },
+    { "type": "fastleave", "text": "Fast leave is on for every display", "vlan": 20 },
+    { "type": "change", "text": "Change a source while every picture stays clean" }
+  ],
+  "commands": [
+    "enable",
+    "tune DEC-1 ENC-2",
+    "streams",
+    "show interface 0/5",
+    "show igmpsnooping group",
+    "show igmpsnooping 20",
+    "vlan database",
+    "set igmp ?"
+  ],
+  "hints": [
+    "Type `enable`, then `tune DEC-1 ENC-2`, and at once `show igmpsnooping group`. How many streams is port 0/5 getting?",
+    "Two streams of 800 do not fit in a port of 1000. In `show igmpsnooping 20`, Max Response Time is how long the switch waits before it stops the old one. Which setting would skip the wait?",
+    "From the # prompt: `vlan database`, `set igmp fast-leave 20`, `exit`. Wait until the picture is clean (`wait 2m`), then change the source again with `tune`."
+  ],
+  "debrief": [
+    "The decoder left the old stream and joined the new one straight away. But the switch did not stop the old stream at once. It first gave other devices on that port up to 120 seconds to say that they were still watching.",
+    "For those two minutes, 1600 Mbps tried to fit in a 1000 Mbps port, so both streams lost packets.",
+    "Fast leave skips the wait. It is safe here because each port has exactly one decoder. Remember that condition: the next mission is about what happens without it."
+  ],
+  "askCustomer": [
+    "Does the picture break up only just after a source change, and does it clear by itself?",
+    "Is there exactly one decoder on each switch port, with nothing in between?"
+  ]
+}

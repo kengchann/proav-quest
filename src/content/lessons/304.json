@@ -1,0 +1,38 @@
+{
+  "mission": 304,
+  "title": "One port, two displays",
+  "scenes": [
+    {
+      "say": "Fast leave has one rule: one device on each port. The switch hears a leave, stops the stream, and nobody else is hurt.",
+      "see": { "type": "leave", "fast": true }
+    },
+    {
+      "say": "Now put a small switch behind the port, with two displays on it. One leaves. The big switch stops the stream for the whole port, and the other display goes dark too.",
+      "see": { "type": "leave", "fast": true, "shared": true }
+    },
+    {
+      "say": "With fast leave off, the switch asks first. The second display answers, and its picture stays.",
+      "see": { "type": "leave", "fast": false, "shared": true }
+    },
+    {
+      "say": "Drawings are often out of date. The MAC table is not. Two addresses on one port mean two devices.",
+      "see": {
+        "type": "term",
+        "prompt": "(DEMO-SW) #",
+        "lines": [
+          ["$", "show mac-addr-table vlan 30"],
+          ["o", "MAC Address        Interface  Status"],
+          ["o", "02:30:00:00:00:01  0/3        Learned"],
+          ["o", "02:30:00:00:00:02  0/3        Learned"]
+        ]
+      },
+      "try": "show mac-addr-table"
+    }
+  ],
+  "quiz": {
+    "q": "Two displays share one switch port. What is the risk of fast leave on that port?",
+    "options": ["Both displays always get the same picture", "When one display leaves a stream, the other one loses it too", "The port becomes slower"],
+    "answer": 1,
+    "why": "Fast leave stops the stream for the whole port at the first leave, without asking who else is there."
+  }
+}

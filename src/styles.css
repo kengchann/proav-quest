@@ -34,11 +34,19 @@ h1 span{color:var(--amber)}
 .disp b{color:var(--ink);font-weight:600}
 .disp em{font-style:normal;color:var(--teal);font-weight:600}
 .disp.frozen em,.disp.none em{color:var(--red)}
-.disp.degraded em,.disp.flooding em{color:var(--amber)}
+.disp.degraded em{color:var(--amber)}
+.disp.panel .pic{display:grid;place-items:center;background:#17302b;color:var(--teal);font-size:26px;font-weight:700}
+.disp.panel.slow .pic{background:#3b1f1a;color:var(--red)}
+.disp.panel.slow em{color:var(--red)}
 @keyframes pan{to{background-position:100% 0}}
 
 main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;padding-block:18px;align-items:start}
 .brief{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:12px}
+.missions{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.missions button{min-height:44px;padding:0 2px;border-radius:8px;border:1px solid var(--line);background:var(--deep);font:600 14px var(--mono)}
+.missions button.done{color:var(--teal);border-color:var(--teal)}
+.missions button.here{outline:2px solid var(--amber);outline-offset:1px}
+.missions button:disabled{opacity:.45;cursor:not-allowed}
 .chap{color:var(--amber);font-weight:600;font-size:14px}
 .brief h2{font-size:clamp(26px,3vw,34px);line-height:1.1;letter-spacing:-.02em}
 #story,.debrief,#donemsg{display:grid;gap:8px}
@@ -109,6 +117,12 @@ dialog::backdrop{background:#050404d9}
 .net .video{fill:var(--amber)}.net .ask{fill:var(--red)}.net .answer{fill:var(--teal)}
 .net .timer{font:700 20px var(--mono);fill:var(--teal)}
 .net .timer.low{fill:var(--red)}
+.net .tag{font:700 15px var(--mono);fill:#241500}
+.load{width:min(560px,100%);display:grid;gap:12px;font-size:18px}
+.load .bar{position:relative;display:flex;height:64px;border:2px solid var(--line);border-radius:6px;background:var(--panel)}
+.load .bar i{width:0;display:grid;place-items:center;overflow:hidden;font:700 18px var(--mono);color:#241500;background:var(--amber);border-right:2px solid var(--deep);transition:width .7s}
+.load .bar.over i{background:var(--red)}
+.load .limit{position:absolute;inset-block:-10px;width:3px;background:var(--ink)}
 .net .call{fill:var(--amber)}
 .tm{width:min(620px,100%);font:15px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 .tm .pr{color:var(--teal)}.tm .o{color:var(--dim)}

@@ -13,6 +13,9 @@ const DEEP = ['priv', 'vlan', 'config', 'if'];
 for (const [line, modes, page] of [
   ['configure', ['priv'], 23], ['vlan database', ['priv'], 23],
   ['set igmp 20', ['vlan'], 768], ['no set igmp 20', ['vlan'], 769],
+  ['set igmp', ['config'], 768], ['no set igmp', ['config'], 769],
+  ['set igmp fast-leave 20', ['vlan'], 770], ['no set igmp fast-leave 20', ['vlan'], 770], ['set igmp fast-leave', ['if'], 770], ['no set igmp fast-leave', ['if'], 770],
+  ['vlan participation exclude 20', ['if'], 543], ['no vlan pvid', ['if'], 551], ['no vlan tagging 20', ['if'], 551], ['show interface 0/1', DEEP, 261],
   ['set igmp querier', ['config'], 786], ['no set igmp querier', ['config'], 786],
   ['set igmp querier 20', ['vlan'], 786], ['no set igmp querier 20', ['vlan'], 786],
   ['set igmp querier address 10.20.0.9', ['config'], 786],
@@ -25,6 +28,11 @@ for (const [line, modes, page] of [
   ['show vlan 20', ['user', ...DEEP], 553], ['show vlan port all', ['user', ...DEEP], 555], ['show vlan port 0/1', ['user', ...DEEP], 555]
 ]) test('manual p. ' + page + ': ' + line, () => assert.deepEqual(worksIn(line), modes));
 
+test('manual p. 327: ping works at the > and # prompts', () => {
+  const lab = begin(mission(305));
+  assert.deepEqual(Object.keys(MODE).filter(k => runLine(play(lab, MODE[k]).lab, 'ping 10.20.0.11', {}).err === ''), ['user', 'priv']);
+  assert.match(play(lab, ['ping 10.20.0.99']).out, /^Pinging 10\.20\.0\.99 with 0 bytes of data:\n----10\.20\.0\.99 PING statistics----\n1 packets transmitted, 0 packets received, 100% packet loss\nround-trip \(msec\) min\/avg\/max = 0\/0\/0$/);
+});
 test('forms the manual does not have are refused', () => {
   for (const [mode, line] of [['config', 'interface range 0/1-0/4'], ['priv', 'show igmpsnooping querier 20'], ['priv', 'set igmp querier'], ['vlan', 'set igmp querier']]) errorOf(play(start(), MODE[mode]).lab, line);
 });
@@ -53,6 +61,6 @@ test('manual p. 772: a VLAN gets a 260 second membership interval by default', (
   assert.match(play(start(), [...MODE.vlan, 'vlan 30', 'set igmp 30', 'show igmpsnooping 30']).out, /Interval \(secs\)\.+ 260\n/));
 test('manual p. 786: with snooping off on the VLAN, its querier does nothing', () => {
   const on = play(start(), ['enable', 'configure', 'set igmp querier', 'exit', 'vlan database', 'set igmp querier 20']).lab;
-  assert.match(play(on, ['show igmpsnooping querier vlan 20']).out, /State\.+ Querier$/);
-  assert.match(play(on, ['no set igmp 20', 'show igmpsnooping querier vlan 20']).out, /State\.+ Non-Querier$/);
+  assert.match(play(on, ['show igmpsnooping querier vlan 20']).out, /State\.+ Querier$/m);
+  assert.match(play(on, ['no set igmp 20', 'show igmpsnooping querier vlan 20']).out, /State\.+ Non-Querier$/m);
 });

@@ -1,0 +1,42 @@
+{
+  "mission": 306,
+  "title": "Three reports, three clocks",
+  "scenes": [
+    {
+      "say": "When reports pile up, do not chase them all at once. Ask one question about each: when does it happen?",
+      "see": {
+        "type": "term",
+        "prompt": "?",
+        "lines": [
+          ["$", "Never worked"],
+          ["o", "Look at the port and its VLAN"],
+          ["$", "Stops after a steady time"],
+          ["o", "Look for a timer, and the querier"],
+          ["$", "Only when somebody changes source"],
+          ["o", "Look at leaves, and count the devices on the port"]
+        ]
+      }
+    },
+    {
+      "say": "Never worked: the port may be in the wrong VLAN. Being a member is not enough. The PVID decides where the frames of the device go.",
+      "see": { "type": "term", "prompt": "(DEMO-SW) (Interface 0/3)#", "lines": [["$", "vlan participation include 30"], ["$", "vlan pvid 30"]] },
+      "try": "show vlan port all"
+    },
+    {
+      "say": "Stops after a steady time: nobody is taking the roll call.",
+      "see": { "type": "querier", "present": false },
+      "try": "show igmpsnooping querier vlan 20"
+    },
+    {
+      "say": "Only after a change: the port may have two devices and fast leave.",
+      "see": { "type": "leave", "fast": true, "shared": true },
+      "try": "show mac-addr-table"
+    }
+  ],
+  "quiz": {
+    "q": "One display never worked, and all the others freeze after ten minutes. What is the best first guess?",
+    "options": ["One fault that causes both", "Two faults, because they happen at different times", "A broken encoder"],
+    "answer": 1,
+    "why": "Different timing usually means different causes. A broken encoder would stop its displays from the start."
+  }
+}

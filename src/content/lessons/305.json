@@ -1,0 +1,39 @@
+{
+  "mission": 305,
+  "title": "First, can they talk?",
+  "scenes": [
+    {
+      "say": "Two switches share one cable, but they have many VLANs. A tag on each frame says which VLAN it belongs to.",
+      "see": { "type": "trunk", "tagged": true }
+    },
+    {
+      "say": "Both ends must agree. If one end does not carry VLAN 20, every frame of that VLAN is thrown away there.",
+      "see": { "type": "trunk", "tagged": false },
+      "try": "show vlan 20"
+    },
+    {
+      "say": "Then the far side gets no video. It also gets no roll call from the querier, so it looks like an IGMP problem. It is not.",
+      "see": {
+        "type": "term",
+        "prompt": "(DEMO-SW2) #",
+        "lines": [["$", "show igmpsnooping querier vlan 30 | include Last"], ["o", "Last Querier Address........................... None"]]
+      },
+      "try": "show igmpsnooping querier vlan 20"
+    },
+    {
+      "say": "So test the simple thing first. A ping is ordinary traffic. If it fails, no multicast setting will help.",
+      "see": {
+        "type": "term",
+        "prompt": "(DEMO-SW2) #",
+        "lines": [["$", "ping 10.30.0.9"], ["o", "Pinging 10.30.0.9 with 0 bytes of data:"], ["o", "1 packets transmitted, 0 packets received, 100% packet loss"]]
+      },
+      "try": "ping 10.20.0.11"
+    }
+  ],
+  "quiz": {
+    "q": "A new decoder on a second switch shows nothing, and it cannot ping the encoder either. Where do you look first?",
+    "options": ["The IGMP timers", "The VLAN on the link between the switches", "Fast leave on the decoder's port"],
+    "answer": 1,
+    "why": "Ping is not multicast. If it fails too, the path itself is broken, and the link between the switches is the usual place."
+  }
+}

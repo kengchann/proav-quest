@@ -1,0 +1,30 @@
+{
+  "mission": 301,
+  "title": "Who asked for this?",
+  "scenes": [
+    {
+      "say": "Video for many screens is often sent as multicast: the encoder sends one stream, and the network copies it. But which ports should get a copy?",
+      "see": { "type": "join" }
+    },
+    {
+      "say": "A switch with IGMP snooping off has no idea who asked. So it plays safe and copies the stream to every port in the VLAN. That is called flooding.",
+      "see": { "type": "flood", "snooping": false }
+    },
+    {
+      "say": "The display is happy, but the laptop and the touch panel now have to deal with hundreds of megabits they do not need.",
+      "see": { "type": "load", "label": "Port of a laptop that shows no video", "streams": [400, 500], "speed": 1000 },
+      "try": "show interface 0/8"
+    },
+    {
+      "say": "With IGMP snooping on, the switch listens for joins. Only ports that asked get the stream.",
+      "see": { "type": "flood", "snooping": true },
+      "try": "show igmpsnooping 20"
+    }
+  ],
+  "quiz": {
+    "q": "Snooping is off on the video VLAN. Which device gets the stream?",
+    "options": ["Only the display that asked for it", "Every device on that VLAN", "Every device on every VLAN"],
+    "answer": 1,
+    "why": "Without snooping the switch floods the stream to the whole VLAN. Other VLANs do not get it."
+  }
+}

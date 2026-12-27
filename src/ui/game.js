@@ -1,5 +1,5 @@
 // Progress, saving, goals and XP. No drawing here: screens ask to be told when something changes.
-import { makeLab, usableLab } from '../engine/state.js';
+import { makeLab, usableLab, noChange } from '../engine/state.js';
 import { simulate } from '../engine/traffic.js';
 import { runLine } from '../engine/cli.js';
 import { goalMet } from '../engine/checks.js';
@@ -9,6 +9,11 @@ const RANKS = [[0, 'Cable Runner'], [150, 'Patch Tech'], [400, 'Stream Tech'], [
 
 const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
 const fresh = () => ({ xp: 0, done: {}, answers: {}, cur: DATA.missions[0].id, days: [], hint: {}, seen: {}, quiz: {}, sound: true, hist: [], labs: {} });
+// Missions open in order. One that was started before stays open, whatever comes in front of it later.
+function isOpen(s, id) {
+  const list = DATA.missions.filter(m => m.chapter === DATA.missions.find(x => x.id === id).chapter), i = list.findIndex(m => m.id === id);
+  return i === 0 || !!s.done[list[i - 1].id] || !!s.done[id] || !!s.seen[id];
+}
 // Take only what has the right shape, so damaged or old data can never break the game.
 function clean(saved) {
   const s = fresh();
@@ -22,7 +27,7 @@ function clean(saved) {
     if (!(Number.isInteger(s.hint[m.id]) && s.hint[m.id] >= 0 && s.hint[m.id] <= m.hints.length)) delete s.hint[m.id];
     if (!isObj(s.answers[m.id])) delete s.answers[m.id];
   }
-  if (!DATA.missions.some(m => m.id === s.cur)) s.cur = DATA.missions[0].id;
+  if (!DATA.missions.some(m => m.id === s.cur) || !isOpen(s, s.cur)) s.cur = DATA.missions[0].id;
   return s;
 }
 function load() { try { return clean(JSON.parse(localStorage.getItem(KEY))); } catch { return fresh(); } }
@@ -43,10 +48,18 @@ let checked = null;   // the lab we made or already looked at, so a saved one is
 export function lab() {
   const m = mission(), l = S.labs[m.id];
   if (l && l === checked) return l;
+  if (isObj(l) && l.change === undefined) l.change = noChange();   // saved before source changes existed
   const start = simulate(makeLab(m)).lab;
   if (l && l.rev === m.rev && usableLab(l, makeLab(m))) return checked = l;
   delete S.answers[m.id];
   return checked = S.labs[m.id] = start;
+}
+export const missionList = () => DATA.missions.filter(m => m.chapter === mission().chapter).map(m => ({ id: m.id, title: m.title, boss: !!m.boss, done: !!S.done[m.id], open: isOpen(S, m.id), here: m.id === S.cur }));
+export function nextMission() { const list = missionList(), i = list.findIndex(m => m.here); return list[i + 1] || null; }
+export function chooseMission(id) {
+  if (!DATA.missions.some(m => m.id === id) || !isOpen(S, id)) return false;
+  S.cur = id; lab(); changed();
+  return true;
 }
 export function resetMission() {
   delete S.labs[S.cur]; delete S.answers[S.cur];

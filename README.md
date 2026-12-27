@@ -2,7 +2,7 @@
 
 A free, game-like way to learn ProAV networking on a simulated switch.
 
-**Play: https://kengchann.github.io/proav-quest/** (phone or PC). One mission so far; progress saves in your own browser.
+**Play: https://kengchann.github.io/proav-quest/** (phone or PC). Chapter 3, The Stream Hall: six missions so far; progress saves in your own browser.
 
 Unofficial study project. Not affiliated with or endorsed by NETGEAR. The switch is simulated for learning: check the CLI manual before changing a live network. Finishing the game gives no certification.
 

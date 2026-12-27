@@ -125,7 +125,9 @@ export function evaluate(lab) {
     else if (g.flood) { status = 'flooding'; reason = 'snooping-off'; }
     return { receiver: ep.name, group: ep.wants, status, reason };
   });
-  return { streams, load };
+  // A laptop or touch panel only suffers from video that it never asked for.
+  const swamped = lab.endpoints.filter(e => !e.wants && !e.sends.length && load[e.sw + '|' + e.port] > 0).map(e => e.name);
+  return { streams, load, swamped };
 }
 
 export function simulate(before, seconds = 0) {
@@ -151,10 +153,37 @@ export function simulate(before, seconds = 0) {
   return { lab, events, ...result };
 }
 
+// What a port sends and receives right now, in Mbps. A port never moves more than its speed.
+export function rates(lab, sw, port) {
+  const { load } = evaluate(lab), far = linkAt(lab, sw, port), speed = lab.switches[sw].ports[port].speed;
+  const sent = endpointsAt(lab, sw, port).reduce((sum, e) => sum + e.sends.reduce((n, s) => n + s.mbps, 0), 0);
+  const cap = x => portUp(lab, sw, port) ? Math.min(x || 0, speed) : 0;
+  return { tx: cap(load[sw + '|' + port]), rx: cap(far ? load[far[0] + '|' + far[1]] : sent) };
+}
+// Can this switch and this address talk? Both directions must work.
+export function answers(lab, name, ip) {
+  const home = lab.switches[name].mgmt;
+  if (!home) return false;
+  if (home.ip === ip) return true;
+  const meets = (start, sw, vlan) => reach(lab, start).some(at => at.sw === sw && at.vlan === vlan), here = { sw: name, vlan: home.vlan, from: null };
+  const ep = lab.endpoints.find(e => e.ip === ip), other = Object.values(lab.switches).find(s => s.mgmt && s.mgmt.ip === ip);
+  if (ep) { const vlan = vlanOf(lab, ep); return vlan !== null && meets(here, ep.sw, vlan) && meets({ sw: ep.sw, vlan, from: ep.port }, name, home.vlan); }
+  return !!other && meets(here, other.name, other.mgmt.vlan) && meets({ sw: other.name, vlan: other.mgmt.vlan, from: null }, name, home.vlan);
+}
+// The address of the querier this switch hears on a VLAN, if it is not the querier itself.
+export function heardQuerier(lab, name, vlan) {
+  for (const key of activeQueriers(lab)) {
+    const [sw, v] = key.split('|');
+    if (sw !== name && reach(lab, { sw, vlan: Number(v), from: null }).some(at => at.sw === name && at.vlan === vlan)) return lab.switches[sw].igmp.querier.address;
+  }
+  return null;
+}
+
 // The two things a device can do. Both change the lab they are given.
 export function changeSource(lab, name, group) {
   const ep = lab.endpoints.find(e => e.name === name), old = ep.wants;
   ep.wants = group;
+  lab.change = { at: lab.now, name, left: lab.endpoints.filter(o => o !== ep && o.wants === old).map(o => o.name) };
   for (const at of old ? reachFrom(lab, ep) : []) {
     const m = lab.memberships.find(x => x.sw === at.sw && x.vlan === at.vlan && x.group === old && x.port === at.from);
     if (!m) continue;

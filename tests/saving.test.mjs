@@ -5,6 +5,7 @@ import { data } from './helpers.mjs';
 import { promptOf } from '../src/engine/cli.js';
 
 const KEY = 'proav-quest-v1', FIX = ['enable', 'configure', 'set igmp querier', 'exit', 'vlan database', 'set igmp querier 20', 'exit'];
+const ON_302 = { cur: 302, seen: { 302: true } };   // most of these tests play mission 302
 const store = new Map();
 let full = false;
 globalThis.DATA = data;
@@ -13,7 +14,7 @@ globalThis.localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) 
 // Loading the module again is what a refresh does.
 let n = 0;
 const refresh = () => import('../src/ui/game.js?load=' + ++n);
-const fresh = saved => { store.clear(); full = false; if (saved !== undefined) store.set(KEY, typeof saved === 'string' ? saved : JSON.stringify(saved)); return refresh(); };
+const fresh = saved => { store.clear(); full = false; store.set(KEY, typeof saved === 'string' ? saved : JSON.stringify(saved ?? ON_302)); return refresh(); };
 const type = (g, lines) => lines.map(l => g.run(l)).at(-1);
 
 test('a refresh in the middle of a mission keeps the switch, the clock and the answers', async () => {
@@ -107,10 +108,32 @@ test('damaged progress never breaks the game', async () => {
   for (const [name, text] of Object.entries(bad)) {
     const g = await fresh(text);
     try {
+      g.S.seen[302] = true; g.chooseMission(302);
       assert.match(promptOf(g.lab()), /^\(FOH-SW1\) (>|#|\()/, 'prompt');
       assert.ok(g.S.xp >= 0 && Number.isInteger(g.S.hint[302] || 0) && (g.S.hint[302] || 0) <= 3, 'numbers');
       g.nextHint(); g.rank(); g.streak(); g.resetMission();
       assert.equal(type(g, ['submit 600', ...FIX, 'wait 30m']).won, 80);
     } catch (e) { assert.fail('with ' + name + ': ' + e.message); }
   }
+});
+test('missions open in order, and a new player starts at the first', async () => {
+  const g = await fresh({}), open = () => g.missionList().filter(m => m.open).map(m => m.id);
+  assert.deepEqual([g.mission().id, open(), g.chooseMission(302), g.chooseMission(999)], [301, [301], false, false]);
+  assert.equal(type(g, ['enable', 'vlan database', 'set igmp 20']).won, 60);
+  assert.deepEqual([open(), g.nextMission().id, g.chooseMission(302), g.mission().id], [[301, 302], 302, true, 302]);
+});
+test('somebody who played 302 before 301 existed keeps it open, and their old lab still works', async () => {
+  let g = await fresh();
+  type(g, ['submit 600', ...FIX, 'wait 5m']);
+  const saved = JSON.parse(store.get(KEY)); delete saved.labs[302].change;
+  g = await fresh(saved);
+  assert.deepEqual([g.mission().id, g.lab().now, g.goalStates()], [302, 300, [true, true, false]]);
+  assert.equal(type(g, ['wait 25m']).won, 80);
+  assert.equal(g.chooseMission(303), true);
+});
+test('a saved mission that is still locked is not opened', async () => assert.equal((await fresh({ cur: 305 })).mission().id, 301));
+test('switching missions keeps the state of each', async () => {
+  const g = await fresh();
+  type(g, ['wait 7m']); g.chooseMission(301); type(g, ['enable']); g.chooseMission(302);
+  assert.equal(g.lab().now, 420);
 });

@@ -1,0 +1,117 @@
+{
+  "id": 301,
+  "rev": 1,
+  "chapter": "stream-hall",
+  "title": "Everyone gets everything",
+  "xp": 60,
+  "story": [
+    "17:30 in the lobby of the Grand Meridian. Two encoders have just started, and both displays look good.",
+    "But the front desk laptop can hardly open a web page, and the touch panel by the door takes ten seconds to react. Both were fine until the video started.",
+    "Neither of them shows any video. Find out why the video reaches them anyway, and stop it."
+  ],
+  "facts": [
+    "Switch FOH-SW1. Everything in the lobby is on VLAN 20.",
+    "ENC-1 and ENC-2 send the video. DEC-1 and DEC-2 drive the displays.",
+    "The touch panel is on port 0/7 and the front desk laptop on port 0/8.",
+    "IGMP Plus is off on this switch. A querier is already set up."
+  ],
+  "setup": {
+    "clock": "17:30",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video" },
+        "access": { "20": ["0/1-0/8"] },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": false,
+              "fastLeave": false,
+              "membership": 600,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20] }
+        }
+      }
+    ],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:20:00:00:00:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 400 }]
+      },
+      {
+        "name": "ENC-2",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/2",
+        "ip": "10.20.0.12",
+        "mac": "02:20:00:00:00:12",
+        "sends": [{ "group": "239.1.1.2", "mbps": 500 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "FOH-SW1",
+        "port": "0/5",
+        "ip": "10.20.0.21",
+        "mac": "02:20:00:00:00:21",
+        "wants": "239.1.1.1",
+        "screen": "Lobby left"
+      },
+      {
+        "name": "DEC-2",
+        "kind": "decoder",
+        "sw": "FOH-SW1",
+        "port": "0/6",
+        "ip": "10.20.0.22",
+        "mac": "02:20:00:00:00:22",
+        "wants": "239.1.1.2",
+        "screen": "Lobby right"
+      },
+      { "name": "PANEL-1", "kind": "panel", "sw": "FOH-SW1", "port": "0/7", "ip": "10.20.0.41", "mac": "02:20:00:00:00:41", "screen": "Touch panel" },
+      { "name": "LAPTOP-1", "kind": "laptop", "sw": "FOH-SW1", "port": "0/8", "ip": "10.20.0.42", "mac": "02:20:00:00:00:42", "screen": "Front desk" }
+    ]
+  },
+  "goals": [
+    { "type": "snooping", "text": "IGMP snooping is on for VLAN 20", "vlan": 20 },
+    { "type": "clean", "text": "Both displays play, and no other device gets the video" }
+  ],
+  "commands": [
+    "enable",
+    "streams",
+    "show interface 0/8",
+    "show igmpsnooping",
+    "show igmpsnooping 20",
+    "vlan database",
+    "set igmp ?"
+  ],
+  "hints": [
+    "Type `enable`, then `show interface 0/8`. How much is the switch sending to a laptop that shows no video?",
+    "Something should tell the switch which ports asked for a stream. Look at the first lines of `show igmpsnooping 20`.",
+    "Snooping is off on VLAN 20. From the # prompt: `vlan database`, `set igmp 20`, `exit`. Then check with `streams` and `show interface 0/8`."
+  ],
+  "debrief": [
+    "With snooping off, the switch does not know who wants a multicast stream. It treats the stream like a broadcast and sends it to every port in the VLAN: 900 Mbps to a laptop that never asked.",
+    "With snooping on, the switch listens for joins and sends each stream only to the ports that asked.",
+    "The displays looked fine the whole time. Flooding often hurts the quiet devices first, so the complaint comes from somebody who is not using video at all."
+  ],
+  "askCustomer": [
+    "Which devices became slow, and do they share a VLAN with the video?",
+    "Did it start at the moment a source was switched on or added?"
+  ]
+}
