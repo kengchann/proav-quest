@@ -1,0 +1,95 @@
+{
+  "id": 104,
+  "rev": 1,
+  "chapter": "rack-room",
+  "title": "Not enough power",
+  "xp": 100,
+  "story": [
+    "19:30. \"The camera at the stage door is haunted,\" says security. \"It works all day. Every evening at eight it goes dark.\"",
+    "Eight is when the light outside goes off, and the cameras turn on their infrared lights to see at night. The camera at the garage is the same model, and it is fine.",
+    "You have half an hour until it happens again."
+  ],
+  "facts": [
+    "Switch RACK-SW1. CAM-1, stage door, is on port 0/4. CAM-2, garage, is on port 0/5. Both get their power from the switch, with PoE.",
+    "The data sheet of the camera: 9 W during the day, 19.5 W with the infrared lights on.",
+    "The switch counts in milliwatts (mW). 1 W is 1000 mW.",
+    "`wait 30m` lets half an hour go by."
+  ],
+  "setup": {
+    "clock": "19:30",
+    "switches": [
+      {
+        "name": "RACK-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/12",
+        "speed": 1000,
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "poe": true,
+        "portConfig": { "0/4": { "poe": { "on": true, "limitType": "user", "limit": 15000 } } },
+        "igmp": {
+          "global": false,
+          "vlans": {},
+          "querier": { "global": false, "address": "10.10.0.1", "interval": 60, "vlans": [] }
+        }
+      }
+    ],
+    "endpoints": [
+      {
+        "name": "SRV-1",
+        "kind": "server",
+        "sw": "RACK-SW1",
+        "port": "0/1",
+        "ip": "10.10.0.11",
+        "mac": "02:10:00:00:00:11"
+      },
+      {
+        "name": "CAM-1",
+        "kind": "camera",
+        "sw": "RACK-SW1",
+        "port": "0/4",
+        "ip": "10.10.0.51",
+        "mac": "02:10:00:00:00:51",
+        "screen": "Stage door camera",
+        "power": { "mw": 9000, "later": 19500, "at": 1800, "class": 4 }
+      },
+      {
+        "name": "CAM-2",
+        "kind": "camera",
+        "sw": "RACK-SW1",
+        "port": "0/5",
+        "ip": "10.10.0.52",
+        "mac": "02:10:00:00:00:52",
+        "screen": "Garage camera",
+        "power": { "mw": 9000, "later": 19500, "at": 1800, "class": 4 }
+      }
+    ]
+  },
+  "goals": [
+    { "type": "answer", "text": "Send the most power that port 0/4 may give, in mW", "value": "15000" },
+    { "type": "awake", "text": "CAM-1 is on after 20:00, with its infrared lights", "name": "CAM-1" }
+  ],
+  "commands": [
+    "enable",
+    "show poe port info all",
+    "wait 30m",
+    "streams",
+    "show poe port info 0/4",
+    "configure",
+    "interface 0/4",
+    "poe power limit user-defined 20000"
+  ],
+  "hints": [
+    "Compare the two cameras: `enable`, then `show poe port info all`. The column \"Max Power (mW)\" is the limit of each port.",
+    "Port 0/4 may give 15000 mW, but the camera needs 19500 mW at night. Port 0/5 has no such low limit. `wait 30m` shows you the fault.",
+    "Type `submit 15000`. Then `configure`, `interface 0/4`, `poe power limit user-defined 25000`, and `wait 30m`."
+  ],
+  "debrief": [
+    "Somebody had set a limit of 15 W on port 0/4. By day the camera needs 9 W. When the infrared lights came on, it needed 19.5 W, the port cut the power, and the camera went off.",
+    "A fault that comes at the same time every day is a strong clue. Ask what else changes at that moment: lights, heating, a backup, a schedule.",
+    "There are two limits to check: one for each port, and one for the whole switch, the PoE budget. The standard matters too: 802.3af gives up to 15.4 W at the port. This camera needs a switch with 802.3at, also called PoE+."
+  ],
+  "askCustomer": [
+    "How much power does the device need at its maximum, according to the data sheet?",
+    "At what time does it fail, and what else happens at that time?"
+  ]
+}

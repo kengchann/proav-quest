@@ -1,0 +1,75 @@
+{
+  "id": 101,
+  "rev": 1,
+  "chapter": "rack-room",
+  "title": "First login",
+  "xp": 50,
+  "story": [
+    "09:00. Your first day at the Grand Meridian, a hotel with a theatre. In the rack room there is one network switch, and nobody has looked at it for a year.",
+    "\"Before we touch anything,\" says the technical manager, \"find out what we have. I need the name of the switch and the version of its software.\"",
+    "Your laptop is connected to the console port. The switch is waiting."
+  ],
+  "facts": [
+    "You are at the console of the switch. You type a command and press Enter.",
+    "The text before the cursor is the prompt. It shows the name of the switch in brackets.",
+    "`>` means user mode: you can look at a few things. `#` means privileged mode: you can see everything and make changes.",
+    "You cannot break anything here. \"Start again\" brings the mission back to the beginning."
+  ],
+  "setup": {
+    "clock": "09:00",
+    "switches": [
+      {
+        "name": "RACK-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/12",
+        "speed": 1000,
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "version": "4.2.7.15",
+        "igmp": {
+          "global": false,
+          "vlans": {},
+          "querier": { "global": false, "address": "10.10.0.1", "interval": 60, "vlans": [] }
+        }
+      }
+    ],
+    "endpoints": [
+      {
+        "name": "SRV-1",
+        "kind": "server",
+        "sw": "RACK-SW1",
+        "port": "0/1",
+        "ip": "10.10.0.11",
+        "mac": "02:10:00:00:00:11"
+      },
+      {
+        "name": "PANEL-1",
+        "kind": "panel",
+        "sw": "RACK-SW1",
+        "port": "0/4",
+        "ip": "10.10.0.41",
+        "mac": "02:10:00:00:00:41",
+        "screen": "Rack room panel"
+      }
+    ]
+  },
+  "goals": [
+    { "type": "login", "text": "You are in privileged mode, with the # prompt" },
+    { "type": "answer", "text": "Send the name of the switch", "value": "RACK-SW1" },
+    { "type": "answer", "text": "Send the software version", "value": "4.2.7.15" }
+  ],
+  "commands": ["?", "enable", "show version", "exit"],
+  "hints": [
+    "You start at the > prompt. The command to go to privileged mode is `enable`. Type `?` at any time to see what works.",
+    "The name is in the prompt, in brackets. For the software, type `show version` and look for the line \"Software Version\".",
+    "Type `enable`, then `submit RACK-SW1`, then `show version`, then `submit 4.2.7.15`."
+  ],
+  "debrief": [
+    "You logged in, changed to privileged mode, and read information from the switch with a show command. Every job on a managed switch starts like this.",
+    "Show commands only read. They never change the switch, so you can use them on a live system without fear.",
+    "On a real switch, the console first asks for a user name and a password. The software version matters: support will always ask for it, and features differ between versions."
+  ],
+  "askCustomer": [
+    "Which model is the switch, and which software version does it run?",
+    "Do you have the user name and password for the switch?"
+  ]
+}

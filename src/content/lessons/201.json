@@ -1,0 +1,74 @@
+{
+  "mission": 201,
+  "title": "One switch, several networks",
+  "scenes": [
+    {
+      "say": "Without VLANs, all ports of a switch are one network. Broadcasts, and often video too, go to everybody.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "e", "kind": "encoder", "x": 130, "y": 210, "label": "Encoder" },
+            { "id": "s", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+            { "id": "d", "kind": "display", "x": 670, "y": 110, "label": "Display" },
+            { "id": "o", "kind": "laptop", "x": 670, "y": 310, "label": "Office" }
+          ],
+          "links": [{ "a": "e", "b": "s" }, { "a": "s", "b": "d" }, { "a": "s", "b": "o" }],
+          "flows": [{ "path": ["e", "s", "d"], "text": "video" }, { "path": ["e", "s", "o"], "text": "video", "tone": "ask" }]
+        }
+      }
+    },
+    {
+      "say": "A VLAN is a separate network on the same switch. Frames of one VLAN never leave on a port of another VLAN.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "e", "kind": "encoder", "x": 130, "y": 110, "label": "Encoder", "sub": "VLAN 30" },
+            { "id": "s", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+            { "id": "d", "kind": "display", "x": 670, "y": 110, "label": "Display", "sub": "VLAN 30" },
+            { "id": "p", "kind": "laptop", "x": 130, "y": 310, "label": "Office", "sub": "VLAN 1" },
+            { "id": "o", "kind": "server", "x": 670, "y": 310, "label": "Server", "sub": "VLAN 1" }
+          ],
+          "links": [{ "a": "e", "b": "s" }, { "a": "s", "b": "d" }, { "a": "p", "b": "s" }, { "a": "s", "b": "o" }],
+          "flows": [
+            { "path": ["e", "s", "d"], "text": "video" },
+            { "path": ["p", "s", "o"], "text": "files", "tone": "reply" }
+          ]
+        }
+      }
+    },
+    {
+      "say": "You create a VLAN in VLAN mode. It is empty at first: no port is in it.",
+      "see": {
+        "type": "term",
+        "prompt": "(DEMO-SW) #",
+        "lines": [["$", "vlan database"], ["o", "(DEMO-SW) (Vlan)# vlan 30"]]
+      },
+      "try": "vlan 20"
+    },
+    {
+      "say": "Then each device port needs two settings: the membership and the PVID, the port VLAN ID.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "Two settings for each port",
+          "items": [
+            { "term": "Member", "text": "frames of this VLAN may go out here" },
+            { "term": "PVID", "text": "frames that come in go to this VLAN" }
+          ]
+        }
+      },
+      "try": "vlan pvid 20"
+    }
+  ],
+  "quiz": {
+    "q": "You create VLAN 30. Which ports are in it?",
+    "options": ["None, until you add them", "All ports", "Port 0/30"],
+    "answer": 0,
+    "why": "A new VLAN is empty. You add each port with the membership and the PVID."
+  }
+}

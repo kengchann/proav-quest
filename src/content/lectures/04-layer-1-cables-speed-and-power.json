@@ -4,9 +4,7 @@
   "part": "Part 1: Networking from zero",
   "title": "Layer 1: cables, speed and power",
   "about": "Copper, fibre, bandwidth, link lights and PoE.",
-  "before": [
-
-  ],
+  "before": [103, 104],
   "terms": [
     ["Bandwidth", "How much data a link can carry each second, such as 1 Gbps."],
     ["Mbps and Gbps", "Megabits and gigabits per second. 1 Gbps is 1000 Mbps."],

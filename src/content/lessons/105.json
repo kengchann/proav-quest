@@ -1,0 +1,75 @@
+{
+  "mission": 105,
+  "title": "Read a network that nobody wrote down",
+  "scenes": [
+    {
+      "say": "You know three lists already. Each one answers a different question about a port.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "What do you want to know?",
+          "items": [
+            { "term": "MAC table", "text": "which device is here" },
+            { "term": "Port list", "text": "on or off, link or no link" },
+            { "term": "PoE list", "text": "does it get power" }
+          ]
+        }
+      },
+      "try": "show port all"
+    },
+    {
+      "say": "Switches also introduce themselves. With LLDP, a device tells its direct neighbour its name and its port.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "switch", "x": 190, "y": 210, "label": "DEMO-SW" },
+            { "id": "b", "kind": "switch", "x": 610, "y": 210, "label": "DEMO-SW2" }
+          ],
+          "links": [{ "a": "a", "b": "b" }],
+          "flows": [{ "path": ["b", "a"], "text": "I am DEMO-SW2, port 1" }]
+        }
+      }
+    },
+    {
+      "say": "So one command shows you the name of the switch at the other end, and the port it uses.",
+      "see": {
+        "type": "term",
+        "prompt": "(DEMO-SW) #",
+        "lines": [
+          ["$", "show lldp remote-device all | include DEMO"],
+          ["o", "0/9        1      02:20:00:00:AA:02  0/1      DEMO-SW2"]
+        ]
+      },
+      "try": "show lldp remote-device all"
+    },
+    {
+      "say": "A device without power is silent, so it is in no list. Then look for a port that is different from the others.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Port", "Power", "Status"],
+          "rows": [
+            { "cells": ["0/3", "6000", "Delivering Power"], "tone": "reply" },
+            { "cells": ["0/4", "0", "Searching"] },
+            { "cells": ["0/5", "0", "Disabled"], "tone": "ask" }
+          ]
+        }
+      },
+      "try": "show poe port info all"
+    }
+  ],
+  "quiz": {
+    "q": "A PoE device has no power. Why is it missing from the MAC address table?",
+    "options": [
+      "It sends no frames, so the switch cannot learn its address",
+      "PoE devices have no MAC address",
+      "The table only shows switches"
+    ],
+    "answer": 0,
+    "why": "The switch learns addresses from frames that come in. A device without power sends nothing."
+  }
+}

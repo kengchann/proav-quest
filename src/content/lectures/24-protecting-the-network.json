@@ -4,9 +4,7 @@
   "part": "Part 2: Building real networks",
   "title": "Protecting the network",
   "about": "Access lists, port security, DHCP snooping and storm control.",
-  "before": [
-
-  ],
+  "before": [204],
   "terms": [
     ["Access control list, ACL", "A list of rules that permit or deny traffic. The first match counts."],
     ["Implicit deny", "Traffic that matches no rule is blocked."],

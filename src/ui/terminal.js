@@ -41,7 +41,7 @@ export function setInput(text) {
   input.focus({ preventScroll: true });
   input.setSelectionRange(text.length, text.length);
 }
-const said = { none: 'froze', ok: 'picture is back', degraded: 'is breaking up', flooding: 'picture is back' };
+const said = { none: 'froze', ok: 'picture is back', degraded: 'is breaking up', flooding: 'picture is back', off: 'lost its link', on: 'is back on' };
 
 export function submitLine() {
   const line = input.value;

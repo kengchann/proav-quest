@@ -1,0 +1,128 @@
+{
+  "id": 102,
+  "rev": 1,
+  "chapter": "rack-room",
+  "title": "Which port is the projector?",
+  "xp": 75,
+  "story": [
+    "10:30. The projector in the ballroom needs a new cable. In the rack, twelve grey cables go into the switch, and the label of the projector cable is on the floor.",
+    "\"Just pull them one by one until the picture goes,\" says someone behind you. There is a conference in the room next door.",
+    "There is a better way. The switch already knows who is where."
+  ],
+  "facts": [
+    "Switch RACK-SW1, ports 0/1 to 0/12.",
+    "The sticker on the projector says: MAC 02-10-00-00-4A-C7.",
+    "Some devices write a MAC address with `-`, some with `:`. It is the same address.",
+    "A description is a label inside the switch. It does not fall off."
+  ],
+  "setup": {
+    "clock": "10:30",
+    "switches": [
+      {
+        "name": "RACK-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/12",
+        "speed": 1000,
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "igmp": {
+          "global": false,
+          "vlans": {},
+          "querier": { "global": false, "address": "10.10.0.1", "interval": 60, "vlans": [] }
+        }
+      }
+    ],
+    "endpoints": [
+      {
+        "name": "SRV-1",
+        "kind": "server",
+        "sw": "RACK-SW1",
+        "port": "0/1",
+        "ip": "10.10.0.11",
+        "mac": "02:10:00:00:4a:11"
+      },
+      {
+        "name": "MIX-1",
+        "kind": "audio",
+        "sw": "RACK-SW1",
+        "port": "0/2",
+        "ip": "10.10.0.31",
+        "mac": "02:10:00:00:7c:4a"
+      },
+      {
+        "name": "PANEL-1",
+        "kind": "panel",
+        "sw": "RACK-SW1",
+        "port": "0/4",
+        "ip": "10.10.0.41",
+        "mac": "02:10:00:00:4a:7c",
+        "screen": "Conference panel"
+      },
+      {
+        "name": "CAM-1",
+        "kind": "camera",
+        "sw": "RACK-SW1",
+        "port": "0/5",
+        "ip": "10.10.0.51",
+        "mac": "02:10:00:00:c7:4a"
+      },
+      {
+        "name": "PROJ-2",
+        "kind": "projector",
+        "sw": "RACK-SW1",
+        "port": "0/7",
+        "ip": "10.10.0.62",
+        "mac": "02:10:00:00:4a:c1",
+        "screen": "Conference projector"
+      },
+      {
+        "name": "PROJ-1",
+        "kind": "projector",
+        "sw": "RACK-SW1",
+        "port": "0/9",
+        "ip": "10.10.0.61",
+        "mac": "02:10:00:00:4a:c7",
+        "screen": "Ballroom projector"
+      },
+      {
+        "name": "PC-1",
+        "kind": "laptop",
+        "sw": "RACK-SW1",
+        "port": "0/11",
+        "ip": "10.10.0.71",
+        "mac": "02:10:00:00:1c:c7"
+      }
+    ]
+  },
+  "goals": [
+    { "type": "answer", "text": "Send the port of the ballroom projector, for example 0/3", "value": "0/9" },
+    {
+      "type": "labels",
+      "text": "That port has a description with the word projector",
+      "labels": { "PROJ-1": "projector" },
+      "words": ["projector"]
+    }
+  ],
+  "commands": [
+    "enable",
+    "show mac-addr-table",
+    "show mac-addr-table | include 4A",
+    "configure",
+    "interface 0/1",
+    "description Name",
+    "show port description 0/1"
+  ],
+  "hints": [
+    "The switch keeps a list of every MAC address and the port where it saw it. Go to privileged mode and type `show mac-addr-table`.",
+    "Find the address that ends in 4A:C7. Read it to the end: another one ends in 4A:C1. The port is in the column \"Interface\".",
+    "Type `submit 0/9`. Then label it: `configure`, `interface 0/9`, `description Projector`. Check with `show port description 0/9`."
+  ],
+  "debrief": [
+    "A switch reads the source MAC address of every frame and notes the port. That list, the MAC address table, answers the question \"where is this device plugged in?\" without touching a cable.",
+    "The description makes the answer last. The next person sees it on the switch, even when the paper label is gone.",
+    "An entry disappears when a device is silent for some minutes. If you do not find a device, make sure it is on, and look again."
+  ],
+  "askCustomer": [
+    "What is the MAC address on the sticker of the device?",
+    "Do the ports have descriptions, or is there a list of ports and devices?"
+  ]
+}

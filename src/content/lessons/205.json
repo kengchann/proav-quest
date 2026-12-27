@@ -1,0 +1,67 @@
+{
+  "mission": 205,
+  "title": "A plan before the first command",
+  "scenes": [
+    {
+      "say": "With several VLANs, start with a plan: one line for each VLAN, with its number and its devices.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["VLAN", "For", "Ports"],
+          "rows": [
+            { "cells": ["60", "Video", "0/1"], "tone": "data" },
+            { "cells": ["70", "Audio", "0/3"], "tone": "reply" },
+            { "cells": ["80", "Control", "0/5"] }
+          ]
+        }
+      }
+    },
+    {
+      "say": "Then do one VLAN from beginning to end, before you start the next one. The list is always the same.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "For each VLAN",
+          "items": [
+            { "term": "1", "text": "it exists on both switches" },
+            { "term": "2", "text": "device ports: member, PVID, no old VLAN" },
+            { "term": "3", "text": "uplink: member and tagged, both ends" }
+          ]
+        }
+      },
+      "try": "show vlan port all"
+    },
+    {
+      "say": "On the uplink, every VLAN has its own tag. They share the cable, and they stay separate.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "switch", "x": 190, "y": 210, "label": "Switch A" },
+            { "id": "b", "kind": "switch", "x": 610, "y": 210, "label": "Switch B" }
+          ],
+          "links": [{ "a": "a", "b": "b" }],
+          "flows": [
+            { "path": ["a", "b"], "text": "VLAN 60" },
+            { "path": ["b", "a"], "text": "VLAN 70", "tone": "reply", "then": true },
+            { "path": ["a", "b"], "text": "VLAN 80", "then": true }
+          ]
+        }
+      },
+      "try": "vlan tagging 30"
+    }
+  ],
+  "quiz": {
+    "q": "Two devices are in VLAN 70 on two switches, with the right membership and PVID. They cannot reach each other. What do you check next?",
+    "options": [
+      "If the uplink carries VLAN 70 with a tag at both ends",
+      "The IGMP querier",
+      "If both devices have the same MAC address"
+    ],
+    "answer": 0,
+    "why": "The device ports are right, so the frames get lost between the switches. The uplink must carry the VLAN at both ends."
+  }
+}

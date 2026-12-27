@@ -58,7 +58,17 @@ export function lab() {
   return checked = S.labs[m.id] = start;
 }
 export const missionList = () => DATA.missions.filter(m => m.chapter === mission().chapter).map(m => ({ id: m.id, title: m.title, boss: !!m.boss, done: !!S.done[m.id], open: isOpen(S, m.id), here: m.id === S.cur }));
-export function nextMission() { const list = missionList(), i = list.findIndex(m => m.here); return list[i + 1] || null; }
+// The next mission: in this chapter, or the first one of the next chapter.
+export function nextMission() { return DATA.missions[DATA.missions.findIndex(m => m.id === S.cur) + 1] || null; }
+export const chapterList = () => DATA.chapters.map(c => {
+  const all = DATA.missions.filter(m => m.chapter === c.id);
+  return { id: c.id, number: c.number, title: c.title, done: all.filter(m => S.done[m.id]).length, all: all.length, here: c.id === mission().chapter };
+});
+// Where to go in a chapter: the first mission that is open and not finished.
+export function chapterStart(id) {
+  const all = DATA.missions.filter(m => m.chapter === id);
+  return (all.find(m => !S.done[m.id] && isOpen(S, m.id)) || all[0]).id;
+}
 export function chooseMission(id) {
   if (!DATA.missions.some(m => m.id === id) || !isOpen(S, id)) return false;
   S.cur = id; lab(); changed();

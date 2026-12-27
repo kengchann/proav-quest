@@ -1,0 +1,74 @@
+{
+  "mission": 104,
+  "title": "Power over Ethernet",
+  "scenes": [
+    {
+      "say": "With PoE, Power over Ethernet, the switch sends electrical power on the network cable. The device needs no power supply.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "s", "kind": "switch", "x": 190, "y": 210, "label": "PoE switch" },
+            { "id": "c", "kind": "camera", "x": 610, "y": 210, "label": "Camera" }
+          ],
+          "links": [{ "a": "s", "b": "c" }],
+          "flows": [
+            { "path": ["s", "c"], "text": "power" },
+            { "path": ["c", "s"], "text": "video", "tone": "reply", "then": true }
+          ]
+        }
+      }
+    },
+    {
+      "say": "Devices do not always need the same power. Lights, motors and heating use more. Look for the maximum in the data sheet.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "bars",
+          "unit": "W",
+          "max": 30,
+          "items": [
+            { "label": "Camera by day", "value": 6 },
+            { "label": "Moving", "value": 14 },
+            { "label": "With night lights", "value": 22, "tone": "ask" }
+          ]
+        }
+      }
+    },
+    {
+      "say": "Each port has a limit. If the device wants more than the limit, the port cuts the power, and the device goes off.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Port", "Max Power", "Power", "Status"],
+          "rows": [
+            { "cells": ["0/3", "32000", "22000", "Delivering Power"], "tone": "reply" },
+            { "cells": ["0/4", "12000", "0", "Other Fault"], "tone": "ask" }
+          ]
+        }
+      },
+      "try": "show poe port info all"
+    },
+    {
+      "say": "You can set the limit for one port, in milliwatts. One watt is one thousand milliwatts.",
+      "see": {
+        "type": "term",
+        "prompt": "(DEMO-SW) (Interface 0/3)#",
+        "lines": [["$", "poe power limit user-defined 25000"]]
+      },
+      "try": "poe power limit user-defined 20000"
+    }
+  ],
+  "quiz": {
+    "q": "A PoE camera works by day and goes off every night. What do you check first?",
+    "options": [
+      "The VLAN of the port",
+      "The power it needs at night, and the PoE limit of the port",
+      "The IP address of the camera"
+    ],
+    "answer": 1,
+    "why": "At night the infrared lights need more power. If that is above the limit of the port, the switch cuts the power."
+  }
+}

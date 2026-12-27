@@ -24,18 +24,28 @@ const linkAt = (lab, sw, port) => {
   }
   return null;
 };
+// What a device draws over PoE right now, in milliwatts. "later" is what it needs from second "at" on.
+export const poeDraw = (lab, ep) => !ep.power ? 0 : ep.power.later && lab.now >= ep.power.at ? ep.power.later : ep.power.mw;
+export function powered(lab, ep) {
+  if (!ep.power) return true;                       // it has its own power supply
+  const { poe } = lab.switches[ep.sw].ports[ep.port];
+  return !!poe && poe.on && poeDraw(lab, ep) <= poe.limit;
+}
 export function portUp(lab, sw, port) {
   if (!lab.switches[sw].ports[port].admin) return false;
   const far = linkAt(lab, sw, port);
   if (far) return lab.switches[far[0]].ports[far[1]].admin;
-  return endpointsAt(lab, sw, port).length > 0;
+  return endpointsAt(lab, sw, port).some(ep => powered(lab, ep));
 }
+export const hasLink = (lab, ep) => portUp(lab, ep.sw, ep.port);
 const carries = (lab, sw, port, vlan) => !!lab.switches[sw].vlans[vlan] && lab.switches[sw].ports[port].member.includes(vlan) && portUp(lab, sw, port);
 
-// The VLAN a device lands in: its port's PVID, if the port is also a member of that VLAN.
+// The VLAN a device lands in: its port's PVID, if the port is also a member of that VLAN. A normal device does not
+// understand tags, so a port that tags this VLAN does not work for it.
 export function vlanOf(lab, ep) {
-  const pvid = lab.switches[ep.sw].ports[ep.port].pvid;
-  return carries(lab, ep.sw, ep.port, pvid) ? pvid : null;
+  if (!powered(lab, ep)) return null;
+  const { pvid, tagged } = lab.switches[ep.sw].ports[ep.port];
+  return carries(lab, ep.sw, ep.port, pvid) && !tagged.includes(pvid) ? pvid : null;
 }
 // A frame leaves on this port. Where does it arrive on the next switch, and in which VLAN?
 function across(lab, sw, port, vlan) {
@@ -142,12 +152,17 @@ export function simulate(before, seconds = 0) {
       ep.status = s.status;
       if (s.status !== 'none') ep.had = true;
     }
+    for (const ep of lab.endpoints.filter(e => e.power)) {
+      const on = hasLink(lab, ep) ? 1 : 0;
+      if (ep.on !== null && ep.on !== on) events.push({ at: lab.now, receiver: ep.name, from: ep.on ? 'on' : 'off', to: on ? 'on' : 'off' });
+      ep.on = on;
+    }
     if (!result.streams.every(s => s.status === 'ok')) lab.okSince = null;
     else if (lab.okSince === null) lab.okSince = lab.now;
   };
   look();
   while (lab.now < end) {
-    lab.now = Math.min(end, lab.nextQuery ?? Infinity, ...lab.memberships.map(m => m.expires));
+    lab.now = Math.min(end, lab.nextQuery ?? Infinity, ...lab.memberships.map(m => m.expires), ...lab.endpoints.filter(e => e.power && e.power.at > lab.now).map(e => e.power.at));
     look();
   }
   return { lab, events, ...result };
@@ -170,6 +185,13 @@ export function answers(lab, name, ip) {
   if (ep) { const vlan = vlanOf(lab, ep); return vlan !== null && meets(here, ep.sw, vlan) && meets({ sw: ep.sw, vlan, from: ep.port }, name, home.vlan); }
   return !!other && meets(here, other.name, other.mgmt.vlan) && meets({ sw: other.name, vlan: other.mgmt.vlan, from: null }, name, home.vlan);
 }
+// Can two devices talk to each other at layer 2, in both directions?
+export function connected(lab, a, b) {
+  const one = (x, y) => { const v = vlanOf(lab, y); return v !== null && (reachFrom(lab, x).some(at => at.sw === y.sw && at.vlan === v)); };
+  return one(a, b) && one(b, a);
+}
+// The switch at the other end of a cable, and its port.
+export const neighbour = (lab, sw, port) => portUp(lab, sw, port) ? linkAt(lab, sw, port) : null;
 // The address of the querier this switch hears on a VLAN, if it is not the querier itself.
 export function heardQuerier(lab, name, vlan) {
   for (const key of activeQueriers(lab)) {

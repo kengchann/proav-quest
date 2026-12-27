@@ -1,0 +1,63 @@
+{
+  "mission": 101,
+  "title": "Talking to a switch",
+  "scenes": [
+    {
+      "say": "A managed switch has a command line, the CLI. You connect a laptop to its console port. This works even when the network is down.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "l", "kind": "laptop", "x": 190, "y": 210, "label": "Your laptop" },
+            { "id": "s", "kind": "switch", "x": 600, "y": 210, "label": "Switch" }
+          ],
+          "links": [{ "a": "l", "b": "s" }],
+          "flows": [
+            { "path": ["l", "s"], "text": "command" },
+            { "path": ["s", "l"], "text": "answer", "tone": "reply", "then": true }
+          ]
+        }
+      }
+    },
+    {
+      "say": "The switch waits with a prompt. The sign at the end tells you the mode. In user mode, you can only look at a few things.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "The prompt",
+          "items": [
+            { "term": "(DEMO-SW)", "text": "the name of the switch" },
+            { "term": ">", "text": "user mode: look at a little" },
+            { "term": "#", "text": "privileged mode: see all, and change" }
+          ]
+        }
+      }
+    },
+    {
+      "say": "Type enable, and the prompt changes. Now you can use all show commands. A show command only reads, so it is always safe.",
+      "see": { "type": "term", "prompt": "(DEMO-SW) >", "lines": [["$", "enable"], ["o", "(DEMO-SW) #"]] },
+      "try": "enable"
+    },
+    {
+      "say": "You do not need to remember every command. A question mark lists the words that can come next.",
+      "see": {
+        "type": "term",
+        "prompt": "(DEMO-SW) #",
+        "lines": [
+          ["$", "show v?"],
+          ["o", "  version             What kind of switch this is"],
+          ["o", "  vlan                The VLANs on this switch"]
+        ]
+      },
+      "try": "show version"
+    }
+  ],
+  "quiz": {
+    "q": "Your prompt ends with >. A command that changes the switch does not work. What do you do first?",
+    "options": ["Restart the switch", "Type enable to go to privileged mode", "Connect the laptop to another port"],
+    "answer": 1,
+    "why": "The > sign means user mode. You make changes from privileged mode, which has the # sign."
+  }
+}

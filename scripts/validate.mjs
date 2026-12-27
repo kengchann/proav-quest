@@ -39,8 +39,12 @@ export function missionProblems(m, chapters) {
   for (const e of s.endpoints) need(has(e.sw, e.port), e.name + ' is on ' + e.sw + ' port ' + e.port + ', which does not exist');
   for (const l of s.links || []) for (const x of [l.a, l.b]) need(has(...x), 'a link uses ' + x.join(' port ') + ', which does not exist');
   const names = s.endpoints.map(e => e.name);
+  for (const e of s.endpoints) if (e.power) need(e.power.mw > 0 && !!s.switches.find(x => x.name === e.sw)?.poe, e.name + ' needs PoE, so its switch needs "poe": true');
   for (const g of m.goals || []) {
-    for (const n of g.names || []) need(names.includes(n), 'the ' + g.type + ' goal names ' + n + ', which does not exist');
+    for (const n of [...(g.names || []), ...Object.keys(g.labels || {}), ...(g.name ? [g.name] : [])]) need(names.includes(n) || (g.type === 'labels' && (s.links || []).some(l => l.b[0] === n)), 'the ' + g.type + ' goal names ' + n + ', which does not exist');
+    for (const x of g.ends || []) need(has(...x), 'the ' + g.type + ' goal uses ' + x.join(' port ') + ', which does not exist');
+    for (const p of g.sw ? g.ports : []) need(has(g.sw, p), 'the ' + g.type + ' goal uses ' + g.sw + ' port ' + p + ', which does not exist');
+    if (g.type === 'awake') need(s.endpoints.find(e => e.name === g.name)?.power?.at > 0, 'the awake goal needs a device with power.at and power.later');
     if (g.type === 'ping') need(!!s.switches.find(x => x.name === g.from)?.mgmt, 'the ping goal starts from ' + g.from + ', which has no mgmt address');
   }
   for (const sw of s.switches) if (sw.mgmt) need(isText(sw.mgmt.ip) && (sw.mgmt.vlan === 1 || !!(sw.vlans || {})[sw.mgmt.vlan]), sw.name + ': mgmt needs an ip and a VLAN that exists');
@@ -61,6 +65,7 @@ export function lessonProblems(l) {
   (l.scenes || []).forEach((s, i) => {
     need(isText(s.say), 'scene ' + (i + 1) + ' has no text');
     need(s.see && SCENE_TYPES.includes(s.see.type), 'scene ' + (i + 1) + ' has an unknown type "' + (s.see && s.see.type) + '"');
+    if (s.see?.type === 'pic') pictureProblems(s.see.pic || {}, 1, 'scene ' + (i + 1) + ': ', need);
   });
   const q = l.quiz;
   need(q && isText(q.q) && isText(q.why) && isTextList(q.options) && !!q.options[q.answer], 'the quiz needs q, options, answer and why');
@@ -68,6 +73,20 @@ export function lessonProblems(l) {
 }
 
 const quizOk = q => q && isText(q.q) && isText(q.why) && isTextList(q.options) && !!q.options[q.answer];
+// One picture: the right parts, times that exist, and devices that exist. "lines" is the number of sentences.
+function pictureProblems(see, lines, at, need) {
+  if (!PICTURES[see.type]) return need(false, at + 'unknown picture type "' + see.type + '"');
+  for (const k of PICTURES[see.type]) need(see[k] !== undefined, at + 'the picture needs "' + k + '"');
+  for (const list of Object.values(see).filter(Array.isArray)) for (const x of list) {
+    for (const k of ['at', 'to']) if (typeof x === 'object' && x[k] !== undefined && !Array.isArray(x)) need(x[k] >= 1 && x[k] <= lines, at + '"' + k + '": ' + x[k] + ' points at a sentence that does not exist');
+  }
+  if (see.type !== 'net') return;
+  const ids = (see.nodes || []).map(n => n.id);
+  need(new Set(ids).size === ids.length, at + 'two devices share an id');
+  for (const n of see.nodes || []) need(DEVICES.includes(n.kind) && n.x >= 60 && n.x <= 740 && n.y >= 50 && n.y <= 390, at + n.id + ' has an unknown kind or is off the picture');
+  for (const k of see.links || []) need(ids.includes(k.a) && ids.includes(k.b), at + 'a link uses a device that does not exist');
+  for (const f of see.flows || []) need(f.path.length > 1 && f.path.every(p => ids.includes(p)), at + 'a flow uses a device that does not exist');
+}
 export function lectureProblems(l, missions) {
   const bad = [], need = (ok, msg) => { if (!ok) bad.push(msg); };
   need(Number.isInteger(l.id), 'id must be a whole number');
@@ -77,20 +96,7 @@ export function lectureProblems(l, missions) {
   need(Array.isArray(l.questions) && l.questions.length === 3 && l.questions.every(quizOk), 'there must be 3 questions, each with q, options, answer and why');
   for (const id of l.before || []) need(missions.includes(id), '"before" names mission ' + id + ', which does not exist');
   if (!Array.isArray(l.scenes) || !l.scenes.length || !l.scenes.every(s => isTextList(s.say) && s.see)) return [...bad, 'every scene needs "say" (a list of sentences) and "see"'];
-  l.scenes.forEach((s, i) => {
-    const at = 'scene ' + (i + 1) + ': ', see = s.see;
-    if (!PICTURES[see.type]) { bad.push(at + 'unknown picture type "' + see.type + '"'); return; }
-    for (const k of PICTURES[see.type]) need(see[k] !== undefined, at + 'the picture needs "' + k + '"');
-    for (const list of Object.values(see).filter(Array.isArray)) for (const x of list) {
-      for (const k of ['at', 'to']) if (typeof x === 'object' && x[k] !== undefined && !Array.isArray(x)) need(x[k] >= 1 && x[k] <= s.say.length, at + '"' + k + '": ' + x[k] + ' points at a sentence that does not exist');
-    }
-    if (see.type !== 'net') return;
-    const ids = (see.nodes || []).map(n => n.id);
-    need(new Set(ids).size === ids.length, at + 'two devices share an id');
-    for (const n of see.nodes || []) need(DEVICES.includes(n.kind) && n.x >= 60 && n.x <= 740 && n.y >= 50 && n.y <= 390, at + n.id + ' has an unknown kind or is off the picture');
-    for (const k of see.links || []) need(ids.includes(k.a) && ids.includes(k.b), at + 'a link uses a device that does not exist');
-    for (const f of see.flows || []) need(f.path.length > 1 && f.path.every(p => ids.includes(p)), at + 'a flow uses a device that does not exist');
-  });
+  l.scenes.forEach((s, i) => pictureProblems(s.see, s.say.length, 'scene ' + (i + 1) + ': ', need));
   const secs = lectureTime(l);
   need(secs >= 60 && secs <= 300, 'a lecture must take 1 to 5 minutes, this one takes ' + Math.round(secs) + ' seconds');
   return bad;

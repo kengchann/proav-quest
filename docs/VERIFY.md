@@ -19,6 +19,11 @@ Nothing here has been tried on a real switch. When you try something, write down
 | 8 | With auto-assignment off, fast leave can be on for one port and off for the next (303, 304, 306) | Port and VLAN commands exist (p. 770). How a port with fast leave off behaves on a VLAN with it on is not spelled out, so no mission depends on it |
 | 9 | A laptop or touch panel becomes slow when hundreds of Mbps of unwanted video reach it (301) | Depends on the device. The flooding itself follows from p. 768 |
 | 10 | A switch can ping from its own address on VLAN 20 (305, 306) | `ping` is on p. 327. The missions assume that management runs on VLAN 20 |
+| 11 | A camera that needs more than the limit of its port goes off, and stays off until the limit is raised (104) | The manual describes the limit (p. 1473, 1474), not what happens above it. A real camera may start again and again |
+| 12 | `show poe port info` then says `Other Fault` and `Overload` (104) | `Other Fault` is in the list of states (p. 1482). `Overload` as fault status is a guess |
+| 13 | Without `poe power limit user-defined`, a port can give 32000 mW | From the example on p. 1482. It depends on the model and on the class of the device |
+| 14 | `show version` prints System Description, Machine Model and Software Version in this way (101) | The manual lists the fields without an example (p. 260). The version in the game is made up |
+| 15 | A name with spaces needs quotes in `description` and `vlan name` | The sample configuration in the manual shows VLAN names in quotes. The command pages do not say it |
 
 Some settings are **on by default** on a real switch, and the missions say that they are off: IGMP Plus (p. 778), fast leave auto-assignment (p. 771) and Auto-Trunk (p. 539). With them on, several of these faults would not happen in the first place.
 
@@ -47,6 +52,14 @@ The manual disagrees with itself in two places:
 | `ping <ip>` at the `>` and `#` prompts, with an example of a timeout | 327, 329 |
 | `show interface <port>`, with received and transmitted rates in Mbps | 261, 262 |
 | `vlan participation include`, `vlan pvid`, `vlan tagging`, in Interface mode | 543, 550, 551 |
+| `poe`, `no poe`, on a port | 1472 |
+| `poe power limit user-defined <mW>`, from 3000 to 32000 on the M4250, `class-based`, and `no poe power limit`. **Mission 104 depends on this** | 1473 to 1475 |
+| `poe reset` | 1478 |
+| `show poe port info all` and for one port, at the `>` and `#` prompts. **Missions 104 and 105 depend on this** | 1482, 1483 |
+| `show lldp remote-device all`, with its columns. **Mission 105 depends on this** | 827, 828 |
+| `description <text>` on a port, `show port description <port>` | 483, 489 |
+| `vlan name <vlan> <name>`, in VLAN mode | 543 |
+| `show version`, in privileged mode | 260 |
 | `show` works from every mode except the `>` prompt, where only some commands do, such as `show vlan <vlan>` | 14, 553 |
 | `\| include "text"`, ignoring capital letters | 15, 253 |
 | Short forms, Tab and `?` | 15, 17 |
@@ -58,6 +71,8 @@ The manual lists the fields but shows no example, so order, spacing and Enable o
 
 Fields the manual lists and the game leaves out, because it does not simulate them:
 
+- `show version`: serial number, MAC address, boot code and CPLD version, Java plugin, current time
+- `show port description`: MAC address and bit offset
 - `show igmpsnooping`: Multicast Control Frame Count
 - `show interface <port>`: everything except the two rates. The manual's own example does not show the rates, only its list of fields does
 - `show igmpsnooping querier vlan <vlan>`: max response time, election, VLAN address, version of the last querier, and the settings of the whole switch
@@ -77,6 +92,10 @@ These are choices, not claims about the switch. Later missions rely on them.
 | Querier version | Not simulated. The manual's default is 1, and fast leave needs IGMPv2 (p. 770) | 303 |
 | Snooping per port | `set igmp interfacemode` is not in the game yet | none |
 | Two devices on one port | The unmanaged switch between them passes everything on and adds no delay or limit of its own | 304, 306 |
+| Tags and devices | A port that tags a VLAN does not work for a normal device in that VLAN | 201 to 205 |
+| PoE budget | Only the limit of each port counts, not the total of the switch. Voltage is always 54 V | 104, 105 |
+| LLDP | Only switches send it, and it is on. On a real port, sending is off by default (p. 819) | 105 |
+| MAC address table | A device is in the table as soon as it has a link, and never ages out. The switch's own address and addresses behind an uplink are not shown | 102, 105, 202 |
 | Overload | A port over its speed breaks up every stream on it | 303, 306 |
 | Untagged frames from a device | They enter the port's PVID, but only if the port is a member of that VLAN | 202, 306 |
 

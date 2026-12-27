@@ -1,0 +1,59 @@
+{
+  "mission": 204,
+  "title": "Keep them apart",
+  "scenes": [
+    {
+      "say": "VLANs do not only save bandwidth. They also protect. A device can directly reach only the devices in its own VLAN.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "g", "kind": "laptop", "x": 130, "y": 110, "label": "Guest", "sub": "VLAN 60" },
+            { "id": "i", "kind": "cloud", "x": 670, "y": 110, "label": "Internet", "sub": "VLAN 60" },
+            { "id": "s", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+            { "id": "e", "kind": "encoder", "x": 130, "y": 310, "label": "Encoder", "sub": "VLAN 30" },
+            { "id": "d", "kind": "display", "x": 670, "y": 310, "label": "Display", "sub": "VLAN 30" }
+          ],
+          "links": [{ "a": "g", "b": "s" }, { "a": "s", "b": "i" }, { "a": "e", "b": "s" }, { "a": "s", "b": "d" }],
+          "flows": [{ "path": ["g", "s", "i"], "text": "web", "tone": "reply" }, { "path": ["e", "s", "d"], "text": "video" }]
+        }
+      }
+    },
+    {
+      "say": "Moving a port to another VLAN takes three steps. The third one is easy to forget.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "Move a port",
+          "items": [
+            { "term": "Include", "text": "add the new VLAN" },
+            { "term": "PVID", "text": "incoming frames go to the new VLAN" },
+            { "term": "Exclude", "text": "take the port out of the old VLAN" }
+          ]
+        }
+      },
+      "try": "vlan participation exclude 20"
+    },
+    {
+      "say": "Then test it from the wrong side. A ping that fails can be the result that you want.",
+      "see": {
+        "type": "term",
+        "prompt": "(DEMO-SW) #",
+        "lines": [
+          ["$", "ping 10.30.0.66"],
+          ["o", "Pinging 10.30.0.66 with 0 bytes of data:"],
+          ["o", "1 packets transmitted, 0 packets received, 100% packet loss"]
+        ]
+      },
+      "try": "ping 10.20.0.88"
+    }
+  ],
+  "quiz": {
+    "q": "A port moved from VLAN 30 to VLAN 60. It is still a member of VLAN 30. What can happen?",
+    "options": ["Nothing, only the PVID counts", "Broadcasts from VLAN 30 still go out of this port", "The port shuts down"],
+    "answer": 1,
+    "why": "The membership decides what may go out. Exclude the old VLAN, and nothing from it leaves on this port."
+  }
+}

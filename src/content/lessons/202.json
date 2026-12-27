@@ -1,0 +1,81 @@
+{
+  "mission": 202,
+  "title": "Out is not the same as in",
+  "scenes": [
+    {
+      "say": "A normal device knows nothing about VLANs. It sends untagged frames: no VLAN number is written on them.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "d", "kind": "decoder", "x": 190, "y": 210, "label": "Decoder" },
+            { "id": "s", "kind": "switch", "x": 600, "y": 210, "label": "Switch" }
+          ],
+          "links": [{ "a": "d", "b": "s" }],
+          "flows": [{ "path": ["d", "s"], "text": "no VLAN" }],
+          "notes": [{ "x": 600, "y": 130, "text": "Which VLAN?" }]
+        }
+      }
+    },
+    {
+      "say": "The switch must choose a VLAN for these frames. It uses the PVID of the port. On a new port, that is 1.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "d", "kind": "decoder", "x": 190, "y": 210, "label": "Decoder" },
+            { "id": "s", "kind": "switch", "x": 600, "y": 210, "label": "Switch" }
+          ],
+          "links": [{ "a": "d", "b": "s" }],
+          "flows": [{ "path": ["d", "s"], "text": "no VLAN" }],
+          "notes": [{ "x": 600, "y": 130, "text": "PVID 1: into VLAN 1", "tone": "ask" }]
+        }
+      },
+      "try": "show vlan port all"
+    },
+    {
+      "say": "The membership works in the other direction. It decides which VLANs may go out of the port to the device.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "d", "kind": "decoder", "x": 190, "y": 210, "label": "Decoder" },
+            { "id": "s", "kind": "switch", "x": 600, "y": 210, "label": "Switch" }
+          ],
+          "links": [{ "a": "d", "b": "s" }],
+          "flows": [{ "path": ["s", "d"], "text": "VLAN 30", "tone": "reply" }],
+          "notes": [{ "x": 600, "y": 130, "text": "Member of 30", "tone": "reply" }]
+        }
+      },
+      "try": "show vlan 20"
+    },
+    {
+      "say": "If they do not match, the device hears one VLAN and speaks into another. Then a conversation is impossible.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "d", "kind": "decoder", "x": 190, "y": 210, "label": "Decoder" },
+            { "id": "s", "kind": "switch", "x": 600, "y": 210, "label": "Switch" }
+          ],
+          "links": [{ "a": "d", "b": "s" }],
+          "flows": [
+            { "path": ["s", "d"], "text": "VLAN 30", "tone": "reply" },
+            { "path": ["d", "s"], "text": "VLAN 1", "tone": "ask", "then": true }
+          ]
+        }
+      },
+      "try": "vlan pvid 20"
+    }
+  ],
+  "quiz": {
+    "q": "A port is a member of VLAN 30, and its PVID is 1. Where do the frames of the device go?",
+    "options": ["Into VLAN 30", "Into VLAN 1", "Into both"],
+    "answer": 1,
+    "why": "The PVID decides for untagged frames that come in. The membership only decides what may go out."
+  }
+}

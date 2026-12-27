@@ -1,0 +1,181 @@
+{
+  "id": 205,
+  "rev": 1,
+  "chapter": "zones",
+  "title": "Three rooms, one rack",
+  "boss": true,
+  "xp": 150,
+  "story": [
+    "10:00. Tomorrow is the big conference. The plan is on the wall: video in VLAN 20, audio in VLAN 30, control in VLAN 40. Three separate networks on two switches.",
+    "\"The video part is finished, mostly,\" says the installer. \"The rest... I had to leave early.\"",
+    "Finish the job. Every device in its own VLAN, on both switches, and nothing more."
+  ],
+  "facts": [
+    "RACK-SW1 and STAGE-SW2 are joined by port 0/10 on both. The uplink carries VLAN 20 already. Use it as an example.",
+    "Video, VLAN 20: ENC-1 on RACK-SW1 port 0/1, DEC-1 on STAGE-SW2 port 0/1.",
+    "Audio, VLAN 30: MIXER on RACK-SW1 port 0/3, AMP on STAGE-SW2 port 0/3.",
+    "Control, VLAN 40: SERVER on RACK-SW1 port 0/5, PANEL on STAGE-SW2 port 0/5.",
+    "A device port belongs to one VLAN only. Take it out of all others, also out of VLAN 1."
+  ],
+  "setup": {
+    "clock": "10:00",
+    "switches": [
+      {
+        "name": "RACK-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video", "30": "Audio" },
+        "access": { "20": ["0/1-0/2"] },
+        "portConfig": { "0/3": { "member": [1, 30] }, "0/10": { "member": [1, 20], "tagged": [20] } },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20] }
+        }
+      },
+      {
+        "name": "STAGE-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video", "40": "Control" },
+        "access": { "20": ["0/1-0/2", "0/5"] },
+        "portConfig": { "0/10": { "member": [1, 20], "tagged": [20] } },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.20.0.2", "interval": 60, "vlans": [] }
+        }
+      }
+    ],
+    "links": [{ "a": ["RACK-SW1", "0/10"], "b": ["STAGE-SW2", "0/10"] }],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "RACK-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:20:00:00:00:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 300 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "STAGE-SW2",
+        "port": "0/1",
+        "ip": "10.20.0.21",
+        "mac": "02:20:00:00:00:21",
+        "wants": "239.1.1.1",
+        "screen": "Conference hall"
+      },
+      {
+        "name": "MIXER",
+        "kind": "audio",
+        "sw": "RACK-SW1",
+        "port": "0/3",
+        "ip": "10.30.0.31",
+        "mac": "02:10:00:00:00:31"
+      },
+      {
+        "name": "AMP",
+        "kind": "audio",
+        "sw": "STAGE-SW2",
+        "port": "0/3",
+        "ip": "10.30.0.32",
+        "mac": "02:10:00:00:00:32"
+      },
+      {
+        "name": "SERVER",
+        "kind": "server",
+        "sw": "RACK-SW1",
+        "port": "0/5",
+        "ip": "10.40.0.41",
+        "mac": "02:10:00:00:00:43"
+      },
+      {
+        "name": "PANEL",
+        "kind": "panel",
+        "sw": "STAGE-SW2",
+        "port": "0/5",
+        "ip": "10.40.0.42",
+        "mac": "02:10:00:00:00:42"
+      }
+    ]
+  },
+  "goals": [
+    { "type": "room", "text": "Video: ENC-1 and DEC-1 are alone in VLAN 20", "vlan": 20, "names": ["ENC-1", "DEC-1"] },
+    {
+      "type": "room",
+      "text": "Audio: MIXER and AMP are alone in VLAN 30, and can reach each other",
+      "vlan": 30,
+      "names": ["MIXER", "AMP"]
+    },
+    {
+      "type": "room",
+      "text": "Control: SERVER and PANEL are alone in VLAN 40, and can reach each other",
+      "vlan": 40,
+      "names": ["SERVER", "PANEL"]
+    },
+    { "type": "held", "text": "The video plays for 10 minutes without a break", "minutes": 10 }
+  ],
+  "commands": [
+    "enable",
+    "show vlan",
+    "show vlan port all",
+    "show vlan 30",
+    "show mac-addr-table",
+    "vlan database",
+    "vlan 30",
+    "exit",
+    "configure",
+    "interface 0/3",
+    "vlan participation include 30",
+    "vlan participation exclude 1",
+    "vlan pvid 30",
+    "vlan tagging 30",
+    "connect STAGE-SW2",
+    "wait 10m"
+  ],
+  "hints": [
+    "Do one VLAN at a time. For each: does it exist on both switches (`show vlan`)? Are both device ports right? Does the uplink, port 0/10, carry it with a tag at both ends?",
+    "VLAN 30 is missing on STAGE-SW2, and VLAN 40 on RACK-SW1. MIXER has PVID 1. PANEL is in VLAN 20. The uplink carries neither 30 nor 40.",
+    "Audio, on both switches: `vlan database`, `vlan 30`, `exit`, `configure`, `interface 0/3`, `vlan participation include 30`, `vlan pvid 30`, `vlan participation exclude 1`, `exit`, `interface 0/10`, `vlan participation include 30`, `vlan tagging 30`. Do the same with VLAN 40 on port 0/5. On STAGE-SW2, exclude 20 from port 0/5."
+  ],
+  "debrief": [
+    "Three networks now share two switches and one cable, and none of them can disturb the others. This is the basis of almost every professional AV installation.",
+    "You used the same list three times: the VLAN exists on both switches, the device port has the membership and the PVID, the old VLANs are removed, and the uplink carries the VLAN with a tag at both ends.",
+    "Sometimes a device in one VLAN must talk to another, for example a control server that starts a projector. Then you need routing between the VLANs. That is a decision, not an accident."
+  ],
+  "askCustomer": [
+    "Is there a plan with every VLAN, its number and its ports?",
+    "Do any devices need to talk to a device in another VLAN?"
+  ]
+}
