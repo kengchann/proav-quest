@@ -1,6 +1,6 @@
 {
   "id": 16,
-  "order": 12,
+  "order": 13,
   "part": "Part 2: Building real networks",
   "title": "Rapid Spanning Tree and edge ports",
   "about": "Port roles, faster recovery, and why a decoder should not wait for STP.",

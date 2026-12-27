@@ -1,6 +1,6 @@
 {
   "id": 8,
-  "order": 8,
+  "order": 9,
   "part": "Part 1: Networking from zero",
   "title": "Layer 4: TCP, UDP and ports",
   "about": "Reliable or fast: why live video usually picks UDP.",
@@ -78,7 +78,7 @@
     },
     {
       "say": [
-        "Think of live video. A frame that arrives late is useless, because its moment has passed.",
+        "Think of live video. A picture that arrives late is useless, because its moment has passed.",
         "So most live audio and video uses UDP.",
         "The price: when the network drops packets, you see or hear it at once."
       ],

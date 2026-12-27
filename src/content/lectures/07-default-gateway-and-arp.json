@@ -1,6 +1,6 @@
 {
   "id": 7,
-  "order": 7,
+  "order": 8,
   "part": "Part 1: Networking from zero",
   "title": "Default gateway and ARP",
   "about": "How a packet leaves its subnet, and how IP finds a MAC address.",

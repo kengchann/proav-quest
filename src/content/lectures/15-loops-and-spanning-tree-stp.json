@@ -1,6 +1,6 @@
 {
   "id": 15,
-  "order": 11,
+  "order": 12,
   "part": "Part 2: Building real networks",
   "title": "Loops and Spanning Tree (STP)",
   "about": "Why a spare cable can stop a whole network, and the protocol that prevents it.",

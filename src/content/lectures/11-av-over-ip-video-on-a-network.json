@@ -1,6 +1,6 @@
 {
   "id": 11,
-  "order": 23,
+  "order": 24,
   "part": "Part 3: From networks to ProAV",
   "title": "AV over IP: video on a network",
   "about": "Encoders, decoders, bandwidth, latency, jitter and packet loss.",

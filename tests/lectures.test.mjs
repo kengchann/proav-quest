@@ -6,12 +6,13 @@ import { lectureProblems } from '../scripts/validate.mjs';
 import { cuesOf, cueAt, lectureTime, sayTime, onScreen, timeText } from '../src/engine/lecture.js';
 
 const IDS = data.missions.map(m => m.id), all = data.lectures;
-const bad = change => { const l = structuredClone(all[0]); change(l); return lectureProblems(l, IDS).join('; '); };
+const bad = change => { const l = structuredClone(all.find(l => l.id === 1)); change(l); return lectureProblems(l, IDS).join('; '); };
 
-test('the course starts at zero: what a network is, then the OSI model, then layer by layer', () => {
+test('the course starts at zero: what travels, what a network is, then the OSI model, then layer by layer', () => {
   assert.deepEqual(all.map(l => l.number), all.map((l, i) => i + 1));
-  assert.match(all[0].title, /What is a network/);
-  assert.match(all[1].title, /OSI model/);
+  [/How data travels/, /Bits, frames and packets/, /What is a network/, /OSI model/].forEach((t, i) => assert.match(all[i].title, t));
+  // Nobody hears about layers before the lecture that explains them, except that it comes next.
+  for (const l of all.slice(0, 3)) assert.doesNotMatch(JSON.stringify([l.scenes, l.terms, l.questions]).replace('into layers', ''), /\blayers?\b/i, l.title);
   const at = re => all.findIndex(l => re.test(l.title));
   const order = [/OSI/, /Layer 1/, /Layer 2/, /Layer 3/, /Layer 4/, /VLANs:/, /STP/, /LAG/, /Routing between/, /QoS/, /AV over IP/, /multicast/, /IGMP/].map(at);
   assert.deepEqual(order, order.toSorted((a, b) => a - b));
@@ -38,7 +39,7 @@ test('every mission points at one or more lectures, and at IGMP for the IGMP mis
 });
 test('ids of published lectures never change, because saved progress uses them', () => {
   const title = id => all.find(l => l.id === id).title;
-  assert.match([1, 2, 10, 11, 13, 14].map(title).join('|'), /^What is.*\|The OSI.*\|VLANs.*\|AV over IP.*\|IGMP.*\|Troubleshooting/);
+  assert.match([1, 2, 3, 4, 10, 11, 13, 14, 27].map(title).join('|'), /^What is.*\|The OSI.*\|Bits, frames.*\|Layer 1.*\|VLANs.*\|AV over IP.*\|IGMP.*\|Troubleshooting.*\|How data travels$/);
   assert.equal(new Set(all.map(l => l.id)).size, all.length);
 });
 test('the parts are not mixed: all networking comes before ProAV', () => {

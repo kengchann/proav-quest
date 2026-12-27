@@ -1,14 +1,14 @@
 {
   "id": 1,
-  "order": 1,
+  "order": 3,
   "part": "Part 1: Networking from zero",
   "title": "What is a network?",
-  "about": "Hosts, switches, routers, and the words everybody uses.",
-  "before": [
-
-  ],
+  "about": "Hosts, switches and routers, and what each of them reads.",
+  "before": [],
   "terms": [
     ["Host", "Any device that sends or receives data on the network, such as a laptop, a phone or a video encoder."],
+    ["Switch", "Connects hosts inside one network. It reads the MAC address in each frame."],
+    ["Router", "Connects one network to another. It reads the IP address in each packet."],
     ["NIC", "Network interface card: the part of a host that connects it to the network."],
     ["LAN", "Local area network: the network inside one place, such as a building."],
     ["WAN", "Wide area network: a network that joins distant places. The internet is the biggest one."],
@@ -16,8 +16,12 @@
   ],
   "scenes": [
     {
-      "say": ["Welcome.", "This course starts from zero, and it ends with you fixing live video on a real kind of network.", "First question: what is a network?"],
-      "see": { "type": "title", "big": "What is a network?", "small": "Lecture 1" }
+      "say": [
+        "You know now what travels: packets, inside frames, as bits.",
+        "But where do they travel, and who shows them the way?",
+        "So: what is a network?"
+      ],
+      "see": { "type": "title", "big": "What is a network?", "small": "Hosts, switches and routers" }
     },
     {
       "say": [
@@ -42,21 +46,21 @@
     },
     {
       "say": [
-        "We do not run a cable from every host to every other host.",
-        "Instead, each host connects to a switch.",
-        "The switch passes data between the hosts, and sends it only where it needs to go."
+        "We do not run a cable from every host to every other host. Instead, each host connects to a switch.",
+        "When a frame arrives, the switch reads the MAC address in it.",
+        "Then it sends the frame on, only to where it needs to go."
       ],
       "see": {
         "type": "net",
         "nodes": [
-          { "id": "sw", "kind": "switch", "x": 400, "y": 210, "label": "Switch", "at": 2 },
+          { "id": "sw", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
           { "id": "a", "kind": "laptop", "x": 150, "y": 100, "label": "Laptop" },
           { "id": "b", "kind": "display", "x": 650, "y": 100, "label": "Projector" },
           { "id": "c", "kind": "server", "x": 150, "y": 330, "label": "Server" },
           { "id": "d", "kind": "camera", "x": 650, "y": 330, "label": "Camera" }
         ],
-        "links": [{ "a": "a", "b": "sw", "at": 2 }, { "a": "b", "b": "sw", "at": 2 }, { "a": "c", "b": "sw", "at": 2 }, { "a": "d", "b": "sw", "at": 2 }],
-        "flows": [{ "path": ["a", "sw", "b"], "text": "data", "at": 3 }]
+        "links": [{ "a": "a", "b": "sw" }, { "a": "b", "b": "sw" }, { "a": "c", "b": "sw" }, { "a": "d", "b": "sw" }],
+        "flows": [{ "path": ["a", "sw"], "text": "frame", "at": 2 }, { "path": ["a", "sw", "b"], "text": "frame", "at": 3 }]
       }
     },
     {
@@ -74,14 +78,14 @@
           { "id": "p", "kind": "phone", "x": 640, "y": 80, "label": "Wi-Fi", "at": 2, "sub": "NIC" }
         ],
         "links": [{ "a": "a", "b": "sw" }, { "a": "sw", "b": "ap", "at": 3 }, { "a": "ap", "b": "p", "at": 3, "radio": true }],
-        "flows": [{ "path": ["p", "ap", "sw", "a"], "text": "data", "at": 3 }]
+        "flows": [{ "path": ["p", "ap", "sw", "a"], "text": "frame", "at": 3 }]
       }
     },
     {
       "say": [
         "All of this inside one building is a local area network, or LAN.",
-        "To reach another network, you need a router.",
-        "The router joins your LAN to a wide area network, a WAN, such as the internet."
+        "To reach another network, you need a router. It opens the frame, and reads the IP address in the packet.",
+        "Then it packs the packet into a new frame, and sends it on. This is how you reach a wide area network, a WAN, such as the internet."
       ],
       "see": {
         "type": "net",
@@ -94,7 +98,7 @@
         ],
         "links": [{ "a": "a", "b": "sw" }, { "a": "b", "b": "sw" }, { "a": "sw", "b": "r", "at": 2 }, { "a": "r", "b": "w", "at": 3 }],
         "notes": [{ "x": 270, "y": 60, "text": "LAN", "at": 1, "tone": "reply" }, { "x": 690, "y": 60, "text": "WAN", "at": 3, "tone": "ask" }],
-        "flows": [{ "path": ["a", "sw", "r", "w"], "text": "data", "at": 3 }]
+        "flows": [{ "path": ["a", "sw", "r"], "text": "packet", "at": 2 }, { "path": ["a", "sw", "r", "w"], "text": "packet", "at": 3 }]
       }
     },
     {
@@ -116,16 +120,16 @@
     },
     {
       "say": [
-        "So remember: a switch connects hosts inside one network.",
-        "A router connects one network to another.",
-        "With so many protocols, we need a way to keep them in order. That is the OSI model, and it comes next."
+        "So remember: a switch connects hosts inside one network. It reads the frame, with its MAC addresses.",
+        "A router connects one network to another. It reads the packet, with its IP addresses.",
+        "Cables, frames, packets, switches, routers: engineers sort all of this into layers. That is the OSI model, and it comes next."
       ],
       "see": {
         "type": "points",
         "title": "Remember",
         "items": [
-          { "at": 1, "term": "Switch", "text": "Connects hosts inside one network" },
-          { "at": 2, "term": "Router", "text": "Connects one network to another" },
+          { "at": 1, "term": "Switch", "text": "Inside one network. Reads the frame" },
+          { "at": 2, "term": "Router", "text": "Between networks. Reads the packet" },
           { "at": 3, "term": "Next", "text": "The OSI model" }
         ]
       }
@@ -139,10 +143,10 @@
       "why": "A switch connects hosts inside one network. A router joins different networks."
     },
     {
-      "q": "What is a host?",
-      "options": ["Any device that sends or receives data on the network", "Only a large server", "The company that runs the network"],
+      "q": "What does a router read to find the way to another network?",
+      "options": ["The IP address in the packet", "The colour of the cable", "The name of the host"],
       "answer": 0,
-      "why": "Laptops, phones, cameras and displays are all hosts."
+      "why": "A switch reads the MAC address in the frame. A router reads the IP address in the packet."
     },
     {
       "q": "What is a protocol?",

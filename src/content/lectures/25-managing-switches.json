@@ -1,6 +1,6 @@
 {
   "id": 25,
-  "order": 21,
+  "order": 22,
   "part": "Part 2: Building real networks",
   "title": "Managing switches",
   "about": "Console, SSH, saving your work, LLDP, logs and SNMP.",
