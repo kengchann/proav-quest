@@ -1,0 +1,153 @@
+{
+  "id": 3,
+  "order": 2,
+  "part": "Part 1: Networking from zero",
+  "title": "Bits, frames and packets",
+  "about": "The real names of the pieces, and why each one needs two addresses.",
+  "before": [],
+  "terms": [
+    ["Packet", "Data with an IP header. It carries the IP addresses of the first sender and the last receiver."],
+    ["Frame", "A packet with an Ethernet header in front and a check at the end. It carries the MAC addresses for one part of the way."],
+    ["IP address", "The address of a device that also works across different networks, such as 10.20.0.11."],
+    ["MAC address", "The address of a network port, used inside one network, such as 02:20:00:00:00:11."],
+    ["Frame check sequence", "FCS: a check at the end of a frame. The receiver uses it to find damaged data."],
+    ["Encapsulation", "Packing: adding a new header around what is already there."]
+  ],
+  "scenes": [
+    {
+      "say": [
+        "In the last lecture, we cut a photo into pieces, and put a label on each one.",
+        "Now you learn the real names: packet, frame and bits.",
+        "You will hear these three words every day."
+      ],
+      "see": { "type": "title", "big": "Bits, frames and packets", "small": "What really travels" }
+    },
+    {
+      "say": [
+        "We start with one piece of data. First, it gets an IP header.",
+        "In it are two IP addresses: the sender, and the final receiver.",
+        "Data with an IP header is called a packet."
+      ],
+      "see": {
+        "type": "wrap",
+        "parts": [{ "text": "Data", "tone": "data" }, { "text": "IP header", "at": 1, "tone": "ask", "side": "left" }],
+        "names": [{ "at": 1, "text": "Adding the IP header" }, { "at": 2, "text": "From 10.20.0.11 to 10.40.0.22" }, { "at": 3, "text": "This is a packet" }]
+      }
+    },
+    {
+      "say": [
+        "But a packet does not go on the cable alone. It is packed once more.",
+        "In front comes an Ethernet header, with two MAC addresses. They say who hands it over, and who takes it next, inside this one network.",
+        "At the end comes a small check, the frame check sequence. With it, the receiver finds damaged data.",
+        "All of this together is called a frame."
+      ],
+      "see": {
+        "type": "wrap",
+        "parts": [
+          { "text": "Data", "tone": "data" },
+          { "text": "IP header", "tone": "ask", "side": "left" },
+          { "text": "Ethernet header", "at": 2, "side": "left" },
+          { "text": "Check", "at": 3, "side": "right" }
+        ],
+        "names": [
+          { "at": 1, "text": "The packet" },
+          { "at": 2, "text": "Adding the MAC addresses" },
+          { "at": 3, "text": "Adding the check" },
+          { "at": 4, "text": "This is a frame, with the packet inside" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Now the frame goes on the cable. The cable knows nothing about frames, packets or addresses.",
+        "It only carries signals, one bit after the other: electricity in copper, light in fibre, radio in the air.",
+        "The network card at the other end turns the signals back into a frame."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "laptop", "x": 140, "y": 210, "label": "Sender" },
+          { "id": "b", "kind": "display", "x": 660, "y": 210, "label": "Receiver" }
+        ],
+        "links": [{ "a": "a", "b": "b" }],
+        "flows": [{ "path": ["a", "b"], "text": "0110", "at": 1, "to": 2 }, { "path": ["a", "b"], "text": "frame", "tone": "reply", "at": 3 }],
+        "notes": [{ "x": 400, "y": 120, "text": "only signals", "at": 2 }]
+      }
+    },
+    {
+      "say": [
+        "Why two kinds of address? Think of a parcel that travels a long way.",
+        "The address on the parcel stays the same. That is the packet, with its IP addresses.",
+        "But it changes vans on the way. Each van only drives one part. That is the frame, with its MAC addresses.",
+        "So when the data goes on into another network, it gets a new frame. The packet inside travels on."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "laptop", "x": 110, "y": 210, "label": "Sender" },
+          { "id": "r", "kind": "router", "x": 400, "y": 210, "label": "Change here" },
+          { "id": "b", "kind": "display", "x": 690, "y": 210, "label": "Receiver" }
+        ],
+        "links": [{ "a": "a", "b": "r" }, { "a": "r", "b": "b" }],
+        "flows": [
+          { "path": ["a", "r", "b"], "text": "packet", "tone": "ask", "at": 2 },
+          { "path": ["a", "r"], "text": "frame 1", "at": 3, "to": 4 },
+          { "path": ["r", "b"], "text": "frame 2", "tone": "reply", "at": 3, "to": 4, "then": true }
+        ],
+        "notes": [{ "x": 255, "y": 110, "text": "network 1", "at": 3 }, { "x": 545, "y": 110, "text": "network 2", "at": 3 }]
+      }
+    },
+    {
+      "say": [
+        "Packing data like this has a name: encapsulation. Each step adds its own header.",
+        "The receiver does it in reverse. It opens the frame, then the packet, and in the end only the data is left."
+      ],
+      "see": {
+        "type": "wrap",
+        "parts": [
+          { "text": "Data", "tone": "data" },
+          { "text": "IP header", "tone": "ask", "side": "left", "to": 1 },
+          { "text": "Ethernet header", "side": "left", "to": 1 },
+          { "text": "Check", "side": "right", "to": 1 }
+        ],
+        "names": [{ "at": 1, "text": "Packed" }, { "at": 2, "text": "Unpacked: only the data is left" }]
+      }
+    },
+    {
+      "say": [
+        "So remember: the packet is inside the frame, and the frame travels as bits.",
+        "A packet has IP addresses, for the whole way. A frame has MAC addresses, for one network. Bits have no address at all."
+      ],
+      "see": {
+        "type": "table",
+        "title": "What to call it",
+        "head": ["Name", "Address inside", "Good for"],
+        "rows": [
+          { "at": 1, "cells": ["Packet", "IP address", "The whole way"], "tone": "ask" },
+          { "at": 1, "cells": ["Frame", "MAC address", "One network"] },
+          { "at": 1, "cells": ["Bits", "None", "One cable"], "tone": "reply" }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "What is inside a frame?",
+      "options": ["A packet", "A cable", "Another frame"],
+      "answer": 0,
+      "why": "The packet is packed into a frame, and the frame travels over the cable as bits."
+    },
+    {
+      "q": "Which addresses does a packet carry?",
+      "options": ["MAC addresses", "IP addresses", "None"],
+      "answer": 1,
+      "why": "The IP header holds the IP addresses of the sender and the final receiver."
+    },
+    {
+      "q": "The data goes on into another network. What is new?",
+      "options": ["The data", "The photo", "The frame"],
+      "answer": 2,
+      "why": "Each network has its own frame, like a new van. The packet inside travels on."
+    }
+  ]
+}

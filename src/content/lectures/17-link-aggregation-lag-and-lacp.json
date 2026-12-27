@@ -1,6 +1,6 @@
 {
   "id": 17,
-  "order": 13,
+  "order": 14,
   "part": "Part 2: Building real networks",
   "title": "Link aggregation: LAG and LACP",
   "about": "Several cables that work as one link, and what that does not do.",

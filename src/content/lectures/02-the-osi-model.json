@@ -1,70 +1,87 @@
 {
   "id": 2,
-  "order": 2,
+  "order": 4,
   "part": "Part 1: Networking from zero",
   "title": "The OSI model",
-  "about": "Seven layers that put every network job in its place.",
-  "before": [
-
-  ],
+  "about": "Seven layers that give a place to everything you have seen so far.",
+  "before": [],
   "terms": [
     ["OSI model", "A reference model that splits networking into seven layers. OSI stands for Open Systems Interconnection."],
     ["Layer 1, Physical", "Signals on cables, fibre or radio."],
     ["Layer 2, Data Link", "Moves frames inside one network, using MAC addresses. Switches work here."],
     ["Layer 3, Network", "Moves packets between networks, using IP addresses. Routers work here."],
     ["Layer 4, Transport", "Connects programs, using TCP or UDP and port numbers."],
+    ["Segment", "Data with a TCP header. With UDP it is called a datagram."],
     ["Layers 5 to 7", "Session, Presentation and Application: what the programs themselves use."]
   ],
   "scenes": [
     {
       "say": [
-        "Sending a picture from a camera to a screen takes many small jobs.",
-        "The OSI model sorts those jobs into seven layers.",
+        "You already know bits, frames and packets, and the devices that move them.",
+        "The OSI model puts all of this in order, in seven layers. Each layer has one job.",
         "Engineers all over the world use it as a shared map."
       ],
       "see": { "type": "title", "big": "The OSI model", "small": "Open Systems Interconnection" }
     },
     {
-      "say": ["We count from the bottom. Layer one is the Physical layer.", "It is the cable, the connector, and the signal: electricity, light or radio."],
+      "say": [
+        "We count from the bottom. Layer one is the Physical layer.",
+        "It is the cable, the connector, and the signal: electricity, light or radio. Here, data is only bits."
+      ],
       "see": {
         "type": "layers",
         "hot": [{ "at": 1, "layers": [1] }],
-        "side": [{ "at": 1, "title": "Layer 1: Physical", "text": "Cables, connectors, signals" }, { "at": 2, "title": "Layer 1: Physical", "text": "Carries bits: ones and zeros" }]
+        "side": [
+          { "at": 1, "title": "Layer 1: Physical", "text": "Cables, connectors, signals" },
+          { "at": 2, "title": "Layer 1: Physical", "text": "Carries bits: ones and zeros" }
+        ]
       }
     },
     {
-      "say": ["Layer two is the Data Link layer.", "It moves data between devices on the same network, using MAC addresses.", "A switch does most of its work here."],
+      "say": [
+        "Layer two is the Data Link layer. This is where frames live.",
+        "It moves them between devices on the same network, using MAC addresses.",
+        "A switch does most of its work here."
+      ],
       "see": {
         "type": "layers",
         "hot": [{ "at": 1, "layers": [2] }],
         "side": [
-          { "at": 1, "title": "Layer 2: Data Link", "text": "Inside one network" },
+          { "at": 1, "title": "Layer 2: Data Link", "text": "Frames, inside one network" },
           { "at": 2, "title": "Layer 2: Data Link", "text": "Address: MAC address" },
           { "at": 3, "title": "Layer 2: Data Link", "text": "Device: switch" }
         ]
       }
     },
     {
-      "say": ["Layer three is the Network layer.", "It moves data from one network to another, using IP addresses.", "This is where a router works."],
+      "say": [
+        "Layer three is the Network layer. This is where packets live.",
+        "It moves them from one network to another, using IP addresses.",
+        "This is where a router works."
+      ],
       "see": {
         "type": "layers",
         "hot": [{ "at": 1, "layers": [3] }],
         "side": [
-          { "at": 1, "title": "Layer 3: Network", "text": "Between networks" },
+          { "at": 1, "title": "Layer 3: Network", "text": "Packets, between networks" },
           { "at": 2, "title": "Layer 3: Network", "text": "Address: IP address" },
           { "at": 3, "title": "Layer 3: Network", "text": "Device: router" }
         ]
       }
     },
     {
-      "say": ["Layer four is the Transport layer.", "It delivers data to the right program, using port numbers.", "Its two main protocols are TCP and UDP."],
+      "say": [
+        "Layer four is the Transport layer. It adds one more header, inside the packet.",
+        "This header has port numbers. They say which program the data is for.",
+        "The two main protocols here are TCP and UDP. With TCP, each piece is called a segment, and it also gets the number that keeps the order."
+      ],
       "see": {
         "type": "layers",
         "hot": [{ "at": 1, "layers": [4] }],
         "side": [
           { "at": 1, "title": "Layer 4: Transport", "text": "Program to program" },
           { "at": 2, "title": "Layer 4: Transport", "text": "Address: port number" },
-          { "at": 3, "title": "Layer 4: Transport", "text": "TCP and UDP" }
+          { "at": 3, "title": "Layer 4: Transport", "text": "TCP and UDP. With TCP: segments" }
         ]
       }
     },
@@ -81,6 +98,20 @@
           { "at": 1, "title": "Layers 5 to 7", "text": "Session, Presentation, Application" },
           { "at": 2, "title": "Layers 5 to 7", "text": "Conversations, formats, programs" },
           { "at": 3, "title": "Layers 5 to 7", "text": "Often treated as one" }
+        ]
+      }
+    },
+    {
+      "say": ["Now you can put a layer next to each name.", "Layer four: segment. Layer three: packet. Layer two: frame. Layer one: bits."],
+      "see": {
+        "type": "table",
+        "title": "Who lives where",
+        "head": ["Layer", "Name", "Address inside"],
+        "rows": [
+          { "at": 2, "cells": ["4 Transport", "Segment", "Port number"] },
+          { "at": 2, "cells": ["3 Network", "Packet", "IP address"] },
+          { "at": 2, "cells": ["2 Data Link", "Frame", "MAC address"] },
+          { "at": 2, "cells": ["1 Physical", "Bits", "None"] }
         ]
       }
     },
@@ -126,10 +157,10 @@
       "why": "Cables, connectors and signals belong to the Physical layer."
     },
     {
-      "q": "At which layer does a switch do most of its work?",
-      "options": ["Layer 1", "Layer 4", "Layer 2"],
+      "q": "At which layer do frames live, and which device works there?",
+      "options": ["Layer 1, a cable", "Layer 4, a program", "Layer 2, a switch"],
       "answer": 2,
-      "why": "A switch moves frames by MAC address, which is layer 2."
+      "why": "A switch moves frames by MAC address, which is layer 2. Packets and routers are layer 3."
     }
   ]
 }
