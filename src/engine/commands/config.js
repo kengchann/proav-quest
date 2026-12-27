@@ -15,7 +15,7 @@ const pick = text => (ctx) => {
   return mode('if', ports)(ctx);
 };
 const snoopVlan = (sw, id) => sw.igmp.vlans[id] = sw.igmp.vlans[id] ||
-  { snooping: false, fastLeave: false, membership: 600, maxResponse: 120, mrouterExpiry: 0, reportSuppression: false, reportFlood: false, excludeMrouter: false, plus: false };
+  { snooping: false, fastLeave: false, membership: 260, maxResponse: 120, mrouterExpiry: 0, reportSuppression: false, reportFlood: false, excludeMrouter: false, plus: false };
 
 const ALL = ['user', 'priv', 'vlan', 'config', 'if'];
 const UP = { user: 'user', priv: 'user', vlan: 'priv', config: 'priv', if: 'config' };
@@ -25,9 +25,10 @@ export const CONFIG = [
   { modes: ['priv'], words: 'configure', about: 'Go to Config mode', run: mode('config') },
   { modes: ['priv'], words: 'vlan database', about: 'Go to VLAN mode', run: mode('vlan') },
   { modes: ALL, words: 'exit', about: 'Go back one mode', run: ctx => mode(UP[ctx.lab.console.mode])(ctx) },
-  { modes: ['vlan', 'config', 'if'], words: 'end', about: 'Go straight back to privileged mode', run: mode('priv') },
+  { modes: ['priv', 'vlan', 'config', 'if'], words: '^z', about: 'Ctrl-Z: back to privileged mode, or from there to user mode', run: ctx => mode(ctx.lab.console.mode === 'priv' ? 'user' : 'priv')(ctx) },
+  { modes: ['vlan', 'config', 'if'], words: 'end', about: 'Same as Ctrl-Z. Not in the NETGEAR manual, so use exit or Ctrl-Z on a real switch', run: mode('priv') },
 
-  { modes: ['vlan'], words: 'vlan <vlan>', about: 'Create a VLAN', run: ({ sw }, [id]) => { sw.vlans[id] = sw.vlans[id] || { name: 'VLAN' + id }; return {}; } },
+  { modes: ['vlan', 'config'], words: 'vlan <vlan>', about: 'Create a VLAN', run: ({ sw }, [id]) => { sw.vlans[id] = sw.vlans[id] || { name: 'VLAN' + id }; return {}; } },
   { modes: ['vlan'], words: 'set igmp <vlan>', about: 'Turn IGMP snooping on for a VLAN', run: needVlan(({ sw }, [id]) => { snoopVlan(sw, id).snooping = true; return {}; }) },
   { modes: ['vlan'], words: 'no set igmp <vlan>', about: 'Turn IGMP snooping off for a VLAN', run: needVlan(({ sw }, [id]) => { snoopVlan(sw, id).snooping = false; return {}; }) },
   { modes: ['vlan'], words: 'set igmp querier <vlan>', about: 'Let the querier ask on this VLAN', run: needVlan(({ sw }, [id]) => { const q = sw.igmp.querier; if (!q.vlans.includes(id)) q.vlans.push(id); return {}; }) },
@@ -36,8 +37,7 @@ export const CONFIG = [
   { modes: ['config'], words: 'set igmp querier', about: 'Turn the querier on for the whole switch', run: ({ sw }) => { sw.igmp.querier.global = true; return {}; } },
   { modes: ['config'], words: 'no set igmp querier', about: 'Turn the querier off for the whole switch', run: ({ sw }) => { sw.igmp.querier.global = false; return {}; } },
   { modes: ['config'], words: 'set igmp querier address <ip>', about: 'The address the querier asks from', run: ({ sw }, [ip]) => { sw.igmp.querier.address = ip; return {}; } },
-  { modes: ['config'], words: 'interface <port>', about: 'Work on one port', run: (ctx, [p]) => pick(p)(ctx) },
-  { modes: ['config'], words: 'interface range <range>', about: 'Work on several ports at once', run: (ctx, [r]) => pick(r)(ctx) },
+  { modes: ['config'], words: 'interface <range>', about: 'Work on one port, or several: interface 0/1-0/4', run: (ctx, [r]) => pick(r)(ctx) },
 
   { modes: ['if'], words: 'vlan participation include <vlan>', about: 'Make the port a member of a VLAN', run: needVlan(eachPort((p, id) => { if (!p.member.includes(id)) p.member.push(id); })) },
   { modes: ['if'], words: 'vlan pvid <vlan>', about: 'The VLAN for untagged frames coming in', run: needVlan(eachPort((p, id) => { p.pvid = id; })) },

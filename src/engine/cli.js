@@ -9,7 +9,7 @@ const SWITCH_CMDS = [...SHOW, ...CONFIG].map(c => ({ ...c, tokens: c.words.split
 const GAME_CMDS = GAME.map(c => ({ ...c, tokens: c.words.split(' ') }));
 const MODE_NAME = { user: 'user mode (the > prompt)', priv: 'privileged mode (the # prompt)', vlan: 'VLAN mode', config: 'Config mode', if: 'Interface mode' };
 const MODE_HOW = {
-  user: 'Type end, then try again.', priv: 'Type enable from the > prompt, or end from a deeper mode.',
+  user: 'Type exit until you see the > prompt.', priv: 'Type enable from the > prompt, or exit from a deeper mode.',
   vlan: 'From the # prompt, type vlan database.', config: 'From the # prompt, type configure.', if: 'In Config mode, type interface and a port.'
 };
 const PARAM = {
@@ -22,7 +22,7 @@ const PARAM = {
   '<text>': t => t
 };
 const isParam = w => w !== undefined && w[0] === '<';
-const PARAM_HELP = { '<vlan>': 'VLAN number, 1 to 4093', '<ip>': 'IP address', '<port>': 'port, for example 0/5', '<range>': 'ports, for example 0/1-0/4', '<time>': 'time: 30s, 10m or 1h', '<name>': 'name', '<text>': 'your answer' };
+const PARAM_HELP = { '<vlan>': 'VLAN number, 1 to 4093', '<ip>': 'IP address', '<port>': 'port, for example 0/5', '<range>': 'port or ports, for example 0/5 or 0/1-0/4', '<time>': 'time: 30s, 10m or 1h', '<name>': 'name', '<text>': 'your answer' };
 
 // Follow the typed words through a list of commands. Short forms work when only one word fits.
 function follow(cmds, typed) {

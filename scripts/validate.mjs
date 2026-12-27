@@ -28,6 +28,7 @@ export function missionProblems(m, chapters) {
   for (const sw of s.switches) {
     need(expandPorts(sw.ports).length > 0, sw.name + ': bad port list "' + sw.ports + '"');
     need(!!sw.igmp, sw.name + ': igmp is missing');
+    need(sw.igmp?.querier?.interval > 0, sw.name + ': igmp.querier.interval must be above 0');
     for (const [id, list] of Object.entries(sw.access || {})) {
       need(id === '1' || (sw.vlans || {})[id], sw.name + ': VLAN ' + id + ' is used but not listed in vlans');
       for (const p of list.flatMap(expandPorts)) need(has(sw.name, p), sw.name + ': VLAN ' + id + ' uses port ' + p + ', which does not exist');

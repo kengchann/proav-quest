@@ -53,3 +53,21 @@ export function clockText(lab, at = lab.now) {
   const two = n => String(n).padStart(2, '0');
   return two(Math.floor(t / 3600) % 24) + ':' + two(Math.floor(t / 60) % 60) + ':' + two(t % 60);
 }
+
+// Is this saved lab safe to continue? It must have everything a new lab has, with the same kinds of values.
+const MODES = ['user', 'priv', 'vlan', 'config', 'if'];
+function sameShape(got, model) {
+  if (model === null) return got === null || typeof got === 'string' || Number.isFinite(got);
+  if (typeof model === 'number') return Number.isFinite(got);
+  if (Array.isArray(model)) return Array.isArray(got);
+  if (typeof model !== 'object') return typeof got === typeof model;
+  return !!got && typeof got === 'object' && !Array.isArray(got) && Object.keys(model).every(k => Object.hasOwn(got, k) && sameShape(got[k], model[k]));
+}
+export function usableLab(got, model) {
+  if (!sameShape(got, model) || got.now < 0) return false;
+  const { sw, mode, ports } = got.console, here = Object.hasOwn(got.switches, sw) && got.switches[sw];
+  return !!here && MODES.includes(mode) && (mode !== 'if' || ports.length > 0) && ports.every(p => Object.hasOwn(here.ports, p)) &&
+    got.endpoints.length === model.endpoints.length && got.endpoints.every((e, i) => sameShape(e, model.endpoints[i]) && Object.hasOwn(got.switches[e.sw]?.ports || {}, e.port)) &&
+    got.memberships.every(m => sameShape(m, { sw: '', vlan: 0, group: '', port: '', expires: 0 }) && !!got.switches[m.sw]?.ports[m.port]) &&
+    Object.values(got.switches).every(s => s.igmp.querier.interval > 0);
+}

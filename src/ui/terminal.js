@@ -11,7 +11,17 @@ let histAt = -1, tabLeaves = false;
 
 export function print(text, cls) {
   if (!text) return;
-  out.append(mk('div', cls, text));
+  const block = mk('div', cls, isPhone() ? text.replace(/\.{4,}/g, '...') : text);   // long rows of dots do not fit a phone
+  out.append(block);
+  if (/^-{3,}/m.test(text)) {                       // a table: keep its columns, and scroll sideways if needed
+    block.classList.add('table');
+    if (block.scrollWidth > block.clientWidth) {
+      block.tabIndex = 0;
+      block.setAttribute('role', 'region');
+      block.setAttribute('aria-label', 'Table, scrolls sideways');
+      out.append(mk('div', 's', 'Scroll the table sideways to see every column.'));
+    }
+  }
   while (out.children.length > 400) out.firstChild.remove();
   out.scrollTop = out.scrollHeight;
 }
@@ -83,6 +93,7 @@ export function startTerminal() {
   input.addEventListener('keydown', ev => {
     if (ev.key === 'ArrowUp') { ev.preventDefault(); history(-1); }
     else if (ev.key === 'ArrowDown') { ev.preventDefault(); history(1); }
+    else if (ev.ctrlKey && ev.key.toLowerCase() === 'z' && !input.value) { ev.preventDefault(); input.value = '^z'; submitLine(); }
     else if (ev.key === 'Escape') tabLeaves = true;                       // lets keyboard users move on with Tab
     else if (ev.key === 'Tab' && !ev.shiftKey && !tabLeaves) { ev.preventDefault(); tab(); }
     else if (ev.key !== 'Tab') tabLeaves = false;

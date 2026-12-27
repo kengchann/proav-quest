@@ -27,7 +27,7 @@ export function loadContent(dir = join(SRC, 'content')) {
 }
 
 // All files share one scope in the page, so imports are removed and no two files may use the same top-level name.
-function bundle(entry) {
+export function bundle(entry) {
   const done = new Set(), open = [], owner = new Map(), parts = [];
   const visit = file => {
     if (done.has(file)) return;

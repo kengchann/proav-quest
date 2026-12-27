@@ -13,7 +13,8 @@ export function snoops(sw, vlan) {
   return !!(sw.igmp.global && v && v.snooping);
 }
 export function queries(sw, vlan) {
-  return !!(sw.igmp.querier.global && sw.igmp.querier.vlans.includes(Number(vlan)) && sw.vlans[vlan]);
+  // The manual: a querier does nothing on a VLAN where snooping is off.
+  return !!(sw.igmp.querier.global && sw.igmp.querier.vlans.includes(Number(vlan)) && sw.vlans[vlan] && snoops(sw, vlan));
 }
 const endpointsAt = (lab, sw, port) => lab.endpoints.filter(e => e.sw === sw && e.port === port);
 const linkAt = (lab, sw, port) => {
@@ -57,6 +58,9 @@ function reach(lab, start) {
   return list;
 }
 const reachFrom = (lab, ep) => { const vlan = vlanOf(lab, ep); return vlan === null ? [] : reach(lab, { sw: ep.sw, vlan, from: ep.port }); };
+
+// The devices behind one line of the group table.
+export const subscribers = (lab, m) => lab.endpoints.filter(e => e.wants === m.group && reachFrom(lab, e).some(r => r.sw === m.sw && r.vlan === m.vlan && r.from === m.port));
 
 // A receiver says "I want this group". Each snooping switch notes the port and starts the timer.
 function report(lab, ep) {

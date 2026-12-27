@@ -1,5 +1,5 @@
 // Progress, saving, goals and XP. No drawing here: screens ask to be told when something changes.
-import { makeLab } from '../engine/state.js';
+import { makeLab, usableLab } from '../engine/state.js';
 import { simulate } from '../engine/traffic.js';
 import { runLine } from '../engine/cli.js';
 import { goalMet } from '../engine/checks.js';
@@ -18,6 +18,10 @@ function clean(saved) {
     if (Array.isArray(want) ? Array.isArray(got) && got.every(x => typeof x === 'string') : isObj(want) ? isObj(got) : typeof got === typeof want) s[k] = got;
   }
   if (!Number.isFinite(s.xp) || s.xp < 0) s.xp = 0;
+  for (const m of DATA.missions) {
+    if (!(Number.isInteger(s.hint[m.id]) && s.hint[m.id] >= 0 && s.hint[m.id] <= m.hints.length)) delete s.hint[m.id];
+    if (!isObj(s.answers[m.id])) delete s.answers[m.id];
+  }
   if (!DATA.missions.some(m => m.id === s.cur)) s.cur = DATA.missions[0].id;
   return s;
 }
@@ -35,15 +39,14 @@ export const mission = () => DATA.missions.find(m => m.id === S.cur);
 export const chapter = () => DATA.chapters.find(c => c.id === mission().chapter);
 export const lessonOf = id => DATA.lessons[id];
 
+let checked = null;   // the lab we made or already looked at, so a saved one is checked only once
 export function lab() {
-  const m = mission();
-  let l = S.labs[m.id];
-  if (l && l.rev === m.rev) {
-    try { simulate(l); return l; } catch { /* damaged: start the mission again */ }
-  }
+  const m = mission(), l = S.labs[m.id];
+  if (l && l === checked) return l;
+  const start = simulate(makeLab(m)).lab;
+  if (l && l.rev === m.rev && usableLab(l, makeLab(m))) return checked = l;
   delete S.answers[m.id];
-  l = S.labs[m.id] = simulate(makeLab(m)).lab;
-  return l;
+  return checked = S.labs[m.id] = start;
 }
 export function resetMission() {
   delete S.labs[S.cur]; delete S.answers[S.cur];
@@ -123,7 +126,7 @@ const gameHooks = {
 export function run(line) {
   const m = mission(), before = goalStates();
   const r = runLine(lab(), line, gameHooks);
-  S.labs[m.id] = r.lab;
+  S.labs[m.id] = checked = r.lab;
   const after = goalStates(), met = m.goals.filter((g, i) => after[i] && !before[i]);
   if (met.length) chime();
   let won = 0;

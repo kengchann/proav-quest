@@ -9,7 +9,7 @@
     { "say": "So somebody has to take a roll call. That is the querier. Every so often it asks the whole VLAN: who is still watching? Each display answers, and its timer goes back to full.",
       "see": { "type": "querier", "present": true } },
     { "say": "Snooping and the querier are separate jobs. A switch can have snooping on and still have no querier. Check both.",
-      "see": { "type": "term", "prompt": "(DEMO-SW) #", "lines": [["$", "show igmpsnooping | include Admin"], ["o", "Admin Mode .................... Enable"], ["$", "show igmpsnooping querier | include Admin"], ["o", "Querier Admin Mode ............ Disable"]] }, "try": "show igmpsnooping querier" }
+      "see": { "type": "term", "prompt": "(DEMO-SW) #", "lines": [["$", "show igmpsnooping | include \"Admin Mode\""], ["o", "Admin Mode..................................... Enable"], ["$", "show igmpsnooping querier | include \"Admin Mode\""], ["o", "Admin Mode..................................... Disable"]] }, "try": "show igmpsnooping querier" }
   ],
   "quiz": {
     "q": "Snooping is on, but no querier is running. The displays have just started. What happens?",

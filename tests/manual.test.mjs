@@ -1,0 +1,58 @@
+// The game against NETGEAR's CLI Command Reference Manual for the M4250 and M4350 (202-12843-05, September 2026).
+// Page numbers are the ones printed in that manual.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { runLine } from '../src/engine/cli.js';
+import { mission, begin, play, errorOf } from './helpers.mjs';
+
+const start = () => begin(mission(302));
+const MODE = { user: [], priv: ['enable'], vlan: ['enable', 'vlan database'], config: ['enable', 'configure'], if: ['enable', 'configure', 'interface 0/1'] };
+const worksIn = line => Object.keys(MODE).filter(k => runLine(play(start(), MODE[k]).lab, line, {}).err === '');
+
+const DEEP = ['priv', 'vlan', 'config', 'if'];
+for (const [line, modes, page] of [
+  ['configure', ['priv'], 23], ['vlan database', ['priv'], 23],
+  ['set igmp 20', ['vlan'], 768], ['no set igmp 20', ['vlan'], 769],
+  ['set igmp querier', ['config'], 786], ['no set igmp querier', ['config'], 786],
+  ['set igmp querier 20', ['vlan'], 786], ['no set igmp querier 20', ['vlan'], 786],
+  ['set igmp querier address 10.20.0.9', ['config'], 786],
+  ['interface 0/2', ['config'], 23], ['interface 0/2-0/4', ['config'], 23],
+  ['shutdown', ['if'], 484], ['no shutdown', ['if'], 484],
+  ['vlan participation include 20', ['if'], 543], ['vlan pvid 20', ['if'], 550], ['vlan tagging 20', ['if'], 551],
+  ['show igmpsnooping', DEEP, 779], ['show igmpsnooping 20', DEEP, 779], ['show igmpsnooping fast-leave', DEEP, 781],
+  ['show igmpsnooping group', DEEP, 782], ['show igmpsnooping querier', DEEP, 789], ['show igmpsnooping querier vlan 20', DEEP, 789],
+  ['show port all', DEEP, 486], ['show mac-addr-table', DEEP, 279], ['show mac-addr-table vlan 20', DEEP, 279],
+  ['show vlan 20', ['user', ...DEEP], 553], ['show vlan port all', ['user', ...DEEP], 555], ['show vlan port 0/1', ['user', ...DEEP], 555]
+]) test('manual p. ' + page + ': ' + line, () => assert.deepEqual(worksIn(line), modes));
+
+test('forms the manual does not have are refused', () => {
+  for (const [mode, line] of [['config', 'interface range 0/1-0/4'], ['priv', 'show igmpsnooping querier 20'], ['priv', 'set igmp querier'], ['vlan', 'set igmp querier']]) errorOf(play(start(), MODE[mode]).lab, line);
+});
+test('manual p. 781: show igmpsnooping <vlan> looks like the example', () => {
+  const lab = play(start(), MODE.priv).lab;
+  assert.equal(play(lab, ['show igmpsnooping 20']).out, [
+    'VLAN ID........................................ 20',
+    'IGMP Snooping Admin Mode....................... Enabled',
+    'Fast Leave Mode................................ Enabled',
+    'Group Membership Interval (secs)............... 600',
+    'Max Response Time (secs)....................... 120',
+    'Multicast Router Expiry Time (secs)............ 0',
+    'Report Suppression Mode........................ Disabled',
+    'Report Flood Mode.............................. Disabled',
+    'Exclude Mrouter Interface Mode................. Disabled',
+    'IGMP-Plus...................................... Disabled'
+  ].join('\n'));
+});
+test('manual p. 783: the group table has the same columns, and lists every subscriber', () => {
+  const lines = play(start(), ['enable', 'show igmpsnooping group']).out.split('\n');
+  assert.deepEqual(lines[0].split(/ {2,}/), ['VLAN ID', 'Subscriber', 'MC Group', 'Interface', 'Type', 'Timeout(Sec)']);
+  assert.deepEqual(lines[2].split(/ {2,}/), ['20', '10.20.0.21/02:20:00:00:00:21', '239.1.1.1/01:00:5E:01:01:01', '0/5', 'IGMPv2', '600']);
+  assert.equal(lines.length, 6);
+});
+test('manual p. 772: a VLAN gets a 260 second membership interval by default', () =>
+  assert.match(play(start(), [...MODE.vlan, 'vlan 30', 'set igmp 30', 'show igmpsnooping 30']).out, /Interval \(secs\)\.+ 260\n/));
+test('manual p. 786: with snooping off on the VLAN, its querier does nothing', () => {
+  const on = play(start(), ['enable', 'configure', 'set igmp querier', 'exit', 'vlan database', 'set igmp querier 20']).lab;
+  assert.match(play(on, ['show igmpsnooping querier vlan 20']).out, /State\.+ Querier$/);
+  assert.match(play(on, ['no set igmp 20', 'show igmpsnooping querier vlan 20']).out, /State\.+ Non-Querier$/);
+});

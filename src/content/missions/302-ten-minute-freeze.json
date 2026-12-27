@@ -46,11 +46,11 @@
     { "type": "querier", "text": "A querier is running for VLAN 20", "vlan": 20 },
     { "type": "held", "text": "Every display plays for 30 minutes without a break", "minutes": 30 }
   ],
-  "commands": ["show igmpsnooping 20", "show igmpsnooping group", "show igmpsnooping querier", "wait 10m", "streams"],
+  "commands": ["enable", "show igmpsnooping 20", "show igmpsnooping group", "show igmpsnooping querier", "show igmpsnooping querier vlan 20", "wait 10m", "streams"],
   "hints": [
-    "Look at `show igmpsnooping group`, then `wait 5m`, then look again. Which number is falling, and what should be pushing it back up?",
-    "`show igmpsnooping 20` gives the length of that timer. `show igmpsnooping querier` tells you if anybody is asking the displays to answer again.",
-    "The querier has two switches. After `enable`: `configure`, `set igmp querier`, `exit`. Then `vlan database`, `set igmp querier 20`, `end`. Now prove it with `wait 30m`."
+    "Type `enable` first. Look at the Timeout in `show igmpsnooping group`, then `wait 5m`, then look again. It is falling. What should be pushing it back up?",
+    "`show igmpsnooping 20` gives the length of that timer. `show igmpsnooping querier` and `show igmpsnooping querier vlan 20` tell you if anybody is asking the displays to answer again.",
+    "The querier has two switches. After `enable`: `configure`, `set igmp querier`, `exit`. Then `vlan database`, `set igmp querier 20`, `exit`. Now prove it with `wait 30m`."
   ],
   "debrief": [
     "The switch only remembered each display's request for 600 seconds. With no querier on VLAN 20, nobody asked the displays to repeat it, so all four entries ran out together and the video stopped being forwarded.",

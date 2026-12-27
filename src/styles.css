@@ -67,6 +67,7 @@ h3{font-size:15px;color:var(--dim);font-weight:600;margin-top:4px}
 .term{display:flex;flex-direction:column;background:var(--deep);border:1px solid var(--line);border-radius:10px;overflow:hidden;height:clamp(440px,72vh,700px);position:sticky;top:12px}
 .tbar{padding:9px 14px;background:var(--raise);font:13px var(--mono);color:var(--dim)}
 #out{flex:1;overflow:auto;padding:12px 14px 4px;font:15px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;outline-offset:-3px}
+#out .table{white-space:pre;overflow-wrap:normal;overflow-x:auto;font-size:13px;padding-bottom:4px;scrollbar-width:thin}
 #out .p{color:var(--teal)}
 #out .p button{all:unset;color:var(--ink);cursor:pointer}
 #out .p button:hover{text-decoration:underline dotted}

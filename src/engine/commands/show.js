@@ -1,75 +1,97 @@
 // "show" commands. Output is always built from the state of the switch.
-// The layout of each one is not confirmed on a real switch: see docs/VERIFY.md.
-import { portUp, vlanOf } from '../traffic.js';
+// Names, fields and layouts follow NETGEAR's M4250/M4350 CLI manual (202-12843-05). docs/VERIFY.md lists
+// what the manual leaves open and the fields this simulator leaves out.
+import { portUp, vlanOf, queries, subscribers } from '../traffic.js';
 
-const row = (label, value) => (label + ' ').padEnd(32, '.') + ' ' + value;
+const row = (label, value) => label.padEnd(47, '.') + ' ' + value;
 const onOff = b => b ? 'Enable' : 'Disable';
-const table = (head, rows) => {
-  const w = head.map((h, i) => Math.max(h.length, ...rows.map(r => String(r[i]).length)));
+const enabled = b => b ? 'Enabled' : 'Disabled';
+const table = (heads, rows) => {
+  const w = heads[0].map((_, i) => Math.max(...[...heads, ...rows].map(r => String(r[i]).length)));
   const line = r => r.map((c, i) => String(c).padEnd(w[i])).join('  ').trimEnd();
-  return [line(head), w.map(n => '-'.repeat(n)).join('  '), ...rows.map(line)].join('\n');
+  return [...heads.map(line), w.map(n => '-'.repeat(n)).join('  '), ...rows.map(line)].join('\n');
 };
 const list = a => a.length ? a.join(', ') : 'None';
-const modes = ['user', 'priv'];
+// The manual: show works in privileged mode and every deeper mode. The show vlan commands also work at the > prompt.
+const modes = ['priv', 'vlan', 'config', 'if'], anyMode = ['user', ...modes];
 const noVlan = id => ({ err: 'VLAN ' + id + ' does not exist on this switch.' });
-const macRows = (lab, sw, vlan) => lab.endpoints
-  .filter(e => e.sw === sw.name && vlanOf(lab, e) !== null && (!vlan || vlanOf(lab, e) === vlan))
-  .map(e => [vlanOf(lab, e), e.mac, e.port]);
+const learned = (lab, sw) => lab.endpoints.filter(e => e.sw === sw.name && vlanOf(lab, e) !== null);
+const groupMac = ip => { const [, b, c, d] = ip.split('.').map(Number); return '01:00:5E:' + [b & 127, c, d].map(n => n.toString(16).toUpperCase().padStart(2, '0')).join(':'); };
+const vlanPorts = (sw, ports) => ({ out: table(
+  [['', 'Port VLAN ID', 'Port VLAN ID', 'Acceptable', 'Ingress', '', 'Default'], ['Interface', 'Configured', 'Current', 'Frame Types', 'Filtering', 'GVRP', 'Priority']],
+  ports.map(p => [p, sw.ports[p].pvid, sw.ports[p].pvid, 'Admit All', 'Disable', 'Disable', 0])) });
 
 export const SHOW = [
   { modes, words: 'show igmpsnooping', about: 'IGMP snooping: is it on, and for which VLANs', run: ({ sw }) => ({ out: [
     row('Admin Mode', onOff(sw.igmp.global)),
-    row('VLANs with snooping on', list(Object.keys(sw.igmp.vlans).filter(v => sw.igmp.vlans[v].snooping)))
+    row('Interfaces Enabled for IGMP Snooping', 'None'),
+    row('VLANS Enabled for IGMP Snooping', list(Object.keys(sw.igmp.vlans).filter(v => sw.igmp.vlans[v].snooping)))
   ].join('\n') }) },
 
   { modes, words: 'show igmpsnooping <vlan>', about: 'Snooping settings and timers for one VLAN', run: ({ sw }, [id]) => {
     if (!sw.vlans[id]) return noVlan(id);
     const v = sw.igmp.vlans[id];
-    if (!v) return { out: row('VLAN ID', id) + '\n' + row('IGMP Snooping Admin Mode', 'Disable') };
+    if (!v) return { out: row('VLAN ID', id) + '\n' + row('IGMP Snooping Admin Mode', 'Disabled') };
     return { out: [
       row('VLAN ID', id),
-      row('IGMP Snooping Admin Mode', onOff(v.snooping)),
-      row('Fast Leave Mode', onOff(v.fastLeave)),
-      row('Group Membership Interval', v.membership),
-      row('Max Response Time', v.maxResponse),
-      row('Multicast Router Expiry Time', v.mrouterExpiry),
-      row('Report Suppression Mode', onOff(v.reportSuppression)),
-      row('Report Flood Mode', onOff(v.reportFlood)),
-      row('Exclude Mrouter Interface Mode', onOff(v.excludeMrouter)),
-      row('IGMP-Plus', onOff(v.plus))
+      row('IGMP Snooping Admin Mode', enabled(v.snooping)),
+      row('Fast Leave Mode', enabled(v.fastLeave)),
+      row('Group Membership Interval (secs)', v.membership),
+      row('Max Response Time (secs)', v.maxResponse),
+      row('Multicast Router Expiry Time (secs)', v.mrouterExpiry),
+      row('Report Suppression Mode', enabled(v.reportSuppression)),
+      row('Report Flood Mode', enabled(v.reportFlood)),
+      row('Exclude Mrouter Interface Mode', enabled(v.excludeMrouter)),
+      row('IGMP-Plus', enabled(v.plus))
     ].join('\n') };
   } },
 
-  { modes, words: 'show igmpsnooping querier', about: 'Is this switch a querier, and for which VLANs', run: ({ sw }) => ({ out: [
-    row('Querier Admin Mode', onOff(sw.igmp.querier.global)),
+  // Version 1 and a 60 second timeout are the manual's defaults. The simulator does not use them.
+  { modes, words: 'show igmpsnooping querier', about: 'The querier settings of the whole switch', run: ({ sw }) => ({ out: [
+    row('Admin Mode', onOff(sw.igmp.querier.global)),
+    row('Admin Version', 1),
     row('Querier Address', sw.igmp.querier.address),
-    row('Query Interval (seconds)', sw.igmp.querier.interval),
-    row('VLANs with querier on', list(sw.igmp.querier.vlans))
+    row('Query Interval', sw.igmp.querier.interval),
+    row('Querier Timeout', 60)
   ].join('\n') }) },
 
-  { modes, words: 'show igmpsnooping fast-leave', about: 'Fast leave on each VLAN and port', run: ({ sw }) => ({ out:
-    Object.keys(sw.igmp.vlans).map(v => row('VLAN ' + v, onOff(sw.igmp.vlans[v].fastLeave))).join('\n') + '\n' +
-    row('Ports with fast leave on', list(Object.keys(sw.ports).filter(p => sw.ports[p].fastLeave))) }) },
+  { modes, words: 'show igmpsnooping querier vlan <vlan>', about: 'Is this switch the querier on one VLAN', run: ({ sw }, [id]) => sw.vlans[id] ? { out: [
+    row('VLAN ID', id),
+    row('VLAN Admin Mode', onOff(sw.igmp.querier.vlans.includes(id))),
+    row('VLAN Operational State', queries(sw, id) ? 'Querier' : 'Non-Querier')
+  ].join('\n') } : noVlan(id) },
 
-  { modes, words: 'show igmpsnooping group', about: 'Which ports asked for which group, and the time each has left', run: ({ lab, sw }) => {
+  { modes, words: 'show igmpsnooping fast-leave', about: 'Fast leave on each port. For a VLAN, use show igmpsnooping and its number', run: ({ sw }) => ({ out:
+    row('Fast Leave Auto-Assignment Mode', 'Disable') + '\n\n' +
+    table([['Interface', 'Fast-Leave Admin Mode', 'Fast-Leave Operational Mode']], Object.keys(sw.ports).map(p => [p, onOff(sw.ports[p].fastLeave), onOff(sw.ports[p].fastLeave)])) }) },
+
+  { modes, words: 'show igmpsnooping group', about: 'Which ports asked for which group, and the seconds each has left', run: ({ lab, sw }) => {
     const rows = lab.memberships.filter(m => m.sw === sw.name)
       .sort((a, b) => a.group.localeCompare(b.group) || a.port.localeCompare(b.port, 'en', { numeric: true }))
-      .map(m => [m.vlan, m.group, m.port, m.expires - lab.now]);
-    return { out: rows.length ? table(['VLAN', 'Group', 'Port', 'Seconds left'], rows) : 'No groups. No port is asking for a stream.' };
+      .flatMap(m => {
+        const [first, ...more] = subscribers(lab, m).map(e => e.ip + '/' + e.mac.toUpperCase());
+        return [[m.vlan, first || '', m.group + '/' + groupMac(m.group), m.port, 'IGMPv2', m.expires - lab.now], ...more.map(s => ['', s, '', '', '', ''])];
+      });
+    return { out: rows.length ? table([['VLAN ID', 'Subscriber', 'MC Group', 'Interface', 'Type', 'Timeout(Sec)']], rows) : 'No groups. No port is asking for a stream.' };
   } },
 
-  { modes, words: 'show vlan', about: 'The VLANs on this switch', run: ({ sw }) => ({ out:
-    table(['VLAN', 'Name', 'Ports'], Object.keys(sw.vlans).map(v => [v, sw.vlans[v].name, Object.keys(sw.ports).filter(p => sw.ports[p].member.includes(Number(v))).length])) }) },
+  { modes: anyMode, words: 'show vlan', about: 'The VLANs on this switch. The NETGEAR manual only shows it with a VLAN number', run: ({ sw }) => ({ out:
+    table([['VLAN ID', 'VLAN Name', 'VLAN Type']], Object.keys(sw.vlans).map(v => [v, sw.vlans[v].name, v === '1' ? 'Default' : 'Static'])) }) },
 
-  { modes, words: 'show vlan <vlan>', about: 'The ports in one VLAN', run: ({ sw }, [id]) => {
+  { modes: anyMode, words: 'show vlan <vlan>', about: 'The ports in one VLAN', run: ({ sw }, [id]) => {
     if (!sw.vlans[id]) return noVlan(id);
-    const rows = Object.keys(sw.ports).filter(p => sw.ports[p].member.includes(id)).map(p => [p, sw.ports[p].tagged.includes(id) ? 'Tagged' : 'Untagged', sw.ports[p].pvid]);
-    return { out: 'VLAN ' + id + ', ' + sw.vlans[id].name + '\n' + (rows.length ? table(['Port', 'Tagging', 'PVID'], rows) : 'No ports.') };
+    const rows = Object.entries(sw.ports).map(([p, x]) => { const part = x.member.includes(id) ? 'Include' : 'Exclude'; return [p, part, part, x.tagged.includes(id) ? 'Tagged' : 'Untagged']; });
+    return { out: 'VLAN ID: ' + id + '\nVLAN Name: ' + sw.vlans[id].name + '\nVLAN Type: ' + (id === 1 ? 'Default' : 'Static') + '\n\n' + table([['Interface', 'Current', 'Configured', 'Tagging']], rows) };
   } },
+  { modes: anyMode, words: 'show vlan port all', about: 'The VLAN each port uses for untagged frames', run: ({ sw }) => vlanPorts(sw, Object.keys(sw.ports)) },
+  { modes: anyMode, words: 'show vlan port <port>', about: 'The same, for one port', run: ({ sw }, [p]) => sw.ports[p] ? vlanPorts(sw, [p]) : { err: 'There is no port ' + p + ' on ' + sw.name + '.' } },
 
-  { modes, words: 'show port all', about: 'Link and speed of every port', run: ({ lab, sw }) => ({ out:
-    table(['Port', 'Admin', 'Link', 'Speed', 'PVID'], Object.entries(sw.ports).map(([p, x]) => { const up = portUp(lab, sw.name, p); return [p, onOff(x.admin), up ? 'Up' : 'Down', up ? x.speed : '-', x.pvid]; })) }) },
+  { modes, words: 'show port all', about: 'Link and speed of every port', run: ({ lab, sw }) => ({ out: table(
+    [['', '', 'Admin', 'Physical', 'Physical', 'Link', 'Link', 'LACP', 'Actor'], ['Intf', 'Type', 'Mode', 'Mode', 'Status', 'Status', 'Trap', 'Mode', 'Timeout']],
+    Object.entries(sw.ports).map(([p, x]) => { const up = portUp(lab, sw.name, p); return [p, '', onOff(x.admin), 'Auto', up ? x.speed + ' Full' : '', up ? 'Up' : 'Down', 'Enable', 'Enable', 'long']; })) }) },
 
-  { modes, words: 'show mac-addr-table', about: 'Which device is on which port', run: ({ lab, sw }) => ({ out: table(['VLAN', 'MAC address', 'Port'], macRows(lab, sw)) }) },
-  { modes, words: 'show mac-addr-table vlan <vlan>', about: 'The same, for one VLAN', run: ({ lab, sw }, [id]) => sw.vlans[id] ? { out: table(['VLAN', 'MAC address', 'Port'], macRows(lab, sw, id)) } : noVlan(id) }
+  { modes, words: 'show mac-addr-table', about: 'Which device is on which port', run: ({ lab, sw }) => ({ out:
+    table([['VLAN ID', 'MAC Address', 'Interface', 'Interface Index', 'Status']], learned(lab, sw).map(e => [vlanOf(lab, e), e.mac.toUpperCase(), e.port, Object.keys(sw.ports).indexOf(e.port) + 1, 'Learned'])) }) },
+  { modes, words: 'show mac-addr-table vlan <vlan>', about: 'The same, for one VLAN', run: ({ lab, sw }, [id]) => sw.vlans[id] ? { out:
+    table([['MAC Address', 'Interface', 'Status']], learned(lab, sw).filter(e => vlanOf(lab, e) === id).map(e => [e.mac.toUpperCase(), e.port, 'Learned'])) } : noVlan(id) }
 ];
