@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>ProAV Quest</title>
+<meta name="theme-color" content="#121110">
+<link rel="icon" href="data:,">
+<style>
+/*STYLES*/
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>ProAV <span>Quest</span></h1>
+  <div class="stats">
+    <div class="rank"><b id="rank"></b><div class="xpbar"><i id="xpfill"></i></div><small id="xptext"></small></div>
+    <span class="pill" id="streak"></span>
+    <button class="pill" id="sound" type="button"></button>
+  </div>
+</header>
+
+<section class="house" aria-label="The displays in the room">
+  <p class="clock">Venue time <b id="clock"></b></p>
+  <div class="wall" id="wall"></div>
+</section>
+
+<main data-view="mission">
+  <section class="brief" aria-label="Mission">
+    <p class="chap" id="chap"></p>
+    <h2 id="mtitle"></h2>
+    <div id="story"></div>
+    <h3>What you know</h3>
+    <ul class="facts" id="facts"></ul>
+    <h3>Your goals</h3>
+    <ul class="goals" id="goals"></ul>
+    <h3>Commands to try (tap one to put it in the terminal)</h3>
+    <div class="chips" id="chips"></div>
+    <div class="hints" id="hints" aria-live="polite"></div>
+    <div class="debrief" id="debrief" hidden></div>
+    <div class="row">
+      <button class="btn" id="lessonbtn" type="button">Watch the lesson</button>
+      <button class="btn" id="hintbtn" type="button"></button>
+      <button class="btn" id="reset" type="button">Reset mission</button>
+    </div>
+    <button class="btn main phone-only" id="gototerm" type="button">Open the terminal</button>
+  </section>
+
+  <section class="term" aria-label="Switch console">
+    <div class="tbar" id="tbar"></div>
+    <div class="tgoals phone-only" id="tgoals"></div>
+    <div id="out" role="log" aria-live="polite" tabindex="0" aria-label="Console output"></div>
+    <div class="keys" id="keys" role="group" aria-label="Extra keys"></div>
+    <form id="form" autocomplete="off">
+      <label for="cmd" id="prompt"></label>
+      <input id="cmd" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" enterkeyhint="send" aria-describedby="cmdhelp">
+      <span id="cmdhelp" class="sr">Tab completes a word. Press Shift and Tab, or Escape and then Tab, to leave this field.</span>
+    </form>
+  </section>
+</main>
+
+<footer>
+  <p><b>Simulated switch for learning. Check the CLI manual before changing a live network.</b></p>
+  <p>Unofficial study project. Not affiliated with or endorsed by NETGEAR.</p>
+  <p id="savenote">Progress saves in this browser.</p>
+</footer>
+
+<nav class="tabbar" id="tabbar" aria-label="Views">
+  <button type="button" data-view="mission" aria-pressed="true">Mission</button>
+  <button type="button" data-view="term" aria-pressed="false">Terminal</button>
+</nav>
+<div id="toasts" aria-live="polite"></div>
+
+<dialog id="lesson" aria-labelledby="ltitle">
+  <div class="lhead">
+    <div><p id="lkicker"></p><h2 id="ltitle"></h2></div>
+    <div class="dots" id="ldots" aria-hidden="true"></div>
+    <button class="x" id="lclose" type="button" aria-label="Close lesson">×</button>
+  </div>
+  <div class="stage" id="stage"></div>
+  <p class="say" id="lsay" aria-live="polite"></p>
+  <p class="try" id="ltry"></p>
+  <div class="row lfoot">
+    <button class="btn" id="lback" type="button">Back</button>
+    <button class="btn" id="lreplay" type="button">Replay</button>
+    <button class="btn main" id="lnext" type="button">Next</button>
+  </div>
+</dialog>
+
+<dialog id="done" aria-labelledby="donet">
+  <p class="big" id="donexp"></p>
+  <h2 id="donet">Mission complete</h2>
+  <div id="donemsg"></div>
+  <div class="row"><button class="btn main" id="doneclose" type="button">Back to the rack</button></div>
+</dialog>
+<script>
+/*APP*/
+</script>
+</body>
+</html>

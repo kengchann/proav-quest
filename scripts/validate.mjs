@@ -1,0 +1,60 @@
+// Finds mistakes in the content before it reaches the game. Returns a list of plain messages.
+import { makeLab, expandPorts } from '../src/engine/state.js';
+import { simulate } from '../src/engine/traffic.js';
+import { GOALS, SCENE_TYPES } from '../src/engine/checks.js';
+
+const isText = x => typeof x === 'string' && x.trim() !== '';
+const isTextList = x => Array.isArray(x) && x.length > 0 && x.every(isText);
+
+export function missionProblems(m, chapters) {
+  const bad = [], need = (ok, msg) => { if (!ok) bad.push(msg); };
+  need(Number.isInteger(m.id), 'id must be a whole number');
+  need(Number.isInteger(m.rev), 'rev must be a whole number (raise it when the setup changes)');
+  need(isText(m.title), 'title is missing');
+  need(m.xp > 0, 'xp must be above 0');
+  need(chapters.some(c => c.id === m.chapter), 'chapter "' + m.chapter + '" is not in chapters.json');
+  for (const k of ['story', 'facts', 'commands', 'debrief']) need(isTextList(m[k]), k + ' must be a list of text');
+  need(isTextList(m.hints) && m.hints.length === 3, 'there must be exactly 3 hints');
+  need(isTextList(m.askCustomer) && m.askCustomer.length <= 2, 'askCustomer must have 1 or 2 questions');
+  need(Array.isArray(m.goals) && m.goals.length >= 1 && m.goals.length <= 4, 'there must be 1 to 4 goals');
+  for (const g of m.goals || []) {
+    if (!GOALS[g.type]) { bad.push('goal type "' + g.type + '" does not exist'); continue; }
+    need(isText(g.text), 'a ' + g.type + ' goal has no text');
+    for (const k of GOALS[g.type].needs) need(g[k] !== undefined, 'the ' + g.type + ' goal needs "' + k + '"');
+  }
+  const s = m.setup;
+  if (!s || !Array.isArray(s.switches) || !s.switches.length || !Array.isArray(s.endpoints)) return [...bad, 'setup needs switches and endpoints'];
+  const has = (sw, port) => { const x = s.switches.find(y => y.name === sw); return !!x && expandPorts(x.ports).includes(port); };
+  for (const sw of s.switches) {
+    need(expandPorts(sw.ports).length > 0, sw.name + ': bad port list "' + sw.ports + '"');
+    need(!!sw.igmp, sw.name + ': igmp is missing');
+    for (const [id, list] of Object.entries(sw.access || {})) {
+      need(id === '1' || (sw.vlans || {})[id], sw.name + ': VLAN ' + id + ' is used but not listed in vlans');
+      for (const p of list.flatMap(expandPorts)) need(has(sw.name, p), sw.name + ': VLAN ' + id + ' uses port ' + p + ', which does not exist');
+    }
+  }
+  for (const e of s.endpoints) need(has(e.sw, e.port), e.name + ' is on ' + e.sw + ' port ' + e.port + ', which does not exist');
+  for (const l of s.links || []) for (const x of [l.a, l.b]) need(has(...x), 'a link uses ' + x.join(' port ') + ', which does not exist');
+  const names = s.endpoints.map(e => e.name);
+  need(new Set(names).size === names.length, 'two devices share a name');
+  if (!bad.length) {
+    try {
+      const { lab } = simulate(makeLab(m));
+      need(!m.goals.some(g => g.type !== 'answer' && GOALS[g.type].test(lab, g)), 'a goal is already met at the start');
+    } catch (e) { bad.push('setup does not run: ' + e.message); }
+  }
+  return bad;
+}
+
+export function lessonProblems(l) {
+  const bad = [], need = (ok, msg) => { if (!ok) bad.push(msg); };
+  need(isText(l.title), 'title is missing');
+  need(Array.isArray(l.scenes) && l.scenes.length >= 3 && l.scenes.length <= 5, 'there must be 3 to 5 scenes');
+  (l.scenes || []).forEach((s, i) => {
+    need(isText(s.say), 'scene ' + (i + 1) + ' has no text');
+    need(s.see && SCENE_TYPES.includes(s.see.type), 'scene ' + (i + 1) + ' has an unknown type "' + (s.see && s.see.type) + '"');
+  });
+  const q = l.quiz;
+  need(q && isText(q.q) && isText(q.why) && isTextList(q.options) && !!q.options[q.answer], 'the quiz needs q, options, answer and why');
+  return bad;
+}

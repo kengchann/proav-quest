@@ -1,0 +1,91 @@
+// The console: input, output, history and Tab.
+import { $, mk, toast, isPhone } from './dom.js';
+import { S, lab, mission, run } from './game.js';
+import { debriefNodes } from './brief.js';
+import { clockText } from '../engine/state.js';
+import { promptOf, complete } from '../engine/cli.js';
+import { duration } from '../engine/commands/game.js';
+
+const out = $('out'), input = $('cmd');
+let histAt = -1, tabLeaves = false;
+
+export function print(text, cls) {
+  if (!text) return;
+  out.append(mk('div', cls, text));
+  while (out.children.length > 400) out.firstChild.remove();
+  out.scrollTop = out.scrollHeight;
+}
+function echo(line) {
+  const row = mk('div', 'p', promptOf(lab()) + ' '), b = mk('button', '', line);
+  b.type = 'button'; b.dataset.cmd = line; b.title = 'Use this command again';
+  if (line) row.append(b);
+  out.append(row);
+}
+export function renderPrompt() {
+  const l = lab(), sw = l.console.sw;
+  $('prompt').textContent = promptOf(l);
+  $('tbar').textContent = 'Console: ' + sw + ' (' + l.switches[sw].model + ', simulated)';
+}
+export function setInput(text) {
+  input.value = text; histAt = -1;
+  input.focus({ preventScroll: true });
+  input.setSelectionRange(text.length, text.length);
+}
+const said = { none: 'froze', ok: 'picture is back', degraded: 'is breaking up', flooding: 'is playing, but the network is flooded' };
+
+export function submitLine() {
+  const line = input.value;
+  input.value = ''; histAt = -1; tabLeaves = false;
+  echo(line);
+  if (line.trim()) {
+    S.hist.push(line); if (S.hist.length > 200) S.hist.shift();
+    const r = run(line);
+    print(r.out);
+    print(r.err, 'e');
+    const l = lab(), times = [...new Set(r.events.map(e => e.at))];
+    for (const at of times) for (const to of new Set(r.events.filter(e => e.at === at).map(e => e.to))) {
+      print(clockText(l, at) + '  Radio: ' + r.events.filter(e => e.at === at && e.to === to).map(e => e.receiver).join(', ') + ': ' + said[to] + '.', 's');
+    }
+    if (r.waited) print(duration(r.waited) + ' went by. It is now ' + clockText(l) + '.');
+    for (const g of r.met) { print('✓ Goal done: ' + g.text, 'ok'); if (!r.won) toast('Goal done: ' + g.text); }
+    if (r.won) finish(r.won);
+  }
+  renderPrompt();
+  out.scrollTop = out.scrollHeight;
+}
+function finish(xp) {
+  $('donexp').textContent = '+' + xp + ' XP';
+  $('donemsg').replaceChildren(...debriefNodes(mission()));
+  input.blur();
+  $('done').showModal();
+  $('done').scrollTop = 0;
+}
+export function tab() {
+  const r = complete(lab(), input.value);
+  if (r.words.length && r.line === input.value) { echo(input.value); print(r.words.join('  ')); }
+  input.value = r.line;
+}
+export function history(step) {
+  if (!S.hist.length) return;
+  histAt = histAt < 0 ? (step < 0 ? S.hist.length - 1 : -1) : histAt + step;
+  if (histAt >= S.hist.length) histAt = -1; else if (step < 0) histAt = Math.max(0, histAt);
+  input.value = histAt < 0 ? '' : S.hist[histAt];
+}
+export function welcome() {
+  const m = mission();
+  out.replaceChildren();
+  print('Grand Meridian, network console. Type help for the basics, ? for switch commands, hint if you are stuck.', 's');
+  print('Mission ' + m.id + ': ' + m.title + '\n');
+  renderPrompt();
+}
+export function startTerminal() {
+  $('form').addEventListener('submit', ev => { ev.preventDefault(); submitLine(); });
+  input.addEventListener('keydown', ev => {
+    if (ev.key === 'ArrowUp') { ev.preventDefault(); history(-1); }
+    else if (ev.key === 'ArrowDown') { ev.preventDefault(); history(1); }
+    else if (ev.key === 'Escape') tabLeaves = true;                       // lets keyboard users move on with Tab
+    else if (ev.key === 'Tab' && !ev.shiftKey && !tabLeaves) { ev.preventDefault(); tab(); }
+    else if (ev.key !== 'Tab') tabLeaves = false;
+  });
+  out.addEventListener('click', ev => { const b = ev.target.closest('[data-cmd]'); if (b) setInput(b.dataset.cmd); else if (!getSelection().toString() && !isPhone()) input.focus({ preventScroll: true }); });
+}

@@ -1,0 +1,6 @@
+node_modules/
+# built by npm run build
+dist/
+# private planning notes
+PROAV-QUEST-BRIEF.md
+.claude/

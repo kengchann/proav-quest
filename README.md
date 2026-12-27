@@ -1,0 +1,14 @@
+# ProAV Quest
+
+A free, game-like way to learn ProAV networking on a simulated switch.
+
+Unofficial study project. Not affiliated with or endorsed by NETGEAR. The switch is simulated for learning: check the CLI manual before changing a live network. Finishing the game gives no certification.
+
+Needs Node 20 or newer. There is nothing to install.
+
+    npm run dev      play at http://localhost:4302
+    npm run build    write dist/index.html
+    npm test         run the checks
+
+- `docs/REUSE.md`: what comes from Port Nimbus
+- `docs/VERIFY.md`: what still has to be checked on a real switch

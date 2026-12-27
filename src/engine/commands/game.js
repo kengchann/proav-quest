@@ -1,0 +1,36 @@
+// Commands that belong to the game, not to a switch. They work in every mode and must be typed in full.
+import { clockText } from '../state.js';
+import { evaluate, moveEndpoint } from '../traffic.js';
+
+const LOOKS = { ok: 'playing', degraded: 'breaking up', flooding: 'playing, but the whole VLAN is flooded' };
+export const looks = (status, had) => LOOKS[status] || (had ? 'FROZEN' : 'no picture');
+export function duration(sec) {
+  const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60;
+  return [h && h + ' h', m && m + ' min', s && s + ' s'].filter(Boolean).join(' ') || '0 s';
+}
+const MAX_WAIT = 4 * 3600;
+
+export const GAME = [
+  { words: 'wait <time>', about: 'Let time pass, for example: wait 10m', run: (ctx, [sec]) =>
+    sec < 1 || sec > MAX_WAIT ? { err: 'Wait between 1 second and 4 hours, for example: wait 10m' } : { wait: sec } },
+  { words: 'streams', about: 'What the audience sees on every display', run: ({ lab }) => ({ out: 'Time ' + clockText(lab) + '\n' +
+    evaluate(lab).streams.map(s => { const e = lab.endpoints.find(x => x.name === s.receiver); return s.receiver.padEnd(12) + s.group.padEnd(13) + looks(s.status, e.had); }).join('\n') }) },
+  { words: 'connect <name>', about: 'Move the console to another switch', run: ({ lab }, [name]) => {
+    const sw = Object.keys(lab.switches).find(n => n.toLowerCase() === name.toLowerCase());
+    if (!sw) return { err: 'No switch called ' + name + '. Here: ' + Object.keys(lab.switches).join(', ') };
+    lab.console = { sw, mode: 'user', ports: [] };
+    return { out: 'Console connected to ' + sw + '.' };
+  } },
+  { words: 'move <name> <port>', about: 'Unplug a device and patch it into a port (the same port restarts its link)', run: ({ lab }, [name, port]) => {
+    const ep = lab.endpoints.find(e => e.name.toLowerCase() === name.toLowerCase());
+    if (!ep) return { err: 'No device called ' + name + '. Here: ' + lab.endpoints.map(e => e.name).join(', ') };
+    if (!lab.switches[ep.sw].ports[port]) return { err: 'There is no port ' + port + ' on ' + ep.sw + '.' };
+    const other = lab.endpoints.find(e => e !== ep && e.sw === ep.sw && e.port === port);
+    if (other || lab.links.some(l => [l.a, l.b].some(x => x[0] === ep.sw && x[1] === port))) return { err: 'Port ' + port + ' is already in use' + (other ? ' by ' + other.name : '') + '.' };
+    moveEndpoint(lab, ep.name, port);
+    return { out: ep.name + ' is patched into ' + port + '.' };
+  } },
+  { words: 'submit <text>', about: 'Answer a goal that asks for one', run: ({ game }, [a]) => game.submit(a) },
+  { words: 'hint', about: 'Show the next hint', run: ({ game }) => game.hint() },
+  { words: 'lesson', about: 'Watch the lesson again', run: ({ game }) => game.lesson() }
+];

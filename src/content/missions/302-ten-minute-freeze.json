@@ -1,0 +1,64 @@
+{
+  "id": 302,
+  "rev": 1,
+  "chapter": "stream-hall",
+  "title": "The ten-minute freeze",
+  "xp": 80,
+  "story": [
+    "18:00 at the Grand Meridian. The main ballroom has four displays fed over the network, and doors open at 19:00.",
+    "All four start fine. About ten minutes later, all four freeze on the same frame. The crew restarts the decoders, the pictures come back, and ten minutes later they freeze again.",
+    "The crew has just restarted them once more, so you have a working picture right now. Find out what runs out, and fix it for the whole night."
+  ],
+  "facts": [
+    "Switch FOH-SW1. Video is on VLAN 20.",
+    "ENC-1 and ENC-2 send the video. DEC-1 to DEC-4 drive the displays.",
+    "IGMP Plus is off on this switch."
+  ],
+  "setup": {
+    "clock": "18:00",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video" },
+        "access": { "20": ["0/1-0/8"] },
+        "igmp": {
+          "global": true,
+          "vlans": { "20": { "snooping": true, "fastLeave": true, "membership": 600, "maxResponse": 120, "mrouterExpiry": 0, "reportSuppression": false, "reportFlood": false, "excludeMrouter": false, "plus": false } },
+          "querier": { "global": false, "address": "10.20.0.1", "interval": 60, "vlans": [] }
+        }
+      }
+    ],
+    "endpoints": [
+      { "name": "ENC-1", "kind": "encoder", "sw": "FOH-SW1", "port": "0/1", "ip": "10.20.0.11", "mac": "02:20:00:00:00:11", "sends": [{ "group": "239.1.1.1", "mbps": 800 }] },
+      { "name": "ENC-2", "kind": "encoder", "sw": "FOH-SW1", "port": "0/2", "ip": "10.20.0.12", "mac": "02:20:00:00:00:12", "sends": [{ "group": "239.1.1.2", "mbps": 800 }] },
+      { "name": "DEC-1", "kind": "decoder", "sw": "FOH-SW1", "port": "0/5", "ip": "10.20.0.21", "mac": "02:20:00:00:00:21", "wants": "239.1.1.1", "screen": "Stage left" },
+      { "name": "DEC-2", "kind": "decoder", "sw": "FOH-SW1", "port": "0/6", "ip": "10.20.0.22", "mac": "02:20:00:00:00:22", "wants": "239.1.1.1", "screen": "Stage right" },
+      { "name": "DEC-3", "kind": "decoder", "sw": "FOH-SW1", "port": "0/7", "ip": "10.20.0.23", "mac": "02:20:00:00:00:23", "wants": "239.1.1.2", "screen": "Balcony" },
+      { "name": "DEC-4", "kind": "decoder", "sw": "FOH-SW1", "port": "0/8", "ip": "10.20.0.24", "mac": "02:20:00:00:00:24", "wants": "239.1.1.2", "screen": "Bar" },
+      { "name": "LAPTOP", "kind": "laptop", "sw": "FOH-SW1", "port": "0/10", "ip": "192.168.1.50", "mac": "02:01:00:00:00:50" }
+    ]
+  },
+  "goals": [
+    { "type": "answer", "text": "Find how many seconds VLAN 20 remembers a port that asked for a stream", "value": "600" },
+    { "type": "querier", "text": "A querier is running for VLAN 20", "vlan": 20 },
+    { "type": "held", "text": "Every display plays for 30 minutes without a break", "minutes": 30 }
+  ],
+  "commands": ["show igmpsnooping 20", "show igmpsnooping group", "show igmpsnooping querier", "wait 10m", "streams"],
+  "hints": [
+    "Look at `show igmpsnooping group`, then `wait 5m`, then look again. Which number is falling, and what should be pushing it back up?",
+    "`show igmpsnooping 20` gives the length of that timer. `show igmpsnooping querier` tells you if anybody is asking the displays to answer again.",
+    "The querier has two switches. After `enable`: `configure`, `set igmp querier`, `exit`. Then `vlan database`, `set igmp querier 20`, `end`. Now prove it with `wait 30m`."
+  ],
+  "debrief": [
+    "The switch only remembered each display's request for 600 seconds. With no querier on VLAN 20, nobody asked the displays to repeat it, so all four entries ran out together and the video stopped being forwarded.",
+    "Restarting a decoder makes it ask again. That is why the restart seemed to work, and why the fault came back on time. A problem that returns after a steady interval usually points at a timer.",
+    "The querier now asks on VLAN 20 every minute. Every answer sets the timer back to 600, so it never reaches zero."
+  ],
+  "askCustomer": [
+    "When the pictures freeze, how long had they been playing, and is it about the same time every time?",
+    "Which device is meant to be the IGMP querier on the video VLAN, and has it been moved, replaced or switched off lately?"
+  ]
+}

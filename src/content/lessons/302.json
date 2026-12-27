@@ -1,0 +1,24 @@
+{
+  "mission": 302,
+  "title": "Who is still watching?",
+  "scenes": [
+    { "say": "A display asks the network for a stream by its group address. That request is called a join. The switch notes which port asked, and sends the video only there.",
+      "see": { "type": "join" } },
+    { "say": "The switch does not keep that note forever. Each one has a timer. If it reaches zero, the switch decides nobody is watching and stops sending. The display is still on, but its picture freezes.",
+      "see": { "type": "querier", "present": false }, "try": "show igmpsnooping group" },
+    { "say": "So somebody has to take a roll call. That is the querier. Every so often it asks the whole VLAN: who is still watching? Each display answers, and its timer goes back to full.",
+      "see": { "type": "querier", "present": true } },
+    { "say": "Snooping and the querier are separate jobs. A switch can have snooping on and still have no querier. Check both.",
+      "see": { "type": "term", "prompt": "(DEMO-SW) #", "lines": [["$", "show igmpsnooping | include Admin"], ["o", "Admin Mode .................... Enable"], ["$", "show igmpsnooping querier | include Admin"], ["o", "Querier Admin Mode ............ Disable"]] }, "try": "show igmpsnooping querier" }
+  ],
+  "quiz": {
+    "q": "Snooping is on, but no querier is running. The displays have just started. What happens?",
+    "options": [
+      "No display ever gets a picture",
+      "They play, then all freeze when their timers run out",
+      "Every port on the VLAN gets every stream"
+    ],
+    "answer": 1,
+    "why": "The first join is enough to start the video. With no roll call, nobody repeats it, so the timers run out."
+  }
+}
