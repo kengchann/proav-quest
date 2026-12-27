@@ -1,0 +1,65 @@
+{
+  "mission": 103,
+  "title": "No link: broken, or turned off?",
+  "scenes": [
+    {
+      "say": "A link needs three things: a good cable, power on both sides, and two ports that are turned on.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "s", "kind": "switch", "x": 190, "y": 200, "label": "Switch", "sub": "port on?" },
+            { "id": "d", "kind": "display", "x": 610, "y": 200, "label": "Device", "sub": "power on?" }
+          ],
+          "links": [{ "a": "s", "b": "d", "off": true }],
+          "notes": [{ "x": 400, "y": 170, "text": "cable good?" }]
+        }
+      }
+    },
+    {
+      "say": "A person can turn a port off with the command shutdown. Then the port is dead, even with the best cable.",
+      "see": { "type": "term", "prompt": "(DEMO-SW) (Interface 0/3)#", "lines": [["$", "shutdown"]] },
+      "try": "no shutdown"
+    },
+    {
+      "say": "The port list shows both facts. Admin Mode is what a person decided. Link Status is what the port sees.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Admin Mode", "Link Status", "Meaning"],
+          "rows": [
+            { "cells": ["Enable", "Up", "Works"], "tone": "reply" },
+            { "cells": ["Enable", "Down", "Check cable, device, power"] },
+            { "cells": ["Disable", "Down", "Somebody turned it off"], "tone": "ask" }
+          ]
+        }
+      },
+      "try": "show port all"
+    },
+    {
+      "say": "To turn it on, go to Interface mode for that port, and type no shutdown. The word no takes a command back.",
+      "see": {
+        "type": "term",
+        "prompt": "(DEMO-SW) #",
+        "lines": [
+          ["$", "configure"],
+          ["o", "(DEMO-SW) (Config)# interface 0/3"],
+          ["o", "(DEMO-SW) (Interface 0/3)# no shutdown"]
+        ]
+      },
+      "try": "interface 0/7"
+    }
+  ],
+  "quiz": {
+    "q": "A port shows Admin Mode Enable and Link Status Down. What does that mean?",
+    "options": [
+      "Somebody turned the port off",
+      "The port is on, but there is no working cable or device",
+      "The port is in the wrong VLAN"
+    ],
+    "answer": 1,
+    "why": "Enable means that the port is turned on. It is down because it sees nothing at the other end. Check the cable, the device and its power."
+  }
+}

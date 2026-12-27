@@ -1,0 +1,75 @@
+{
+  "mission": 102,
+  "title": "The switch knows who is where",
+  "scenes": [
+    {
+      "say": "Every network device has a MAC address. It is a hardware address, usually printed on a sticker.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "split",
+          "parts": [
+            { "text": "02:20:00", "label": "Maker", "tone": "data" },
+            { "text": ":00:00:21", "label": "This device", "tone": "reply" }
+          ],
+          "note": "MAC address: 48 bits"
+        }
+      }
+    },
+    {
+      "say": "When a device sends a frame, the switch reads the source MAC address, and notes the port.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "display", "x": 130, "y": 110, "label": "Display" },
+            { "id": "b", "kind": "camera", "x": 130, "y": 300, "label": "Camera" },
+            { "id": "s", "kind": "switch", "x": 390, "y": 205, "label": "Switch" }
+          ],
+          "links": [{ "a": "a", "b": "s" }, { "a": "b", "b": "s" }],
+          "flows": [
+            { "path": ["a", "s"], "text": "from ...21" },
+            { "path": ["b", "s"], "text": "from ...35", "then": true, "tone": "reply" }
+          ],
+          "notes": [
+            { "x": 630, "y": 150, "text": "MAC address table" },
+            { "x": 630, "y": 200, "text": "...21 on port 1" },
+            { "x": 630, "y": 245, "text": "...35 on port 2", "tone": "reply" }
+          ]
+        }
+      }
+    },
+    {
+      "say": "You can read this table. Look for the address, and the Interface column tells you the port.",
+      "see": {
+        "type": "term",
+        "prompt": "(DEMO-SW) #",
+        "lines": [
+          ["$", "show mac-addr-table | include 00:21"],
+          ["o", "1        02:20:00:00:00:21  0/3        3                Learned"]
+        ]
+      },
+      "try": "show mac-addr-table"
+    },
+    {
+      "say": "Then write a description on the port, so that nobody has to search again. You do this in Interface mode.",
+      "see": {
+        "type": "term",
+        "prompt": "(DEMO-SW) #",
+        "lines": [
+          ["$", "configure"],
+          ["o", "(DEMO-SW) (Config)# interface 0/3"],
+          ["o", "(DEMO-SW) (Interface 0/3)# description Display"]
+        ]
+      },
+      "try": "description Projector"
+    }
+  ],
+  "quiz": {
+    "q": "How does a switch learn which device is behind which port?",
+    "options": ["You must type it in", "It reads the source MAC address of frames that come in", "It asks the DNS server"],
+    "answer": 1,
+    "why": "Every frame carries the MAC address of its sender. The switch stores it with the port where the frame came in."
+  }
+}

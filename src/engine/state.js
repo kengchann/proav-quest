@@ -15,10 +15,14 @@ export function expandPorts(text) {
 // The last source change somebody made: when, on which display, and who was still watching the old source.
 export const noChange = () => ({ at: null, name: null, left: [] });
 
+// The most power one port can give, in milliwatts.
+export const MAX_POE = 32000;
+
 function makeSwitch(spec) {
   const ports = {};
   for (const name of expandPorts(spec.ports)) {
-    ports[name] = { admin: true, speed: spec.speed || 1000, desc: '', pvid: 1, member: [1], tagged: [], fastLeave: false };
+    ports[name] = { admin: true, speed: spec.speed || 1000, desc: '', pvid: 1, member: [1], tagged: [], fastLeave: false,
+      ...(spec.poe && { poe: { on: true, limitType: 'class', limit: MAX_POE } }) };
   }
   const vlans = { 1: { name: 'default' } };
   for (const [id, name] of Object.entries(spec.vlans || {})) vlans[id] = { name };
@@ -27,7 +31,8 @@ function makeSwitch(spec) {
     for (const p of list.flatMap(expandPorts)) Object.assign(ports[p], { pvid: Number(id), member: [Number(id)] });
   }
   for (const [p, change] of Object.entries(spec.portConfig || {})) Object.assign(ports[p], clone(change));
-  return { name: spec.name, model: spec.model, ports, vlans, igmp: clone(spec.igmp), ...(spec.mgmt && { mgmt: clone(spec.mgmt) }) };
+  return { name: spec.name, model: spec.model, ports, vlans, igmp: clone(spec.igmp), ...(spec.mgmt && { mgmt: clone(spec.mgmt) }),
+    ...(spec.version && { version: spec.version }), ...(spec.mac && { mac: spec.mac }) };
 }
 
 export function makeLab(mission) {
@@ -40,7 +45,7 @@ export function makeLab(mission) {
     startClock: s.clock || '18:00',
     switches,
     links: clone(s.links || []),  // [{ a: [switch, port], b: [switch, port] }]
-    endpoints: s.endpoints.map(e => Object.assign({ sends: [], wants: null, had: false, status: null }, clone(e))),
+    endpoints: s.endpoints.map(e => Object.assign({ sends: [], wants: null, had: false, status: null, ...(e.power && { on: null }) }, clone(e))),
     memberships: [],              // { sw, vlan, group, port, expires }
     queriers: [],                 // active queriers at the last look, as "switch|vlan"
     nextQuery: null,

@@ -1,3 +1,5 @@
 [
+  { "id": "rack-room", "number": 1, "title": "The Rack Room", "about": "The console, ports, MAC addresses, LLDP and PoE: finding out what a switch knows." },
+  { "id": "zones", "number": 2, "title": "The Zones", "about": "VLANs, PVID and tagging: many separate networks on the same switches." },
   { "id": "stream-hall", "number": 3, "title": "The Stream Hall", "about": "IGMP snooping, queriers and fast leave: how one video stream reaches many screens." }
 ]

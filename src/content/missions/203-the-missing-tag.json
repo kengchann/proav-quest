@@ -1,0 +1,153 @@
+{
+  "id": 203,
+  "rev": 1,
+  "chapter": "zones",
+  "title": "The missing tag",
+  "xp": 100,
+  "story": [
+    "15:30. The theatre got a second switch behind the stage. The same evening, the new decoder there should show the video from the rack room. It shows nothing.",
+    "\"The touch panel next to it works, so the cable between the switches is good,\" says the installer. \"And the video plays at the bar.\"",
+    "One network crosses the cable, and the other does not."
+  ],
+  "facts": [
+    "RACK-SW1 and STAGE-SW2 are joined by one cable: port 0/10 on both. This is the uplink.",
+    "ENC-1 and DEC-1 (bar) are on RACK-SW1. DEC-2 (stage) and the touch panel are on STAGE-SW2.",
+    "Video is in VLAN 20. The touch panel is in VLAN 1, without a tag. It must keep working.",
+    "IGMP is set up correctly on both switches. Auto-Trunk is off.",
+    "`connect STAGE-SW2` moves your console to the other switch."
+  ],
+  "setup": {
+    "clock": "15:30",
+    "switches": [
+      {
+        "name": "RACK-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video" },
+        "access": { "20": ["0/1-0/6"] },
+        "portConfig": { "0/10": { "member": [1, 20] } },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20] }
+        }
+      },
+      {
+        "name": "STAGE-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video" },
+        "access": { "20": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.20.0.2", "interval": 60, "vlans": [] }
+        }
+      }
+    ],
+    "links": [{ "a": ["RACK-SW1", "0/10"], "b": ["STAGE-SW2", "0/10"] }],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "RACK-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:20:00:00:00:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 300 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "RACK-SW1",
+        "port": "0/5",
+        "ip": "10.20.0.21",
+        "mac": "02:20:00:00:00:21",
+        "wants": "239.1.1.1",
+        "screen": "Bar"
+      },
+      {
+        "name": "DEC-2",
+        "kind": "decoder",
+        "sw": "STAGE-SW2",
+        "port": "0/5",
+        "ip": "10.20.0.22",
+        "mac": "02:20:00:00:00:22",
+        "wants": "239.1.1.1",
+        "screen": "Stage"
+      },
+      {
+        "name": "PANEL-1",
+        "kind": "panel",
+        "sw": "STAGE-SW2",
+        "port": "0/8",
+        "ip": "10.10.0.41",
+        "mac": "02:10:00:00:00:41",
+        "screen": "Stage panel"
+      }
+    ]
+  },
+  "goals": [
+    {
+      "type": "trunk",
+      "text": "Both ends of the uplink carry VLAN 20 with a tag, and VLAN 1 without a tag",
+      "vlan": 20,
+      "ends": [["RACK-SW1", "0/10"], ["STAGE-SW2", "0/10"]]
+    },
+    { "type": "held", "text": "Both displays play for 5 minutes without a break", "minutes": 5 }
+  ],
+  "commands": [
+    "enable",
+    "show vlan 20",
+    "connect STAGE-SW2",
+    "enable",
+    "configure",
+    "interface 0/10",
+    "vlan participation include 20",
+    "vlan tagging 20",
+    "wait 6m",
+    "streams"
+  ],
+  "hints": [
+    "Look at port 0/10 in `show vlan 20`, first on RACK-SW1, then on STAGE-SW2. You need \"Include\" and \"Tagged\" at both ends.",
+    "RACK-SW1 carries VLAN 20 on the uplink, but without a tag. STAGE-SW2 does not carry it at all.",
+    "On each switch: `enable`, `configure`, `interface 0/10`, `vlan participation include 20`, `vlan tagging 20`. Use `connect STAGE-SW2` to change the switch. Then `wait 6m`."
+  ],
+  "debrief": [
+    "The uplink had two mistakes. RACK-SW1 sent VLAN 20 without a tag, so STAGE-SW2 could not know that it was VLAN 20. And STAGE-SW2 was not a member of VLAN 20 on that port.",
+    "The touch panel worked because VLAN 1 crosses the uplink without a tag, and both ends agree about that. A working device proves that the cable is good. It does not prove that every VLAN gets through.",
+    "The rule for a link between switches: every VLAN that must cross is a member and tagged, at both ends. When you add a VLAN, check both ends."
+  ],
+  "askCustomer": [
+    "Which VLANs are tagged on the uplink, at both ends?",
+    "Does another device behind the second switch work, and in which VLAN is it?"
+  ]
+}

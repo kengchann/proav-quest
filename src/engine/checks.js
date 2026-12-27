@@ -1,7 +1,48 @@
 // Goal checks. Goals look at the state of the lab, never at what was typed.
-import { queries, snoops, evaluate, answers } from './traffic.js';
+import { queries, snoops, evaluate, answers, vlanOf, hasLink, connected } from './traffic.js';
+
+const device = (lab, name) => lab.endpoints.find(e => e.name === name);
+const portOf = (lab, ep) => lab.switches[ep.sw].ports[ep.port];
+// The port that leads to a device, or to the switch with this name.
+const labelled = (lab, name) => {
+  const ep = device(lab, name);
+  if (ep) return portOf(lab, ep);
+  const [sw, port] = lab.links.find(l => l.b[0] === name).a;
+  return lab.switches[sw].ports[port];
+};
+// Exactly these devices are in the VLAN. With "only", their ports are in no other VLAN.
+const inside = (lab, g) => {
+  const here = lab.endpoints.filter(e => vlanOf(lab, e) === g.vlan);
+  return here.length === g.names.length && here.every(e => g.names.includes(e.name) && (!g.only || portOf(lab, e).member.every(v => v === g.vlan)));
+};
 
 export const GOALS = {
+  // the console is past user mode
+  login: { needs: [], test: lab => lab.console.mode !== 'user' },
+  // this device has a link on this port, and the ports in "keepOff" are still off
+  link: { needs: ['name', 'port'], test: (lab, g) => {
+    const ep = device(lab, g.name), { ports } = lab.switches[ep.sw];
+    return ep.port === g.port && hasLink(lab, ep) && (g.keepOff || []).every(p => !ports[p].admin);
+  } },
+  // the port of each device, or of a switch, carries a description with the right word: { "SRV-1": "server" }.
+  // "words" lists the words of all devices in the mission, so a label that names several of them does not count.
+  labels: { needs: ['labels', 'words'], test: (lab, g) => Object.entries(g.labels).every(([name, word]) => {
+    const text = labelled(lab, name).desc.toLowerCase();
+    return text.includes(word) && g.words.every(w => w === word || !text.includes(w));
+  }) },
+  // these ports of a switch belong to one VLAN and to nothing else, with or without a device
+  sockets: { needs: ['sw', 'ports', 'vlan'], test: (lab, g) => g.ports.every(p => { const x = lab.switches[g.sw].ports[p]; return x.admin && x.pvid === g.vlan && x.member.length === 1 && x.member[0] === g.vlan && !x.tagged.length; }) },
+  // the VLAN exists on every switch
+  vlan: { needs: ['vlan'], test: (lab, g) => Object.values(lab.switches).every(sw => !!sw.vlans[g.vlan]) },
+  inside: { needs: ['vlan', 'names'], test: inside },
+  // the same, on ports that carry nothing else, and all of them can reach each other
+  room: { needs: ['vlan', 'names'], test: (lab, g) => inside(lab, { ...g, only: true }) && g.names.every(a => g.names.every(b => a === b || connected(lab, device(lab, a), device(lab, b)))) },
+  // every display shows a picture, and no device outside gets video that it did not ask for
+  playing: { needs: [], test: lab => { const r = evaluate(lab); return !r.swamped.length && r.streams.every(s => s.status === 'ok' || s.status === 'flooding'); } },
+  // a PoE device is on, and the moment when it needs more power has passed
+  awake: { needs: ['name'], test: (lab, g) => { const ep = device(lab, g.name); return lab.now >= ep.power.at && hasLink(lab, ep); } },
+  // both ends of a link send this VLAN with a tag, and still carry the VLAN they use without one
+  trunk: { needs: ['vlan', 'ends'], test: (lab, g) => g.ends.every(([sw, port]) => { const p = lab.switches[sw].ports[port]; return p.admin && p.member.includes(g.vlan) && p.tagged.includes(g.vlan) && p.member.includes(p.pvid) && p.pvid !== g.vlan; }) },
   // answered with "submit"; the game remembers the right answer
   answer: { needs: ['value'], test: () => false },
   // a querier is running for this VLAN on at least one switch
@@ -24,4 +65,4 @@ export const GOALS = {
 };
 export const goalMet = (goal, lab) => GOALS[goal.type].test(lab, goal);
 
-export const SCENE_TYPES = ['term', 'join', 'querier', 'flood', 'leave', 'trunk', 'load'];
+export const SCENE_TYPES = ['term', 'join', 'querier', 'flood', 'leave', 'trunk', 'load', 'pic'];

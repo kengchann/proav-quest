@@ -1,0 +1,102 @@
+{
+  "id": 103,
+  "rev": 1,
+  "chapter": "rack-room",
+  "title": "The quiet port",
+  "xp": 75,
+  "story": [
+    "14:00. Sound check. The stage box, which brings all microphones to the mixer, shows \"No network\".",
+    "The sound engineer has already changed the cable twice. The stage box is on, and it works in another building.",
+    "\"The light on the switch port is dark,\" they say. \"Is the port broken?\""
+  ],
+  "facts": [
+    "Switch RACK-SW1, 10.10.0.1. The stage box, 10.10.0.32, is on port 0/7. The cable runs through the wall, so it must stay in 0/7.",
+    "Ports 0/9 and 0/10 go to sockets in the public lobby. They are off on purpose, for security. Leave them off.",
+    "Ports without a device have no link either. That is normal."
+  ],
+  "setup": {
+    "clock": "14:00",
+    "switches": [
+      {
+        "name": "RACK-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/12",
+        "speed": 1000,
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "portConfig": {
+          "0/7": { "admin": false },
+          "0/9": { "admin": false, "desc": "Lobby socket, keep off" },
+          "0/10": { "admin": false, "desc": "Lobby socket, keep off" }
+        },
+        "igmp": {
+          "global": false,
+          "vlans": {},
+          "querier": { "global": false, "address": "10.10.0.1", "interval": 60, "vlans": [] }
+        }
+      }
+    ],
+    "endpoints": [
+      {
+        "name": "SRV-1",
+        "kind": "server",
+        "sw": "RACK-SW1",
+        "port": "0/1",
+        "ip": "10.10.0.11",
+        "mac": "02:10:00:00:00:11"
+      },
+      {
+        "name": "MIX-1",
+        "kind": "audio",
+        "sw": "RACK-SW1",
+        "port": "0/2",
+        "ip": "10.10.0.31",
+        "mac": "02:10:00:00:00:31",
+        "screen": "Mixer"
+      },
+      {
+        "name": "STAGEBOX-1",
+        "kind": "audio",
+        "sw": "RACK-SW1",
+        "port": "0/7",
+        "ip": "10.10.0.32",
+        "mac": "02:10:00:00:00:32",
+        "screen": "Stage box"
+      }
+    ]
+  },
+  "goals": [
+    {
+      "type": "link",
+      "text": "The stage box has a link on port 0/7, and the lobby sockets are still off",
+      "name": "STAGEBOX-1",
+      "port": "0/7",
+      "keepOff": ["0/9", "0/10"]
+    },
+    { "type": "ping", "text": "RACK-SW1 can ping the stage box, 10.10.0.32", "from": "RACK-SW1", "ip": "10.10.0.32" }
+  ],
+  "commands": [
+    "enable",
+    "show port all",
+    "show port description 0/9",
+    "ping 10.10.0.32",
+    "configure",
+    "interface 0/1",
+    "shutdown",
+    "no shutdown",
+    "exit"
+  ],
+  "hints": [
+    "Type `enable`, then `show port all`. \"Link Status\" says if there is a link. \"Admin Mode\" says if somebody turned the port off.",
+    "Port 0/7 is down, and its Admin Mode is Disable. The port is not broken. It was turned off with the command `shutdown`.",
+    "Turn on only that port: `configure`, `interface 0/7`, `no shutdown`. Go back with `exit` two times, and test with `ping 10.10.0.32`."
+  ],
+  "debrief": [
+    "Port 0/7 was administratively down: somebody had typed shutdown. No cable and no device can bring up a port that is turned off.",
+    "Two columns look alike and mean different things. Admin Mode is what a person decided. Link Status is what the port sees. Enable and Down means: look at the cable, the device and the power. Disable means: turn the port on.",
+    "Before you enable a port, ask why it was off. Unused ports in public places are often shut down on purpose, as in the lobby."
+  ],
+  "askCustomer": [
+    "Is there a light on the switch port when the cable is plugged in?",
+    "Does the port show Enable or Disable in the Admin Mode column?"
+  ]
+}

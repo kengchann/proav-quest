@@ -1,7 +1,7 @@
 // "show" commands. Output is always built from the state of the switch.
 // Names, fields and layouts follow NETGEAR's M4250/M4350 CLI manual (202-12843-05). docs/VERIFY.md lists
 // what the manual leaves open and the fields this simulator leaves out.
-import { portUp, vlanOf, queries, subscribers, rates, answers, heardQuerier } from '../traffic.js';
+import { portUp, vlanOf, queries, subscribers, rates, answers, heardQuerier, neighbour, powered, poeDraw } from '../traffic.js';
 
 const row = (label, value) => label.padEnd(47, '.') + ' ' + value;
 const onOff = b => b ? 'Enable' : 'Disable';
@@ -17,6 +17,16 @@ const modes = ['priv', 'vlan', 'config', 'if'], anyMode = ['user', ...modes];
 const noVlan = id => ({ err: 'VLAN ' + id + ' does not exist on this switch.' });
 const learned = (lab, sw) => lab.endpoints.filter(e => e.sw === sw.name && vlanOf(lab, e) !== null);
 const groupMac = ip => { const [, b, c, d] = ip.split('.').map(Number); return '01:00:5E:' + [b & 127, c, d].map(n => n.toString(16).toUpperCase().padStart(2, '0')).join(':'); };
+const noPort = (sw, p) => ({ err: 'There is no port ' + p + ' on ' + sw.name + '.' });
+const poeInfo = (lab, sw, ports) => {
+  if (!sw.ports[ports[0]].poe) return { err: 'In this mission, ' + sw.name + ' does not give power over its ports.' };
+  return { out: table([['', 'High', 'Max', '', '', 'Output', 'Output', '', ''], ['', 'Power', 'Power', '', 'Power', 'Current', 'Voltage', '', 'Fault'], ['Intf', '', '(mW)', 'Class', '(mW)', '(mA)', '(V)', 'Status', 'Status']],
+    ports.map(p => {
+      const { poe, admin } = sw.ports[p], ep = lab.endpoints.find(e => e.sw === sw.name && e.port === p && e.power), ok = ep && powered(lab, ep), over = ep && poe.on && !ok;
+      const mw = ok ? poeDraw(lab, ep) : 0;
+      return [p, 'Yes', poe.limit, ok ? ep.power.class : 'Unknown', mw, Math.round(mw / 54), ok ? 54 : 0, !poe.on ? 'Disabled' : ok ? 'Delivering Power' : over ? 'Other Fault' : 'Searching', over ? 'Overload' : 'No Error'];
+    })) };
+};
 const vlanPorts = (sw, ports) => ({ out: table(
   [['', 'Port VLAN ID', 'Port VLAN ID', 'Acceptable', 'Ingress', '', 'Default'], ['Interface', 'Configured', 'Current', 'Frame Types', 'Filtering', 'GVRP', 'Priority']],
   ports.map(p => [p, sw.ports[p].pvid, sw.ports[p].pvid, 'Admit All', 'Disable', 'Disable', 0])) });
@@ -90,6 +100,20 @@ export const SHOW = [
   { modes, words: 'show port all', about: 'Link and speed of every port', run: ({ lab, sw }) => ({ out: table(
     [['', '', 'Admin', 'Physical', 'Physical', 'Link', 'Link', 'LACP', 'Actor'], ['Intf', 'Type', 'Mode', 'Mode', 'Status', 'Status', 'Trap', 'Mode', 'Timeout']],
     Object.entries(sw.ports).map(([p, x]) => { const up = portUp(lab, sw.name, p); return [p, '', onOff(x.admin), 'Auto', up ? x.speed + ' Full' : '', up ? 'Up' : 'Down', 'Enable', 'Enable', 'long']; })) }) },
+
+  { modes, words: 'show version', about: 'What kind of switch this is, and the version of its software', run: ({ sw }) => ({ out: [
+    row('System Description', sw.model + ' simulated switch'), row('Machine Model', sw.model), row('Software Version', sw.version || '1.0.0.0')
+  ].join('\n') }) },
+  { modes, words: 'show port description <port>', about: 'The label that somebody gave to one port', run: ({ sw }, [p]) => sw.ports[p] ? { out: [
+    row('Interface', p), row('ifIndex', Object.keys(sw.ports).indexOf(p) + 1), row('Description', sw.ports[p].desc)
+  ].join('\n') } : noPort(sw, p) },
+  { modes: ['user', 'priv'], words: 'show poe port info all', about: 'The power that each port gives', run: ({ lab, sw }) => poeInfo(lab, sw, Object.keys(sw.ports)) },
+  { modes: ['user', 'priv'], words: 'show poe port info <port>', about: 'The same, for one port', run: ({ lab, sw }, [p]) => sw.ports[p] ? poeInfo(lab, sw, [p]) : noPort(sw, p) },
+  { modes, words: 'show lldp remote-device all', about: 'The neighbours that say who they are, with LLDP', run: ({ lab, sw }) => ({ out: 'LLDP Remote Device Summary\n\n' +
+    table([['Local', '', '', '', ''], ['Interface', 'RemID', 'Chassis ID', 'Port ID', 'System Name']], Object.keys(sw.ports).map(p => {
+      const far = neighbour(lab, sw.name, p), it = far && lab.switches[far[0]];
+      return it && it.mac ? [p, 1, it.mac.toUpperCase(), far[1], it.name] : [p, '', '', '', ''];
+    })) }) },
 
   { modes, words: 'show interface <port>', about: 'How much one port is sending and receiving', run: ({ lab, sw }, [p]) => {
     if (!sw.ports[p]) return { err: 'There is no port ' + p + ' on ' + sw.name + '.' };

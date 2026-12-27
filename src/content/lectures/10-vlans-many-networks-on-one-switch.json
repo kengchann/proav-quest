@@ -4,11 +4,7 @@
   "part": "Part 1: Networking from zero",
   "title": "VLANs: many networks on one switch",
   "about": "Access ports, trunk ports, tags and the PVID.",
-  "before": [
-    301,
-    305,
-    306
-  ],
+  "before": [201, 202, 203, 204, 205, 301, 305, 306],
   "terms": [
     ["VLAN", "Virtual LAN: a separate layer 2 network on the same switches. Each has a number, the VLAN ID."],
     ["Access port", "A port for one VLAN, usually for a host. Frames have no tag."],

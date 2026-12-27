@@ -1,0 +1,57 @@
+{
+  "mission": 203,
+  "title": "Many VLANs, one cable",
+  "scenes": [
+    {
+      "say": "Two switches usually share one cable, the uplink. Frames of all VLANs must cross it. So how does the other switch know which is which?",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "switch", "x": 190, "y": 210, "label": "Switch A" },
+            { "id": "b", "kind": "switch", "x": 610, "y": 210, "label": "Switch B" }
+          ],
+          "links": [{ "a": "a", "b": "b" }],
+          "flows": [{ "path": ["a", "b"], "text": "a frame" }],
+          "notes": [{ "x": 610, "y": 130, "text": "Which VLAN?" }]
+        }
+      }
+    },
+    {
+      "say": "The first switch writes the VLAN number into the frame. This is the 802.1Q tag. A port that does this is a trunk port.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "wrap",
+          "parts": [
+            { "text": "Data", "tone": "data" },
+            { "text": "VLAN 30", "side": "left", "tone": "reply" },
+            { "text": "MAC", "side": "left" }
+          ],
+          "names": [{ "text": "A tagged frame" }]
+        }
+      },
+      "try": "vlan tagging 20"
+    },
+    {
+      "say": "The other switch reads the tag and puts the frame in the right VLAN. At the port of the display, the tag is removed.",
+      "see": { "type": "trunk", "tagged": true }
+    },
+    {
+      "say": "Both ends must agree. If one end is not a member of the VLAN, the frames are thrown away there.",
+      "see": { "type": "trunk", "tagged": false },
+      "try": "show vlan 20"
+    }
+  ],
+  "quiz": {
+    "q": "You add VLAN 30 to the uplink of switch A. What else do you need?",
+    "options": [
+      "A second cable for VLAN 30",
+      "Nothing, switch B learns it from the tag",
+      "The same setting on the uplink port of switch B"
+    ],
+    "answer": 2,
+    "why": "Both ends need the membership and the tagging. A switch throws away frames of a VLAN that the port does not carry."
+  }
+}

@@ -1,5 +1,5 @@
 import { $, isPhone } from './dom.js';
-import { S, lab, changed, onChange, nextHint, resetMission, setLessonOpener, chime, chooseMission, nextMission } from './game.js';
+import { S, lab, changed, onChange, nextHint, resetMission, setLessonOpener, chime, chooseMission, nextMission, chapterStart } from './game.js';
 import { renderAll } from './brief.js';
 import { startTerminal, welcome, print, renderPrompt } from './terminal.js';
 import { startPhone, setView, useCommand } from './phone.js';
@@ -40,6 +40,7 @@ function goTo(id) {
   $('chap').scrollIntoView({ block: 'nearest' });
   if (!S.seen[id]) openLesson(id);
 }
+$('chapters').addEventListener('click', ev => { const b = ev.target.closest('[data-id]'); if (b) goTo(chapterStart(b.dataset.id)); });
 $('missions').addEventListener('click', ev => { const b = ev.target.closest('[data-id]'); if (b) goTo(Number(b.dataset.id)); });
 $('donenext').addEventListener('click', () => { const next = nextMission(); $('done').close(); if (next) goTo(next.id); });
 $('sound').addEventListener('click', () => { S.sound = !S.sound; changed(); chime(); });

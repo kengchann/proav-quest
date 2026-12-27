@@ -1,3 +1,4 @@
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadContent } from '../scripts/build.mjs';
 import { makeLab } from '../src/engine/state.js';
@@ -36,3 +37,15 @@ export function net({ querier = true, snooping = true, fastLeave = false, switch
 }
 export const sender = (name, port, group, mbps = 100, sw = 'A') => ({ name, sw, port, mac: name, sends: [{ group, mbps }] });
 export const viewer = (name, port, wants, sw = 'A') => ({ name, sw, port, mac: name, wants });
+
+// Typing helpers. They start and end at the > prompt.
+export const VLAN = (...l) => ['enable', 'vlan database', ...l, 'exit', 'exit'];
+export const CONF = (...l) => ['enable', 'configure', ...l, 'exit', 'exit'];
+export const PORT = (p, ...l) => CONF('interface ' + p, ...l, 'exit');
+const NOTHING = { 'doing nothing': ['wait 30m'], 'an unrelated VLAN': [...VLAN('vlan 77'), 'wait 30m'], 'a new querier address': [...CONF('set igmp querier address 10.20.0.9'), 'wait 30m'] };
+// The right fixes finish the network goals of a mission, and the wrong ones do not.
+export function check(id, right, wrong) {
+  const m = mission(id), after = lines => goals(m, play(begin(m), lines).lab);
+  for (const [name, lines] of Object.entries(right)) test(id + ': solved by ' + name, () => assert.ok(after(lines).every(Boolean), JSON.stringify(after(lines))));
+  for (const [name, lines] of Object.entries({ ...NOTHING, ...wrong })) test(id + ': not solved by ' + name, () => assert.ok(!after(lines).every(Boolean)));
+}

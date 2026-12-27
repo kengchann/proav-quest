@@ -1,9 +1,9 @@
 // The header, the displays in the room and the mission panel.
 import { $, mk, rich } from './dom.js';
-import { S, saveWorks, mission, chapter, lab, goalStates, heldMinutes, rank, streak, missionList } from './game.js';
+import { S, saveWorks, mission, chapter, lab, goalStates, heldMinutes, rank, streak, missionList, chapterList } from './game.js';
 import { clockText } from '../engine/state.js';
 import { looks } from '../engine/commands/game.js';
-import { evaluate } from '../engine/traffic.js';
+import { evaluate, hasLink } from '../engine/traffic.js';
 
 function renderHeader() {
   const r = rank(), days = streak();
@@ -19,8 +19,8 @@ function renderWall() {
   $('clock').textContent = clockText(l);
   $('wall').replaceChildren(...l.endpoints.filter(e => e.screen).map(e => {
     if (!e.wants) {
-      const slow = swamped.includes(e.name), tile = mk('div', 'disp panel' + (slow ? ' slow' : ''));
-      tile.append(mk('div', 'pic', slow ? '…' : '✓'), mk('b', '', e.screen), mk('span', '', e.name), mk('em', '', slow ? 'Crawling' : 'Working'));
+      const off = !hasLink(l, e), slow = swamped.includes(e.name), tile = mk('div', 'disp panel' + (off || slow ? ' slow' : ''));
+      tile.append(mk('div', 'pic', off ? '✕' : slow ? '…' : '✓'), mk('b', '', e.screen), mk('span', '', e.name), mk('em', '', off ? 'No link' : slow ? 'Crawling' : 'Working'));
       return tile;
     }
     const frozen = e.status === 'none' && e.had, d = mk('div', 'disp ' + (frozen ? 'frozen' : e.status)), pic = mk('div', 'pic');
@@ -38,6 +38,12 @@ export function debriefNodes(m) {
 function renderMission() {
   const m = mission(), c = chapter(), met = goalStates(), shown = S.hint[m.id] || 0, done = !!S.done[m.id];
   $('chap').textContent = 'Chapter ' + c.number + ': ' + c.title + ', mission ' + m.id + (m.boss ? ', boss' : '');
+  $('chapters').replaceChildren(...chapterList().map(x => {
+    const b = mk('button', x.here ? 'here' : ''); b.type = 'button'; b.dataset.id = x.id;
+    b.append(mk('b', '', x.number + '. ' + x.title), mk('small', '', x.done + ' of ' + x.all + ' done'));
+    if (x.here) b.setAttribute('aria-current', 'true');
+    return b;
+  }));
   $('missions').replaceChildren(...missionList().map(x => {
     const b = mk('button', (x.done ? 'done' : '') + (x.here ? ' here' : ''), (x.done ? '✓ ' : '') + x.id);
     b.type = 'button'; b.dataset.id = x.id; b.disabled = !x.open; b.title = x.title;

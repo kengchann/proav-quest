@@ -1,0 +1,122 @@
+{
+  "id": 202,
+  "rev": 1,
+  "chapter": "zones",
+  "title": "In, but not in",
+  "xp": 75,
+  "story": [
+    "13:00. A new decoder was installed in the restaurant this morning. The screen says \"Waiting for video\". The one at the bar plays well.",
+    "\"I did add it to VLAN 20,\" says the installer. \"Look, the switch says so.\"",
+    "They are right: the switch does say so. And still the decoder is somewhere else."
+  ],
+  "facts": [
+    "Switch RACK-SW1. The video devices are in VLAN 20.",
+    "ENC-1 is on port 0/1, DEC-1 (bar) on port 0/5, DEC-2 (restaurant) on port 0/6.",
+    "IGMP snooping and the querier are set up correctly. The querier asks once a minute, so a repaired display can need up to one minute."
+  ],
+  "setup": {
+    "clock": "13:00",
+    "switches": [
+      {
+        "name": "RACK-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video" },
+        "access": { "20": ["0/1-0/5"] },
+        "portConfig": { "0/6": { "member": [1, 20] } },
+        "mgmt": { "vlan": 20, "ip": "10.20.0.1" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20] }
+        }
+      }
+    ],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "RACK-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:20:00:00:00:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 300 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "RACK-SW1",
+        "port": "0/5",
+        "ip": "10.20.0.21",
+        "mac": "02:20:00:00:00:21",
+        "wants": "239.1.1.1",
+        "screen": "Bar"
+      },
+      {
+        "name": "DEC-2",
+        "kind": "decoder",
+        "sw": "RACK-SW1",
+        "port": "0/6",
+        "ip": "10.20.0.22",
+        "mac": "02:20:00:00:00:22",
+        "wants": "239.1.1.1",
+        "screen": "Restaurant"
+      },
+      {
+        "name": "OFFICE-1",
+        "kind": "laptop",
+        "sw": "RACK-SW1",
+        "port": "0/8",
+        "ip": "10.10.0.71",
+        "mac": "02:10:00:00:00:71"
+      }
+    ]
+  },
+  "goals": [
+    {
+      "type": "inside",
+      "text": "ENC-1, DEC-1 and DEC-2 are all really in VLAN 20",
+      "vlan": 20,
+      "names": ["ENC-1", "DEC-1", "DEC-2"]
+    },
+    { "type": "held", "text": "Both displays play for 5 minutes without a break", "minutes": 5 }
+  ],
+  "commands": [
+    "enable",
+    "show vlan 20",
+    "show vlan port all",
+    "show mac-addr-table",
+    "configure",
+    "interface 0/6",
+    "vlan pvid 20",
+    "wait 6m",
+    "streams"
+  ],
+  "hints": [
+    "Being a member is only half of it. In which VLAN does the switch see DEC-2? Look at the first column of `show mac-addr-table`. DEC-2 ends in 00:22.",
+    "Compare ports 0/5 and 0/6 in `show vlan port all`. One of them still has PVID 1.",
+    "Type `enable`, `configure`, `interface 0/6`, `vlan pvid 20`. Then `wait 6m`."
+  ],
+  "debrief": [
+    "Port 0/6 was a member of VLAN 20, but its PVID was still 1. Frames of VLAN 20 could go out to the decoder. The frames that came from the decoder went into VLAN 1.",
+    "So its request for the stream, the IGMP join, was heard in the wrong VLAN. Nobody in VLAN 20 knew that the decoder wanted video.",
+    "This is one of the most common VLAN mistakes. The show vlan command looks perfect. Always check show vlan port as well, or the VLAN column in the MAC address table."
+  ],
+  "askCustomer": [
+    "What PVID does the port of the device have, not only which VLANs is it a member of?",
+    "In which VLAN does the switch show the MAC address of the device?"
+  ]
+}

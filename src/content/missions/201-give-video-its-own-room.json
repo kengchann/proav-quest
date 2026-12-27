@@ -1,0 +1,112 @@
+{
+  "id": 201,
+  "rev": 1,
+  "chapter": "zones",
+  "title": "Give video its own room",
+  "xp": 75,
+  "story": [
+    "08:30. The hotel has new video equipment: one encoder on the stage, and one decoder at the bar. It was plugged into the switch next to the office computers.",
+    "Now the video plays, but the office cannot work. \"Our computers are so slow that we cannot open an email,\" says the front desk.",
+    "Video and office share one big network. Give the video its own: VLAN 20."
+  ],
+  "facts": [
+    "Switch RACK-SW1. All ports are in VLAN 1, the default VLAN.",
+    "The encoder ENC-1 is on port 0/1. The decoder DEC-1 is on port 0/5.",
+    "The office uses ports 0/7 and 0/8. It stays in VLAN 1.",
+    "A port for a device needs two settings: it must be a member of the VLAN, and its PVID must be the VLAN."
+  ],
+  "setup": {
+    "clock": "08:30",
+    "switches": [
+      {
+        "name": "RACK-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "igmp": {
+          "global": false,
+          "vlans": {},
+          "querier": { "global": false, "address": "10.10.0.1", "interval": 60, "vlans": [] }
+        }
+      }
+    ],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "RACK-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:20:00:00:00:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 850 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "RACK-SW1",
+        "port": "0/5",
+        "ip": "10.20.0.21",
+        "mac": "02:20:00:00:00:21",
+        "wants": "239.1.1.1",
+        "screen": "Bar"
+      },
+      {
+        "name": "OFFICE-1",
+        "kind": "laptop",
+        "sw": "RACK-SW1",
+        "port": "0/7",
+        "ip": "10.10.0.71",
+        "mac": "02:10:00:00:00:71",
+        "screen": "Front desk"
+      },
+      {
+        "name": "OFFICE-2",
+        "kind": "laptop",
+        "sw": "RACK-SW1",
+        "port": "0/8",
+        "ip": "10.10.0.72",
+        "mac": "02:10:00:00:00:72",
+        "screen": "Office"
+      }
+    ]
+  },
+  "goals": [
+    { "type": "vlan", "text": "VLAN 20 exists on RACK-SW1", "vlan": 20 },
+    {
+      "type": "inside",
+      "text": "ENC-1 and DEC-1 are in VLAN 20, and nobody else is",
+      "vlan": 20,
+      "names": ["ENC-1", "DEC-1"]
+    },
+    { "type": "playing", "text": "The bar has a picture, and the office computers get no video" }
+  ],
+  "commands": [
+    "enable",
+    "show vlan",
+    "vlan database",
+    "vlan 20",
+    "exit",
+    "configure",
+    "interface 0/1",
+    "vlan participation include 20",
+    "vlan pvid 20",
+    "show vlan 20",
+    "show vlan port all",
+    "streams"
+  ],
+  "hints": [
+    "First create the VLAN: `enable`, `vlan database`, `vlan 20`, `exit`. Then you set the two ports, in Interface mode.",
+    "For each port: `vlan participation include 20` makes it a member. `vlan pvid 20` puts the frames that come in into VLAN 20. You need both.",
+    "After you created the VLAN: `configure`, `interface 0/1`, `vlan participation include 20`, `vlan pvid 20`, `exit`, `interface 0/5`, and the same two commands again."
+  ],
+  "debrief": [
+    "You split one switch into two separate networks. The video stays in VLAN 20, and the office in VLAN 1. They share the switch, but no frame goes from one to the other.",
+    "Every device port needs two settings. Membership decides which VLANs may leave through the port. The PVID decides which VLAN the untagged frames belong to when they come in.",
+    "One thing remains: ports 0/1 and 0/5 are also still members of VLAN 1. It is cleaner to take them out with vlan participation exclude 1. Then no office broadcast reaches the video devices."
+  ],
+  "askCustomer": [
+    "Which devices share this switch, and which of them need to talk to each other?",
+    "Which VLAN number is planned for video, and which ports belong to it?"
+  ]
+}

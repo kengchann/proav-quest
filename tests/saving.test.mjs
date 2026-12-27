@@ -116,11 +116,24 @@ test('damaged progress never breaks the game', async () => {
     } catch (e) { assert.fail('with ' + name + ': ' + e.message); }
   }
 });
-test('missions open in order, and a new player starts at the first', async () => {
+test('missions open in order in each chapter, and a new player starts at the first', async () => {
   const g = await fresh({}), open = () => g.missionList().filter(m => m.open).map(m => m.id);
-  assert.deepEqual([g.mission().id, open(), g.chooseMission(302), g.chooseMission(999)], [301, [301], false, false]);
+  assert.deepEqual([g.mission().id, open(), g.chooseMission(102), g.chooseMission(999)], [101, [101], false, false]);
+  assert.deepEqual(g.chapterList().map(c => [c.number, c.done, c.all, c.here]), [[1, 0, 5, true], [2, 0, 5, false], [3, 0, 6, false]]);
+  assert.deepEqual(['rack-room', 'zones', 'stream-hall'].map(g.chapterStart), [101, 201, 301]);
+  assert.equal(g.chooseMission(301), true);
   assert.equal(type(g, ['enable', 'vlan database', 'set igmp 20']).won, 60);
   assert.deepEqual([open(), g.nextMission().id, g.chooseMission(302), g.mission().id], [[301, 302], 302, true, 302]);
+  assert.deepEqual([g.chapterStart('stream-hall'), g.chapterList()[2].done], [302, 1]);
+});
+test('after the last mission of a chapter comes the next chapter', async () => {
+  for (const [id, next] of [[105, 201], [205, 301], [306, undefined]]) assert.equal((await fresh({ cur: id, seen: { [id]: true } })).nextMission()?.id, next);
+});
+test('a camera that lost its power is still off after a refresh', async () => {
+  let g = await fresh({ cur: 104, seen: { 104: true } });
+  assert.deepEqual(type(g, ['wait 30m']).events.map(e => e.to), ['off']);
+  g = await refresh();
+  assert.deepEqual([g.lab().now, type(g, ['enable', 'show poe port info 0/4']).out.includes('Overload')], [1800, true]);
 });
 test('somebody who played 302 before 301 existed keeps it open, and their old lab still works', async () => {
   let g = await fresh();
@@ -131,7 +144,7 @@ test('somebody who played 302 before 301 existed keeps it open, and their old la
   assert.equal(type(g, ['wait 25m']).won, 80);
   assert.equal(g.chooseMission(303), true);
 });
-test('a saved mission that is still locked is not opened', async () => assert.equal((await fresh({ cur: 305 })).mission().id, 301));
+test('a saved mission that is still locked is not opened', async () => assert.equal((await fresh({ cur: 305 })).mission().id, 101));
 test('switching missions keeps the state of each', async () => {
   const g = await fresh();
   type(g, ['wait 7m']); g.chooseMission(301); type(g, ['enable']); g.chooseMission(302);

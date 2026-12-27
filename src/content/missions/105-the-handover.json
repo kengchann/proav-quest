@@ -1,0 +1,147 @@
+{
+  "id": 105,
+  "rev": 1,
+  "chapter": "rack-room",
+  "title": "The handover",
+  "boss": true,
+  "xp": 150,
+  "story": [
+    "16:00. The last network engineer left on Friday. On the desk there is one sheet of paper: a list of MAC addresses. No ports, no labels, no notes.",
+    "\"The touch panel in the lobby has been black since then,\" says the front desk. \"And tomorrow the installers come. They need to know what is in every port.\"",
+    "Everything you need, you have learned: the MAC table, the port list and PoE. One neighbour is a switch, and a switch can say its own name."
+  ],
+  "facts": [
+    "RACK-SW1, ports 0/1 to 0/12. The cables run through the wall, so nothing can be moved.",
+    "Server: 02:10:00:00:5E:0B. Projector: 02:10:00:00:5E:B0. Touch panel: 02:10:00:00:E5:0B.",
+    "The touch panel gets its power over PoE. The other devices on the switch are not on the paper.",
+    "Another switch, STAGE-SW2, is connected to one of the ports. Both switches send LLDP.",
+    "Write a description on each port with the word: server, projector, panel or stage-sw2."
+  ],
+  "setup": {
+    "clock": "16:00",
+    "switches": [
+      {
+        "name": "RACK-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/12",
+        "speed": 1000,
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "poe": true,
+        "mac": "02:10:00:00:aa:01",
+        "portConfig": { "0/6": { "poe": { "on": false, "limitType": "class", "limit": 32000 } }, "0/12": { "admin": false } },
+        "igmp": {
+          "global": false,
+          "vlans": {},
+          "querier": { "global": false, "address": "10.10.0.1", "interval": 60, "vlans": [] }
+        }
+      },
+      {
+        "name": "STAGE-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/12",
+        "speed": 1000,
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "mac": "02:10:00:00:aa:02",
+        "igmp": {
+          "global": false,
+          "vlans": {},
+          "querier": { "global": false, "address": "10.10.0.1", "interval": 60, "vlans": [] }
+        }
+      }
+    ],
+    "links": [{ "a": ["RACK-SW1", "0/10"], "b": ["STAGE-SW2", "0/1"] }],
+    "endpoints": [
+      {
+        "name": "SRV-1",
+        "kind": "server",
+        "sw": "RACK-SW1",
+        "port": "0/8",
+        "ip": "10.10.0.11",
+        "mac": "02:10:00:00:5e:0b"
+      },
+      {
+        "name": "PROJ-1",
+        "kind": "projector",
+        "sw": "RACK-SW1",
+        "port": "0/3",
+        "ip": "10.10.0.61",
+        "mac": "02:10:00:00:5e:b0",
+        "screen": "Ballroom projector"
+      },
+      {
+        "name": "PANEL-1",
+        "kind": "panel",
+        "sw": "RACK-SW1",
+        "port": "0/6",
+        "ip": "10.10.0.41",
+        "mac": "02:10:00:00:e5:0b",
+        "screen": "Lobby touch panel",
+        "power": { "mw": 7000, "class": 3 }
+      },
+      {
+        "name": "CAM-1",
+        "kind": "camera",
+        "sw": "RACK-SW1",
+        "port": "0/5",
+        "ip": "10.10.0.51",
+        "mac": "02:10:00:00:00:51",
+        "screen": "Garage camera",
+        "power": { "mw": 9000, "class": 4 }
+      },
+      {
+        "name": "PC-1",
+        "kind": "laptop",
+        "sw": "RACK-SW1",
+        "port": "0/2",
+        "ip": "10.10.0.71",
+        "mac": "02:10:00:00:0b:5e"
+      }
+    ]
+  },
+  "goals": [
+    { "type": "link", "text": "The lobby touch panel is on again, on its own port", "name": "PANEL-1", "port": "0/6" },
+    {
+      "type": "labels",
+      "text": "The ports of the server and the projector have the right description",
+      "labels": { "SRV-1": "server", "PROJ-1": "projector" },
+      "words": ["server", "projector", "panel", "stage-sw2"]
+    },
+    {
+      "type": "labels",
+      "text": "The port of the touch panel has the right description",
+      "labels": { "PANEL-1": "panel" },
+      "words": ["server", "projector", "panel", "stage-sw2"]
+    },
+    {
+      "type": "labels",
+      "text": "The port to the other switch has the description stage-sw2",
+      "labels": { "STAGE-SW2": "stage-sw2" },
+      "words": ["server", "projector", "panel", "stage-sw2"]
+    }
+  ],
+  "commands": [
+    "enable",
+    "show mac-addr-table",
+    "show port all",
+    "show poe port info all",
+    "show lldp remote-device all",
+    "configure",
+    "interface 0/1",
+    "description Name",
+    "poe"
+  ],
+  "hints": [
+    "Start with what is easy: `show mac-addr-table` gives you the ports of the server and the projector. `show lldp remote-device all` shows the port of the other switch.",
+    "The panel is not in the MAC table, because it has no power. In `show poe port info all`, one port is different: its status is Disabled.",
+    "Server 0/8, projector 0/3, panel 0/6, switch 0/10. For each one: `configure`, `interface 0/8`, `description server`. On `interface 0/6`, also type `poe` to give it power."
+  ],
+  "debrief": [
+    "You documented a switch with nothing but the switch itself. The MAC table found the server and the projector, LLDP found the other switch, and the PoE list found the panel.",
+    "PoE was turned off on port 0/6. The port itself was on, so the port list showed only Enable and Down, the same as an empty port. A device without power sends nothing, so the MAC table could not help either.",
+    "When one source shows nothing, that is information too. Ask a different list, and compare the ports that remain."
+  ],
+  "askCustomer": [
+    "Is there a list of all devices with their MAC addresses and ports?",
+    "Do the devices that fail get their power from the switch or from their own power supply?"
+  ]
+}

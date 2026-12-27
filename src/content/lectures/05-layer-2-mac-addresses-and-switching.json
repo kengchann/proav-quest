@@ -4,10 +4,7 @@
   "part": "Part 1: Networking from zero",
   "title": "Layer 2: MAC addresses and switching",
   "about": "How a switch learns who is where, and what it does when it does not know.",
-  "before": [
-    301,
-    304
-  ],
+  "before": [102, 105, 301, 304],
   "terms": [
     ["MAC address", "The hardware address of a network interface, written as six pairs such as 02:20:00:00:00:21."],
     ["MAC address table", "The list in which a switch keeps which MAC address is behind which port."],

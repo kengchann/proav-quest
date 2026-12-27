@@ -2,6 +2,7 @@
 import { $, mk, toast } from './dom.js';
 import { S, lessonOf, passQuiz, buzz, changed } from './game.js';
 import { SCENES } from './scenes.js';
+import { drawPicture } from './pictures.js';
 
 let L = null, turn = 0, onClose = () => {};
 
@@ -26,6 +27,13 @@ function show() {
   const sc = les.scenes[at];
   $('lsay').textContent = sc.say;
   if (sc.try) $('ltry').append('You will use: ', mk('code', '', sc.try));
+  if (sc.see.type === 'pic') {                       // a picture like in the lectures
+    const box = mk('div', 'vstage'), t0 = performance.now();
+    stage.append(box);
+    const move = drawPicture(box, sc.see.pic, 1), step = () => { if (!live()) return; move((performance.now() - t0) / 1000); requestAnimationFrame(step); };
+    if (move) step();
+    return;
+  }
   SCENES[sc.see.type](stage, sc.see, live).catch(e => console.error(e));
 }
 function showQuiz(stage, q) {

@@ -1,0 +1,129 @@
+{
+  "id": 204,
+  "rev": 1,
+  "chapter": "zones",
+  "title": "Guest on the stage",
+  "xp": 100,
+  "story": [
+    "18:00. During the rehearsal, a hotel guest sat in the lobby with a laptop and a network cable. On the laptop they found \"ENC-1\" and \"DEC-1\".",
+    "\"They showed me the web page of our encoder!\" says the technical manager. \"One click, and the show is over.\"",
+    "Guests belong in VLAN 50. Somebody started that change, and did not finish it."
+  ],
+  "facts": [
+    "Switch RACK-SW1. The show is in VLAN 20: ENC-1 on port 0/1, DEC-1 (bar) on 0/5, DEC-2 (stage) on 0/6.",
+    "Ports 0/7 and 0/8 go to two sockets in the lobby. The guest laptop is on 0/8. Port 0/7 is empty today.",
+    "VLAN 50, Guests, already exists.",
+    "The show is running. The displays must not go dark."
+  ],
+  "setup": {
+    "clock": "18:00",
+    "switches": [
+      {
+        "name": "RACK-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video", "50": "Guests" },
+        "access": { "20": ["0/1-0/6"] },
+        "portConfig": {
+          "0/7": { "desc": "Lobby socket left", "pvid": 20, "member": [20, 50] },
+          "0/8": { "desc": "Lobby socket right", "pvid": 20, "member": [20, 50] }
+        },
+        "mgmt": { "vlan": 20, "ip": "10.20.0.1" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20] }
+        }
+      }
+    ],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "RACK-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:20:00:00:00:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 300 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "RACK-SW1",
+        "port": "0/5",
+        "ip": "10.20.0.21",
+        "mac": "02:20:00:00:00:21",
+        "wants": "239.1.1.1",
+        "screen": "Bar"
+      },
+      {
+        "name": "DEC-2",
+        "kind": "decoder",
+        "sw": "RACK-SW1",
+        "port": "0/6",
+        "ip": "10.20.0.22",
+        "mac": "02:20:00:00:00:22",
+        "wants": "239.1.1.1",
+        "screen": "Stage"
+      },
+      {
+        "name": "GUEST-1",
+        "kind": "laptop",
+        "sw": "RACK-SW1",
+        "port": "0/8",
+        "ip": "10.20.0.88",
+        "mac": "02:10:00:00:00:88"
+      }
+    ]
+  },
+  "goals": [
+    { "type": "inside", "text": "The guest laptop is in VLAN 50", "vlan": 50, "names": ["GUEST-1"] },
+    {
+      "type": "sockets",
+      "text": "Both lobby ports, 0/7 and 0/8, belong to VLAN 50 and to no other VLAN",
+      "sw": "RACK-SW1",
+      "ports": ["0/7", "0/8"],
+      "vlan": 50
+    },
+    { "type": "held", "text": "Both displays play for 5 minutes without a break", "minutes": 5 }
+  ],
+  "commands": [
+    "enable",
+    "ping 10.20.0.88",
+    "show vlan 20",
+    "show vlan 50",
+    "show vlan port all",
+    "configure",
+    "interface 0/7-0/8",
+    "vlan pvid 50",
+    "vlan participation exclude 20",
+    "wait 6m"
+  ],
+  "hints": [
+    "Which VLANs do the lobby ports belong to? Look at `show vlan 20`, `show vlan 50` and `show vlan port all`.",
+    "The lobby ports are already members of VLAN 50. But they are still members of VLAN 20, and their PVID is 20. Do not forget the empty socket.",
+    "Type `enable`, `configure`, `interface 0/7-0/8`, `vlan pvid 50`, `vlan participation exclude 20`. Then `wait 6m`."
+  ],
+  "debrief": [
+    "The lobby ports were members of both VLANs, and their PVID was 20. For the switch, the guest was a part of the show.",
+    "Moving a port to another VLAN takes three steps: include the new VLAN, change the PVID, and exclude the old VLAN. If you forget the last one, broadcasts and multicast of the old VLAN can still go out there.",
+    "You fixed the empty socket too. A fault that nobody has met yet is still a fault. On a real network, also shut down ports that nobody uses."
+  ],
+  "askCustomer": [
+    "Which network sockets can the public reach, and in which VLAN are they?",
+    "Can a guest device ping anything that belongs to the show?"
+  ]
+}

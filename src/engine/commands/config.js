@@ -1,5 +1,5 @@
 // Commands that move between modes or change the switch.
-import { expandPorts } from '../state.js';
+import { expandPorts, MAX_POE } from '../state.js';
 import { replugged } from '../traffic.js';
 
 const mode = (m, ports = []) => ({ lab }) => { lab.console.mode = m; lab.console.ports = ports; return {}; };
@@ -17,6 +17,15 @@ const pick = text => (ctx) => {
 const snoopVlan = (sw, id) => sw.igmp.vlans[id] = sw.igmp.vlans[id] ||
   { snooping: false, fastLeave: false, membership: 260, maxResponse: 120, mrouterExpiry: 0, reportSuppression: false, reportFlood: false, excludeMrouter: false, plus: false };
 
+// PoE commands: only where the switch can give power.
+const poePort = fn => (ctx, args) => {
+  if (ctx.lab.console.ports.some(p => !ctx.sw.ports[p].poe)) return { err: 'In this mission, ' + ctx.sw.name + ' does not give power over its ports.' };
+  const err = fn && args.length && (args[0] < 3000 || args[0] > MAX_POE) && 'The limit goes from 3000 to ' + MAX_POE + ' milliwatts.';
+  if (err) return { err };
+  for (const p of ctx.lab.console.ports) { fn(ctx.sw.ports[p].poe, args[0]); replugged(ctx.lab, ctx.sw.name, p); }
+  return {};
+};
+const unquote = t => t.replace(/^"|"$/g, '');
 const ALL = ['user', 'priv', 'vlan', 'config', 'if'];
 const UP = { user: 'user', priv: 'user', vlan: 'priv', config: 'priv', if: 'config' };
 
@@ -29,6 +38,7 @@ export const CONFIG = [
   { modes: ['vlan', 'config', 'if'], words: 'end', about: 'Same as Ctrl-Z. Not in the NETGEAR manual, so use exit or Ctrl-Z on a real switch', run: mode('priv') },
 
   { modes: ['vlan', 'config'], words: 'vlan <vlan>', about: 'Create a VLAN', run: ({ sw }, [id]) => { sw.vlans[id] = sw.vlans[id] || { name: 'VLAN' + id }; return {}; } },
+  { modes: ['vlan'], words: 'vlan name <vlan> <name>', about: 'Give a VLAN a name. Put quotes around a name with spaces', run: needVlan(({ sw }, [id, name]) => { sw.vlans[id].name = unquote(name).slice(0, 32); return {}; }) },
   { modes: ['vlan'], words: 'set igmp <vlan>', about: 'Turn IGMP snooping on for a VLAN', run: needVlan(({ sw }, [id]) => { snoopVlan(sw, id).snooping = true; return {}; }) },
   { modes: ['vlan'], words: 'no set igmp <vlan>', about: 'Turn IGMP snooping off for a VLAN', run: needVlan(({ sw }, [id]) => { snoopVlan(sw, id).snooping = false; return {}; }) },
   { modes: ['vlan'], words: 'set igmp fast-leave <vlan>', about: 'Stop a stream at once when a display leaves, on every port of a VLAN', run: needVlan(({ sw }, [id]) => { snoopVlan(sw, id).fastLeave = true; return {}; }) },
@@ -51,6 +61,13 @@ export const CONFIG = [
   { modes: ['if'], words: 'no vlan tagging <vlan>', about: 'Send this VLAN without a tag', run: needVlan(eachPort((p, id) => { p.tagged = without(p.tagged, id); })) },
   { modes: ['if'], words: 'vlan pvid <vlan>', about: 'The VLAN for untagged frames coming in', run: needVlan(eachPort((p, id) => { p.pvid = id; })) },
   { modes: ['if'], words: 'vlan tagging <vlan>', about: 'Send this VLAN with a tag', run: needVlan(eachPort((p, id) => { if (!p.tagged.includes(id)) p.tagged.push(id); })) },
+  { modes: ['if'], words: 'description <name>', about: 'Label the port, for example: description Projector. Put quotes around spaces', run: eachPort((p, text) => { p.desc = unquote(text).slice(0, 64); }) },
+  { modes: ['if'], words: 'poe', about: 'Let the port give power', run: poePort(p => { p.on = true; }) },
+  { modes: ['if'], words: 'no poe', about: 'Stop the port from giving power', run: poePort(p => { p.on = false; }) },
+  { modes: ['if'], words: 'poe reset', about: 'Start the power of the port again', run: poePort(() => {}) },
+  { modes: ['if'], words: 'poe power limit user-defined <mw>', about: 'The most power the port may give, in milliwatts: 15000 is 15 watts', run: poePort((p, mw) => { p.limitType = 'user'; p.limit = mw; }) },
+  { modes: ['if'], words: 'poe power limit class-based', about: 'Let the class of the device decide the limit (the default)', run: poePort(p => { p.limitType = 'class'; p.limit = MAX_POE; }) },
+  { modes: ['if'], words: 'no poe power limit', about: 'Back to the default limit', run: poePort(p => { p.limitType = 'class'; p.limit = MAX_POE; }) },
   { modes: ['if'], words: 'shutdown', about: 'Turn the port off', run: eachPort(p => { p.admin = false; }) },
   { modes: ['if'], words: 'no shutdown', about: 'Turn the port on', run: eachPort((p, _, ctx, name) => { if (!p.admin) { p.admin = true; replugged(ctx.lab, ctx.sw.name, name); } }) }
 ];

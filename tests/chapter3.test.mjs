@@ -1,20 +1,11 @@
 // Chapter 3 except 302, which has its own file: the right fixes pass, near misses and shortcuts do not.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { data, mission, begin, play, goals, states, errorOf } from './helpers.mjs';
+import { data, mission, begin, play, goals, states, errorOf, check, VLAN, CONF, PORT } from './helpers.mjs';
 import { runLine } from '../src/engine/cli.js';
 import { goalMet } from '../src/engine/checks.js';
 import { net, sender, viewer } from './helpers.mjs';
 
-const VLAN = (...l) => ['enable', 'vlan database', ...l, 'exit', 'exit'];                       // starts and ends at the > prompt
-const CONF = (...l) => ['enable', 'configure', ...l, 'exit', 'exit'];
-const PORT = (p, ...l) => CONF('interface ' + p, ...l, 'exit');
-const NOTHING = { 'doing nothing': ['wait 30m'], 'an unrelated VLAN': [...VLAN('vlan 30'), 'wait 30m'], 'a new querier address': [...CONF('set igmp querier address 10.20.0.9'), 'wait 30m'] };
-function check(id, right, wrong) {
-  const m = mission(id), after = lines => goals(m, play(begin(m), lines).lab);
-  for (const [name, lines] of Object.entries(right)) test(id + ': solved by ' + name, () => assert.ok(after(lines).every(Boolean), JSON.stringify(after(lines))));
-  for (const [name, lines] of Object.entries({ ...NOTHING, ...wrong })) test(id + ': not solved by ' + name, () => assert.ok(!after(lines).every(Boolean)));
-}
 const see = (id, lines) => play(begin(mission(id)), lines);
 
 check(301, { 'snooping on VLAN 20': VLAN('set igmp 20') }, {
@@ -105,9 +96,9 @@ test('every command offered in a mission can be typed in that order, and every c
     let lab = begin(m);
     for (const l of m.commands) { const r = runLine(lab, l, {}); assert.equal(r.err, '', m.id + ' ' + l + ': ' + r.err); lab = r.lab; }
     for (const [, l] of m.hints.join(' ').matchAll(/`([^`]+)`/g)) {
-      const ok = [[], ['enable'], ['enable', 'vlan database'], ['enable', 'configure'], ['enable', 'configure', 'interface 0/6']].some(at => ['', 'connect BAL-SW2'].some(c => {
-        let x = begin(m); for (const s of [...(c && m.id > 304 ? [c] : []), ...at]) x = runLine(x, s, {}).lab;
-        return !runLine(x, l, {}).err;
+      const ok = [[], ['enable'], ['enable', 'vlan database'], ['enable', 'configure'], ['enable', 'configure', 'interface 0/6']].some(at => Object.keys(begin(m).switches).some(sw => {
+        let x = begin(m); for (const s of ['connect ' + sw, ...VLAN('vlan 20', 'vlan 30', 'vlan 40'), ...at]) x = runLine(x, s, {}).lab;
+        return !runLine(x, l, { submit: () => ({}) }).err;
       }));
       assert.ok(ok || ['10.20.0.11', 'tune'].includes(l), m.id + ': the hint uses "' + l + '", which does not work');
     }

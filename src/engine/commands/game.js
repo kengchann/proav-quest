@@ -1,6 +1,6 @@
 // Commands that belong to the game, not to a switch. They work in every mode and must be typed in full.
 import { clockText } from '../state.js';
-import { evaluate, moveEndpoint, changeSource } from '../traffic.js';
+import { evaluate, moveEndpoint, changeSource, hasLink } from '../traffic.js';
 
 const LOOKS = { ok: 'playing', degraded: 'breaking up', flooding: 'playing' };
 export const looks = (status, had) => LOOKS[status] || (had ? 'FROZEN' : 'no picture');
@@ -17,7 +17,7 @@ export const GAME = [
     const { streams, swamped } = evaluate(lab), others = lab.endpoints.filter(e => e.screen && !e.wants);
     return { out: ['Time ' + clockText(lab),
       ...streams.map(s => { const e = lab.endpoints.find(x => x.name === s.receiver); return s.receiver.padEnd(12) + s.group.padEnd(13) + looks(s.status, e.had); }),
-      ...others.map(e => e.name.padEnd(12) + 'no video'.padEnd(13) + (swamped.includes(e.name) ? 'crawling' : 'working normally'))].join('\n') };
+      ...others.map(e => e.name.padEnd(12) + 'no video'.padEnd(13) + (!hasLink(lab, e) ? 'no link' : swamped.includes(e.name) ? 'crawling' : 'working normally'))].join('\n') };
   } },
   { words: 'tune <name> <name>', usage: 'tune <display> <source>', about: 'Change the source of a display, for example: tune DEC-1 ENC-2', run: ({ lab }, [name, source]) => {
     const same = (a, b) => a.toLowerCase() === b.toLowerCase();

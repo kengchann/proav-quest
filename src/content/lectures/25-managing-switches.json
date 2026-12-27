@@ -4,9 +4,7 @@
   "part": "Part 2: Building real networks",
   "title": "Managing switches",
   "about": "Console, SSH, saving your work, LLDP, logs and SNMP.",
-  "before": [
-
-  ],
+  "before": [101, 105],
   "terms": [
     ["Console port", "A local connection to the switch that works without a network."],
     ["SSH", "Secure Shell: an encrypted command line over the network."],

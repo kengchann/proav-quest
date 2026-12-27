@@ -28,6 +28,15 @@ for (const [line, modes, page] of [
   ['show vlan 20', ['user', ...DEEP], 553], ['show vlan port all', ['user', ...DEEP], 555], ['show vlan port 0/1', ['user', ...DEEP], 555]
 ]) test('manual p. ' + page + ': ' + line, () => assert.deepEqual(worksIn(line), modes));
 
+// The basics missions: PoE, labels and neighbours.
+const worksAt = (id, line) => Object.keys(MODE).filter(k => runLine(play(begin(mission(id)), MODE[k]).lab, line, {}).err === '');
+for (const [line, modes, page] of [
+  ['show version', DEEP, 260], ['show port description 0/1', DEEP, 489], ['show lldp remote-device all', DEEP, 827], ['description Server', ['if'], 483],
+  ['show poe port info all', ['user', 'priv'], 1482], ['show poe port info 0/1', ['user', 'priv'], 1482], ['poe', ['if'], 1472], ['no poe', ['if'], 1472], ['poe reset', ['if'], 1478],
+  ['poe power limit user-defined 20000', ['if'], 1474], ['poe power limit class-based', ['if'], 1474], ['no poe power limit', ['if'], 1475], ['vlan name 1 "Old name"', ['vlan'], 543]
+]) test('manual p. ' + page + ': ' + line, () => assert.deepEqual(worksAt(105, line), modes));
+test('PoE commands say so when a switch gives no power', () => { for (const l of ['show poe port info all', 'show poe port info 0/1']) assert.match(errorOf(begin(mission(101)), l), /does not give power/); });
+
 test('manual p. 327: ping works at the > and # prompts', () => {
   const lab = begin(mission(305));
   assert.deepEqual(Object.keys(MODE).filter(k => runLine(play(lab, MODE[k]).lab, 'ping 10.20.0.11', {}).err === ''), ['user', 'priv']);
