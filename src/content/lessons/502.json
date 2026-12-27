@@ -1,0 +1,80 @@
+{
+  "mission": 502,
+  "title": "Address, mask, gateway",
+  "scenes": [
+    {
+      "say": "Before a device sends something, it asks: is the other one in my network? The subnet mask gives the answer.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["My address", "My mask", "My neighbours"],
+          "rows": [
+            { "cells": ["10.70.0.12", "255.255.255.0", "10.70.0.1 to .254"], "tone": "reply" },
+            { "cells": ["10.70.0.12", "255.255.255.128", "10.70.0.1 to .126"] }
+          ]
+        }
+      },
+      "try": "ipconfig AMP-1"
+    },
+    {
+      "say": "A neighbour gets the packet directly. For everybody else, the device sends it to the default gateway.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "laptop", "x": 400, "y": 90, "label": "Device" },
+            { "id": "b", "kind": "display", "x": 160, "y": 300, "label": "Neighbour" },
+            { "id": "g", "kind": "router", "x": 640, "y": 300, "label": "Gateway" }
+          ],
+          "links": [{ "a": "a", "b": "b" }, { "a": "a", "b": "g" }],
+          "flows": [{ "path": ["a", "b"], "text": "near" }, { "path": ["a", "g"], "text": "far", "tone": "reply" }]
+        }
+      }
+    },
+    {
+      "say": "With a wrong gateway, a question still arrives, but the answer goes to the wrong place. Then it looks as if the device is dead.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "s", "kind": "server", "x": 130, "y": 210, "label": "Server" },
+            { "id": "g", "kind": "router", "x": 340, "y": 210, "label": "Gateway" },
+            { "id": "d", "kind": "display", "x": 560, "y": 210, "label": "Device" },
+            { "id": "o", "kind": "router", "x": 690, "y": 340, "label": "Old router" }
+          ],
+          "links": [{ "a": "s", "b": "g" }, { "a": "g", "b": "d" }, { "a": "d", "b": "o", "off": true }],
+          "flows": [
+            { "path": ["s", "g", "d"], "text": "ping" },
+            { "path": ["d", "o"], "text": "answer", "tone": "ask", "then": true }
+          ]
+        }
+      },
+      "try": "test SRV-1 AMP-1"
+    },
+    {
+      "say": "So test twice: first from a neighbour, then from another network. If only the second test fails, look at the gateway and the mask.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["From a neighbour", "From far away", "Look at"],
+          "rows": [
+            { "cells": ["works", "works", "nothing"], "tone": "reply" },
+            { "cells": ["works", "fails", "gateway, mask"], "tone": "ask" },
+            { "cells": ["fails", "fails", "cable, VLAN, address"], "tone": "ask" }
+          ]
+        }
+      },
+      "try": "test PROJ-1 AMP-1"
+    }
+  ],
+  "quiz": {
+    "q": "A projector answers a laptop in its own VLAN, but not the server in another VLAN. Which setting of the projector do you check first?",
+    "options": ["Its default gateway", "Its brightness", "Its MAC address"],
+    "answer": 0,
+    "why": "For a neighbour, no gateway is needed. For another network, the answer must go through the gateway."
+  }
+}

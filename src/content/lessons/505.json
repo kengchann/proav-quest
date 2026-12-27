@@ -1,0 +1,79 @@
+{
+  "mission": 505,
+  "title": "Multicast through the door",
+  "scenes": [
+    {
+      "say": "Your switch routes between two VLANs, and a ping gets through. But video is multicast, and multicast stays in its VLAN.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "e", "kind": "encoder", "x": 130, "y": 210, "label": "Encoder", "sub": "VLAN 60" },
+            { "id": "r", "kind": "router", "x": 400, "y": 210, "label": "Layer 3 switch" },
+            { "id": "d", "kind": "display", "x": 670, "y": 210, "label": "Display", "sub": "VLAN 70" }
+          ],
+          "links": [{ "a": "e", "b": "r" }, { "a": "r", "b": "d" }],
+          "flows": [{ "path": ["e", "r"], "text": "video" }],
+          "notes": [{ "x": 535, "y": 170, "text": "nothing", "tone": "ask" }]
+        }
+      },
+      "try": "test DEC-2 ENC-1"
+    },
+    {
+      "say": "First, the switch must know who wants the video. With IGMP on the VLAN of the display, it asks and hears the answer.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "e", "kind": "encoder", "x": 130, "y": 210, "label": "Encoder", "sub": "VLAN 60" },
+            { "id": "r", "kind": "router", "x": 400, "y": 210, "label": "Layer 3 switch" },
+            { "id": "d", "kind": "display", "x": 670, "y": 210, "label": "Display", "sub": "VLAN 70" }
+          ],
+          "links": [{ "a": "e", "b": "r" }, { "a": "r", "b": "d" }],
+          "flows": [{ "path": ["d", "r"], "text": "IGMP: I want it", "tone": "reply" }]
+        }
+      },
+      "try": "ip igmp"
+    },
+    {
+      "say": "Then PIM, Protocol Independent Multicast, brings the stream from one VLAN into the other. It must be on in both VLANs.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "e", "kind": "encoder", "x": 130, "y": 210, "label": "Encoder", "sub": "VLAN 60" },
+            { "id": "r", "kind": "router", "x": 400, "y": 210, "label": "Layer 3 switch", "sub": "PIM" },
+            { "id": "d", "kind": "display", "x": 670, "y": 210, "label": "Display", "sub": "VLAN 70" }
+          ],
+          "links": [{ "a": "e", "b": "r" }, { "a": "r", "b": "d" }],
+          "flows": [{ "path": ["e", "r", "d"], "text": "video" }]
+        }
+      },
+      "try": "ip pim"
+    },
+    {
+      "say": "PIM has two modes. Dense mode is simple, and good for a small network. Sparse mode is for big networks, and needs a meeting point.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "PIM",
+          "items": [
+            { "term": "Dense", "text": "small network, easy to set up" },
+            { "term": "Sparse", "text": "big network, needs a rendezvous point" }
+          ]
+        }
+      },
+      "try": "ip pim dense"
+    }
+  ],
+  "quiz": {
+    "q": "A display in VLAN 40 can ping the encoder in VLAN 20, but it gets no multicast video. What is probably missing?",
+    "options": ["A longer DHCP lease", "Multicast routing with PIM", "A second cable"],
+    "answer": 1,
+    "why": "The ping shows that ordinary routing works. Multicast between VLANs needs PIM, and IGMP on the VLAN of the display."
+  }
+}

@@ -4,9 +4,7 @@
   "part": "Part 1: Networking from zero",
   "title": "DHCP and DNS",
   "about": "Where addresses come from, and how names become addresses.",
-  "before": [
-
-  ],
+  "before": [503, 504],
   "terms": [
     ["DHCP", "Dynamic Host Configuration Protocol: gives hosts their IP settings automatically."],
     ["Lease", "The time for which a DHCP address is lent to a host."],

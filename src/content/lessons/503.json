@@ -1,0 +1,74 @@
+{
+  "mission": 503,
+  "title": "DHCP: addresses without typing",
+  "scenes": [
+    {
+      "say": "A new device has no address. So it shouts to everybody in its VLAN: who can give me one? This is DHCP.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "d", "kind": "laptop", "x": 170, "y": 210, "label": "New device", "sub": "no address" },
+            { "id": "s", "kind": "switch", "x": 400, "y": 210, "label": "Switch", "sub": "DHCP server" }
+          ],
+          "links": [{ "a": "d", "b": "s" }],
+          "flows": [
+            { "path": ["d", "s"], "text": "an address, please", "tone": "ask" },
+            { "path": ["s", "d"], "text": "10.70.0.21", "tone": "reply", "then": true }
+          ]
+        }
+      },
+      "try": "ipconfig SHARE-1"
+    },
+    {
+      "say": "The server gives more than an address. The device also needs the mask and the default gateway.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "What a device gets",
+          "items": [
+            { "term": "Address", "text": "10.70.0.21" },
+            { "term": "Mask", "text": "255.255.255.0" },
+            { "term": "Gateway", "text": "10.70.0.1" }
+          ]
+        }
+      }
+    },
+    {
+      "say": "The addresses come from a pool. You say which network it is for, and which router the devices should use.",
+      "see": {
+        "type": "term",
+        "prompt": "(DEMO-SW) (Config)#",
+        "lines": [
+          ["$", "ip dhcp pool LOBBY"],
+          ["o", "(DEMO-SW) (Config-dhcp-pool)# network 10.70.0.0 255.255.255.0"],
+          ["o", "(DEMO-SW) (Config-dhcp-pool)# default-router 10.70.0.1"]
+        ]
+      },
+      "try": "ip dhcp pool CONF"
+    },
+    {
+      "say": "Some devices have a fixed address. Keep these addresses out of the pool, or two devices may end up with the same one.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Addresses", "For"],
+          "rows": [
+            { "cells": [".1 to .20", "fixed: gateway, projectors"], "tone": "ask" },
+            { "cells": [".21 to .254", "DHCP"], "tone": "reply" }
+          ]
+        }
+      },
+      "try": "ip dhcp excluded-address 10.40.0.1 10.40.0.20"
+    }
+  ],
+  "quiz": {
+    "q": "A device got an address and a mask from DHCP, but it only reaches its own VLAN. What is probably missing in the pool?",
+    "options": ["The default router", "The name of the device", "The speed of the port"],
+    "answer": 0,
+    "why": "Without a default router the device has no gateway, so it cannot send anything to another network."
+  }
+}

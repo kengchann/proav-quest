@@ -1,0 +1,58 @@
+{
+  "mission": 504,
+  "title": "Pass it on: the DHCP relay",
+  "scenes": [
+    {
+      "say": "A device without an address sends a broadcast. A router stops broadcasts, so the question never leaves the VLAN.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "d", "kind": "laptop", "x": 140, "y": 210, "label": "Device", "sub": "VLAN 70" },
+            { "id": "r", "kind": "router", "x": 400, "y": 210, "label": "Layer 3 switch" },
+            { "id": "s", "kind": "server", "x": 660, "y": 210, "label": "DHCP server", "sub": "VLAN 80" }
+          ],
+          "links": [{ "a": "d", "b": "r" }, { "a": "r", "b": "s" }],
+          "flows": [{ "path": ["d", "r"], "text": "an address, please", "tone": "ask" }],
+          "notes": [{ "x": 400, "y": 120, "text": "stops here", "tone": "ask" }]
+        }
+      }
+    },
+    {
+      "say": "A DHCP relay helps. The switch hears the question, and sends it on to the server as an ordinary packet.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "d", "kind": "laptop", "x": 140, "y": 210, "label": "Device", "sub": "VLAN 70" },
+            { "id": "r", "kind": "router", "x": 400, "y": 210, "label": "Relay" },
+            { "id": "s", "kind": "server", "x": 660, "y": 210, "label": "DHCP server", "sub": "VLAN 80" }
+          ],
+          "links": [{ "a": "d", "b": "r" }, { "a": "r", "b": "s" }],
+          "flows": [
+            { "path": ["d", "r", "s"], "text": "for VLAN 70" },
+            { "path": ["s", "r", "d"], "text": "10.70.0.101", "tone": "reply", "then": true }
+          ]
+        }
+      },
+      "try": "ip helper enable"
+    },
+    {
+      "say": "Tell the switch the address of the server. You do this on the VLAN where the devices are, not where the server is.",
+      "see": {
+        "type": "term",
+        "prompt": "(DEMO-SW) (Config)#",
+        "lines": [["$", "interface vlan 70"], ["o", "(DEMO-SW) (Interface vlan 70)# ip helper-address 10.80.0.9 dhcp"]]
+      },
+      "try": "ip helper-address 10.10.0.5 dhcp"
+    }
+  ],
+  "quiz": {
+    "q": "All devices in VLAN 20 get an address, but nobody in VLAN 30 does. The DHCP server is in VLAN 10. What do you check first?",
+    "options": ["If the DHCP server is on", "The helper address of VLAN 30", "The cables of all devices in VLAN 30"],
+    "answer": 1,
+    "why": "The server works for VLAN 20. So the question from VLAN 30 probably does not get there. The relay of VLAN 30 is the difference."
+  }
+}

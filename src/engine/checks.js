@@ -1,6 +1,9 @@
 // Goal checks. Goals look at the state of the lab, never at what was typed.
 import { allCabled, lagBetween, rootSeen } from './tree.js';
-import { queries, snoops, evaluate, answers, vlanOf, hasLink, connected } from './traffic.js';
+import { vlanOf, hasLink } from './reach.js';
+import { ipNum, sameNet } from './ip.js';
+import { talks } from './routing.js';
+import { queries, snoops, evaluate, answers, connected } from './traffic.js';
 
 const device = (lab, name) => lab.endpoints.find(e => e.name === name);
 const portOf = (lab, ep) => lab.switches[ep.sw].ports[ep.port];
@@ -18,6 +21,9 @@ const inside = (lab, g) => {
 };
 
 const rootFor = (lab, name) => Object.values(lab.switches).every(s => s.guest || rootSeen(lab, s.name)?.root === name);
+
+// "homes" says which VLAN each device must still be in, so nobody solves a routing mission by moving a device.
+const atHome = (lab, g) => Object.entries(g.homes || {}).every(([name, vlan]) => vlanOf(lab, device(lab, name)) === vlan);
 
 export const GOALS = {
   // the console is past user mode
@@ -56,6 +62,15 @@ export const GOALS = {
   bundle: { needs: ['between', 'members'], test: (lab, g) => { const e = lagBetween(lab, ...g.between); return !!e && e.members.length >= g.members && (!g.lacp || !lab.switches[e.a[0]].ports[e.a[1]].static); } },
   // somebody pulled a cable of a LAG for a minute or more, and no picture stopped
   survive: { needs: [], test: lab => lab.drill.at !== null && lab.drill.lag && lab.now - lab.drill.at >= 60 && lab.okSince !== null && lab.okSince <= lab.drill.at },
+  // these pairs of devices answer each other, and the pairs in "apart" still do not
+  talk: { needs: ['pairs'], test: (lab, g) => { const ok = ([a, b]) => talks(lab, device(lab, a), device(lab, b).ip); return atHome(lab, g) && g.pairs.every(ok) && !(g.apart || []).some(ok); } },
+  // these devices have an address from this DHCP server, in this network, and outside the range that is kept free
+  leased: { needs: ['names', 'server', 'network', 'mask'], test: (lab, g) => atHome(lab, g) && g.names.every(n => {
+    const ep = device(lab, n);
+    return ep.server === g.server && sameNet(ep.ip, g.network, g.mask) && ep.mask === g.mask && !(g.keep && ipNum(ep.ip) >= ipNum(g.keep[0]) && ipNum(ep.ip) <= ipNum(g.keep[1]));
+  }) },
+  // these displays play, each one in its own VLAN, and no other device gets video
+  viewing: { needs: ['names'], test: (lab, g) => { const r = evaluate(lab); return atHome(lab, g) && !r.swamped.length && r.streams.filter(s => g.names.includes(s.receiver)).every(s => s.status === 'ok'); } },
   // both ends of a link send this VLAN with a tag, and still carry the VLAN they use without one
   trunk: { needs: ['vlan', 'ends'], test: (lab, g) => g.ends.every(([sw, port]) => { const p = lab.switches[sw].ports[port]; return p.admin && p.member.includes(g.vlan) && p.tagged.includes(g.vlan) && p.member.includes(p.pvid) && p.pvid !== g.vlan; }) },
   // answered with "submit"; the game remembers the right answer

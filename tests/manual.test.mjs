@@ -32,11 +32,11 @@ for (const [line, modes, page] of [
 const worksAt = (id, line) => Object.keys(MODE).filter(k => runLine(play(begin(mission(id)), MODE[k]).lab, line, {}).err === '');
 for (const [line, modes, page] of [
   ['show version', DEEP, 260], ['show port description 0/1', DEEP, 489], ['show lldp remote-device all', DEEP, 827], ['description Server', ['if'], 483],
-  ['show poe port info all', ['user', 'priv'], 1482], ['show poe port info 0/1', ['user', 'priv'], 1482], ['poe', ['if'], 1472], ['no poe', ['if'], 1472], ['poe reset', ['if'], 1478],
+  ['show poe port info all', Object.keys(MODE), 1482], ['show poe port info 0/1', Object.keys(MODE), 1482], ['poe', ['if'], 1472], ['no poe', ['if'], 1472], ['poe reset', ['if'], 1478],
   ['poe power limit user-defined 20000', ['if'], 1474], ['poe power limit class-based', ['if'], 1474], ['no poe power limit', ['if'], 1475], ['vlan name 1 "Old name"', ['vlan'], 543]
 ]) test('manual p. ' + page + ': ' + line, () => assert.deepEqual(worksAt(105, line), modes));
 // Chapter 4: spanning tree and LAGs.
-const LOW = ['user', 'priv'];
+const LOW = Object.keys(MODE);      // manual p. 14: show works in every configuration mode
 for (const [line, modes, page] of [
   ['spanning-tree', ['config'], 496], ['no spanning-tree', ['config'], 497], ['spanning-tree bpduguard', ['config'], 500], ['no spanning-tree bpduguard', ['config'], 500],
   ['spanning-tree edgeport', ['if'], 503], ['no spanning-tree edgeport', ['if'], 503], ['spanning-tree mst priority 0 4096', ['config'], 507], ['no spanning-tree mst priority 0', ['config'], 508],
@@ -44,6 +44,20 @@ for (const [line, modes, page] of [
   ['interface lag 1', ['config'], 20], ['addport lag 1', ['if'], 674], ['addport 3/1', ['if'], 674], ['deleteport lag 1', ['if'], 675], ['deleteport 3/1', ['if'], 675],
   ['show port-channel all', DEEP, 693], ['show interfaces status err-disabled', DEEP, 868]
 ]) test('manual p. ' + page + ': ' + line, () => assert.deepEqual(worksAt(404, line), modes));
+
+// Chapter 5: routing, DHCP and multicast routing. These commands have modes of their own.
+const PLACE = { ...MODE, ifvlan: ['enable', 'configure', 'interface vlan 40'], pool: ['enable', 'configure', 'ip dhcp pool CONF'] };
+const routeAt = line => Object.keys(PLACE).filter(k => runLine(play(begin(mission(503)), PLACE[k]).lab, line, {}).err === '');
+for (const [line, modes, page] of [
+  ['vlan routing 40', ['vlan'], 977], ['no vlan routing 40', ['vlan'], 977], ['ip routing', ['config'], 929], ['no ip routing', ['config'], 929], ['interface vlan 40', ['config'], 979],
+  ['routing', ['ifvlan'], 928], ['no routing', ['ifvlan'], 929], ['ip address 10.40.0.1 255.255.255.0', ['ifvlan'], 930], ['ip address 10.40.0.1 /24', ['ifvlan'], 930], ['no ip address', ['ifvlan'], 930],
+  ['service dhcp', ['config'], 361], ['no service dhcp', ['config'], 361], ['ip dhcp pool CONF', ['config'], 349], ['ip dhcp excluded-address 10.40.0.1 10.40.0.20', ['config'], 359], ['no ip dhcp excluded-address 10.40.0.1', ['config'], 360],
+  ['network 10.40.0.0 255.255.255.0', ['pool'], 353], ['default-router 10.40.0.1', ['pool'], 351], ['no default-router', ['pool'], 351], ['dns-server 10.10.0.5', ['pool'], 351], ['lease 2', ['pool'], 353],
+  ['ip helper enable', ['config'], 1023], ['no ip helper enable', ['config'], 1023], ['ip helper-address 10.30.0.5 dhcp', ['config', 'ifvlan'], 1021], ['no ip helper-address 10.30.0.5 dhcp', ['config', 'ifvlan'], 1021],
+  ['ip multicast', ['config'], 1382], ['ip pim dense', ['config'], 1395], ['no ip pim dense', ['config'], 1395], ['ip pim', ['ifvlan'], 1396], ['no ip pim', ['ifvlan'], 1396], ['ip igmp', ['config', 'ifvlan'], 1415], ['no ip igmp', ['config', 'ifvlan'], 1415],
+  ['show ip interface brief', Object.keys(PLACE), 948], ['show ip route', Object.keys(PLACE), 950], ['show ip dhcp binding', Object.keys(PLACE), 367], ['show ip dhcp global configuration', Object.keys(PLACE), 367], ['show ip dhcp pool configuration all', Object.keys(PLACE), 368],
+  ['show ip helper-address', Object.keys(PLACE).slice(1), 1024], ['show ip mcast', Object.keys(PLACE), 1383], ['show ip pim', Object.keys(PLACE), 1405], ['show ip igmp', Object.keys(PLACE), 1420], ['show ip mroute summary', Object.keys(PLACE), 1385]
+]) test('manual p. ' + page + ': ' + line, () => assert.deepEqual(routeAt(line), modes));
 
 test('PoE commands say so when a switch gives no power', () => { for (const l of ['show poe port info all', 'show poe port info 0/1']) assert.match(errorOf(begin(mission(101)), l), /does not give power/); });
 

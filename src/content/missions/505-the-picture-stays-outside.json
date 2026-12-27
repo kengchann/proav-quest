@@ -1,0 +1,198 @@
+{
+  "id": 505,
+  "rev": 1,
+  "chapter": "gateway",
+  "title": "The picture stays outside",
+  "xp": 100,
+  "story": [
+    "15:30. The conference room wants to see the stage camera on its big display. The bar already shows it.",
+    "\"I can ping the camera encoder from the conference room,\" says the technician. \"So the network is fine. But the screen stays black.\"",
+    "A ping gets through, the video does not. They are not the same kind of traffic."
+  ],
+  "facts": [
+    "ENC-1 sends the stage camera to the group 239.1.1.1, in VLAN 20. DEC-1 in the bar is in VLAN 20 too.",
+    "DEC-2, the conference display, is in VLAN 40, on CONF-SW2. It must stay there.",
+    "CORE-SW1 routes between VLAN 20 and VLAN 40. IGMP snooping is on in both VLANs.",
+    "The encoder sends its video with a TTL of 16, so it may be routed.",
+    "Use PIM dense mode. PANEL-1 must not get any video."
+  ],
+  "setup": {
+    "clock": "15:30",
+    "switches": [
+      {
+        "name": "CORE-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video", "40": "Conference" },
+        "access": { "20": ["0/1-0/5"], "40": ["0/6-0/8"] },
+        "mgmt": { "vlan": 1, "ip": "10.1.0.1" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            },
+            "40": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20] }
+        },
+        "portConfig": { "0/10": { "member": [1, 20, 40], "tagged": [20, 40] } },
+        "l3": {
+          "routing": true,
+          "vlans": {
+            "20": { "on": true, "ip": "10.20.0.1", "mask": "255.255.255.0" },
+            "40": { "on": true, "ip": "10.40.0.1", "mask": "255.255.255.0" }
+          }
+        }
+      },
+      {
+        "name": "CONF-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video", "40": "Conference" },
+        "access": { "40": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.1.0.2" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            },
+            "40": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.20.0.2", "interval": 60, "vlans": [] }
+        },
+        "portConfig": { "0/10": { "member": [1, 20, 40], "tagged": [20, 40] } }
+      }
+    ],
+    "links": [{ "a": ["CORE-SW1", "0/10"], "b": ["CONF-SW2", "0/10"] }],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "CORE-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mask": "255.255.255.0",
+        "gw": "10.20.0.1",
+        "mac": "02:50:00:00:20:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 300 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "CORE-SW1",
+        "port": "0/2",
+        "ip": "10.20.0.21",
+        "mask": "255.255.255.0",
+        "gw": "10.20.0.1",
+        "mac": "02:50:00:00:20:21",
+        "wants": "239.1.1.1",
+        "screen": "Bar"
+      },
+      {
+        "name": "DEC-2",
+        "kind": "decoder",
+        "sw": "CONF-SW2",
+        "port": "0/2",
+        "ip": "10.40.0.22",
+        "mask": "255.255.255.0",
+        "gw": "10.40.0.1",
+        "mac": "02:50:00:00:40:22",
+        "wants": "239.1.1.1",
+        "screen": "Conference room"
+      },
+      {
+        "name": "PANEL-1",
+        "kind": "panel",
+        "sw": "CONF-SW2",
+        "port": "0/3",
+        "ip": "10.40.0.20",
+        "mask": "255.255.255.0",
+        "gw": "10.40.0.1",
+        "mac": "02:50:00:00:40:20",
+        "screen": "Conference panel"
+      }
+    ]
+  },
+  "goals": [
+    {
+      "type": "viewing",
+      "text": "The bar and the conference room show the camera, each one from its own VLAN",
+      "names": ["DEC-1", "DEC-2"],
+      "homes": { "DEC-1": 20, "DEC-2": 40, "ENC-1": 20 }
+    },
+    { "type": "held", "text": "Both displays play for 5 minutes without a break", "minutes": 5 }
+  ],
+  "commands": [
+    "streams",
+    "test DEC-2 ENC-1",
+    "show ip mcast",
+    "show ip pim",
+    "show ip igmp",
+    "enable",
+    "configure",
+    "ip multicast",
+    "ip pim dense",
+    "ip igmp",
+    "interface vlan 20",
+    "ip pim",
+    "exit",
+    "interface vlan 40",
+    "ip pim",
+    "show ip pim",
+    "wait 6m"
+  ],
+  "hints": [
+    "A ping is unicast. The video is multicast, and a switch that routes does not send multicast into other VLANs by itself. Look at `show ip mcast` and `show ip pim`.",
+    "Three things for the whole switch: multicast forwarding, PIM dense mode and IGMP. Then PIM on both VLANs, and IGMP on the VLAN of the display, so the switch hears what it wants.",
+    "In Config mode: `ip multicast`, `ip pim dense`, `ip igmp`. Then `interface vlan 20`, `ip pim`, `exit`, `interface vlan 40`, `ip pim`, `ip igmp`. Then `wait 6m`."
+  ],
+  "debrief": [
+    "IGMP snooping only works inside one VLAN. To bring multicast into another VLAN, the switch must route it, and that is a job of its own: multicast routing, with PIM.",
+    "IGMP and PIM share the work. With IGMP, the switch learns what the displays in VLAN 40 want. With PIM, it brings the stream from VLAN 20. Ordinary routing alone does none of this, so a ping proves nothing about the video.",
+    "Often there is an easier way: put all encoders and decoders into one video VLAN. Then you need no PIM at all. Route multicast only when there is a good reason. And check the TTL of the encoder: many devices send with a TTL of 1, and then no router will pass it on."
+  ],
+  "askCustomer": [
+    "Must the display really be in another VLAN than the encoder?",
+    "Which TTL does the encoder use for its multicast?"
+  ]
+}

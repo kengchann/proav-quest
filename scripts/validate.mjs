@@ -40,9 +40,14 @@ export function missionProblems(m, chapters) {
   for (const l of s.links || []) for (const x of [l.a, l.b]) need(has(...x), 'a link uses ' + x.join(' port ') + ', which does not exist');
   const names = s.endpoints.map(e => e.name);
   if (s.switches.some(x => x.stp)) for (const x of s.switches) need(!!x.stp && isText(x.mac), x.name + ': with spanning tree, every switch needs stp and mac');
+  // With routing, every device needs a full address or DHCP, and every routed VLAN must exist.
+  if (s.switches.some(x => x.l3)) for (const e of s.endpoints) need(e.dhcp === 1 ? !e.ip : isText(e.ip) && isText(e.mask) && isText(e.gw), e.name + ': with routing, a device needs ip, mask and gw, or "dhcp": 1');
+  for (const e of s.endpoints) need(!e.partner || names.includes(e.partner), e.name + ': its partner ' + e.partner + ' does not exist');
+  for (const x of s.switches) for (const v of Object.keys(x.l3?.vlans || {})) need(v === '1' || !!(x.vlans || {})[v], x.name + ': VLAN ' + v + ' is routed but not listed in vlans');
   for (const e of s.endpoints) if (e.power) need(e.power.mw > 0 && !!s.switches.find(x => x.name === e.sw)?.poe, e.name + ' needs PoE, so its switch needs "poe": true');
   for (const g of m.goals || []) {
     for (const n of [...(g.names || []), ...Object.keys(g.labels || {}), ...(g.name ? [g.name] : [])]) need(names.includes(n) || (g.type === 'labels' && (s.links || []).some(l => l.b[0] === n)), 'the ' + g.type + ' goal names ' + n + ', which does not exist');
+    for (const n of [...(g.pairs || []).flat(), ...(g.apart || []).flat(), ...Object.keys(g.homes || {})]) need(names.includes(n), 'the ' + g.type + ' goal names ' + n + ', which does not exist');
     for (const x of g.ends || []) need(has(...x), 'the ' + g.type + ' goal uses ' + x.join(' port ') + ', which does not exist');
     for (const n of [...(g.between || []), ...(g.sw ? [g.sw] : [])]) need(s.switches.some(x => x.name === n), 'the ' + g.type + ' goal names switch ' + n + ', which does not exist');
     for (const p of g.sw ? g.ports || [] : []) need(has(g.sw, p), 'the ' + g.type + ' goal uses ' + g.sw + ' port ' + p + ', which does not exist');

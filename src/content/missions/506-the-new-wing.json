@@ -1,0 +1,268 @@
+{
+  "id": 506,
+  "rev": 1,
+  "chapter": "gateway",
+  "title": "The new wing",
+  "boss": true,
+  "xp": 150,
+  "story": [
+    "16:00. The new conference wing opens tonight. The display is black, the touch panel says \"no network\", and the opening speech starts in two hours.",
+    "\"Everything is set up,\" says the installer. \"I copied it from the old building. Mostly.\"",
+    "Start at the bottom, and work your way up."
+  ],
+  "facts": [
+    "The wing is VLAN 40, on CONF-SW2. Port 0/10 of both switches is the uplink, with tags for VLAN 20 and VLAN 40.",
+    "PANEL-1 and DEC-2 get their address from DHCP-1, 10.10.0.5, in VLAN 10. PROJ-1 has a fixed address: 10.40.0.10.",
+    "The gateway of each VLAN ends in .1. DHCP-1 tells the devices the same.",
+    "ENC-1 sends the stage camera to 239.1.1.1 in VLAN 20. DEC-2 wants it. A display without an IP address cannot ask for video.",
+    "House rules: PIM dense mode, no second DHCP server, and no device moves to another VLAN."
+  ],
+  "setup": {
+    "clock": "16:00",
+    "switches": [
+      {
+        "name": "CORE-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Servers", "20": "AV-Video", "30": "Control", "40": "Conference" },
+        "access": { "10": ["0/7-0/8"], "20": ["0/1-0/3"], "30": ["0/4-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.1.0.1" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            },
+            "40": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20] }
+        },
+        "portConfig": { "0/10": { "member": [1, 20, 40], "tagged": [20, 40] } },
+        "l3": {
+          "routing": true,
+          "mcast": true,
+          "pim": "dense",
+          "igmp": true,
+          "helper": true,
+          "vlans": {
+            "10": { "on": true, "ip": "10.10.0.1", "mask": "255.255.255.0" },
+            "20": { "on": true, "ip": "10.20.0.1", "mask": "255.255.255.0", "pim": true },
+            "30": { "on": true, "ip": "10.30.0.1", "mask": "255.255.255.0", "helpers": ["10.10.0.5"] },
+            "40": { "on": true, "ip": "10.40.0.2", "mask": "255.255.255.0", "pim": true }
+          }
+        }
+      },
+      {
+        "name": "CONF-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "20": "AV-Video", "40": "Conference" },
+        "access": { "40": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.1.0.2" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            },
+            "40": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.20.0.2", "interval": 60, "vlans": [] }
+        },
+        "portConfig": { "0/10": { "member": [1, 20], "tagged": [20] } }
+      }
+    ],
+    "links": [{ "a": ["CORE-SW1", "0/10"], "b": ["CONF-SW2", "0/10"] }],
+    "endpoints": [
+      {
+        "name": "DHCP-1",
+        "kind": "server",
+        "sw": "CORE-SW1",
+        "port": "0/8",
+        "ip": "10.10.0.5",
+        "mask": "255.255.255.0",
+        "gw": "10.10.0.1",
+        "mac": "02:50:00:00:10:05",
+        "serves": [
+          {
+            "network": "10.30.0.0",
+            "mask": "255.255.255.0",
+            "router": "10.30.0.1",
+            "low": "10.30.0.100",
+            "high": "10.30.0.199"
+          },
+          {
+            "network": "10.40.0.0",
+            "mask": "255.255.255.0",
+            "router": "10.40.0.1",
+            "low": "10.40.0.100",
+            "high": "10.40.0.199"
+          }
+        ]
+      },
+      {
+        "name": "SRV-1",
+        "kind": "server",
+        "sw": "CORE-SW1",
+        "port": "0/4",
+        "ip": "10.30.0.5",
+        "mask": "255.255.255.0",
+        "gw": "10.30.0.1",
+        "mac": "02:50:00:00:30:05",
+        "screen": "Control server"
+      },
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "CORE-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mask": "255.255.255.0",
+        "gw": "10.20.0.1",
+        "mac": "02:50:00:00:20:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 300 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "CORE-SW1",
+        "port": "0/2",
+        "ip": "10.20.0.21",
+        "mask": "255.255.255.0",
+        "gw": "10.20.0.1",
+        "mac": "02:50:00:00:20:21",
+        "wants": "239.1.1.1",
+        "screen": "Bar"
+      },
+      {
+        "name": "DEC-2",
+        "kind": "decoder",
+        "sw": "CONF-SW2",
+        "port": "0/2",
+        "dhcp": 1,
+        "mac": "02:50:00:00:aa:04",
+        "wants": "239.1.1.1",
+        "screen": "New wing"
+      },
+      {
+        "name": "PANEL-1",
+        "kind": "panel",
+        "sw": "CONF-SW2",
+        "port": "0/3",
+        "dhcp": 1,
+        "mac": "02:50:00:00:aa:03",
+        "screen": "Touch panel",
+        "partner": "SRV-1"
+      },
+      {
+        "name": "PROJ-1",
+        "kind": "projector",
+        "sw": "CONF-SW2",
+        "port": "0/1",
+        "ip": "10.40.0.10",
+        "mask": "255.255.255.0",
+        "gw": "10.40.0.1",
+        "mac": "02:50:00:00:40:10",
+        "screen": "Projector",
+        "partner": "SRV-1"
+      }
+    ]
+  },
+  "goals": [
+    {
+      "type": "leased",
+      "text": "PANEL-1 and DEC-2 have an address from DHCP-1",
+      "names": ["PANEL-1", "DEC-2"],
+      "server": "DHCP-1",
+      "network": "10.40.0.0",
+      "mask": "255.255.255.0",
+      "homes": { "PANEL-1": 40, "DEC-2": 40, "DHCP-1": 10 }
+    },
+    {
+      "type": "talk",
+      "text": "The panel and the projector reach the control server in VLAN 30",
+      "pairs": [["PANEL-1", "SRV-1"], ["PROJ-1", "SRV-1"]],
+      "homes": { "PANEL-1": 40, "PROJ-1": 40, "SRV-1": 30 }
+    },
+    {
+      "type": "viewing",
+      "text": "The bar and the new wing show the camera, each one from its own VLAN",
+      "names": ["DEC-1", "DEC-2"],
+      "homes": { "DEC-1": 20, "DEC-2": 40, "ENC-1": 20 }
+    },
+    { "type": "held", "text": "Both displays play for 10 minutes without a break", "minutes": 10 }
+  ],
+  "commands": [
+    "streams",
+    "test PROJ-1 SRV-1",
+    "ipconfig PANEL-1",
+    "show ip interface brief",
+    "enable",
+    "show vlan 40",
+    "show ip helper-address",
+    "show ip pim",
+    "show ip igmp",
+    "connect CONF-SW2",
+    "enable",
+    "show vlan 40",
+    "configure",
+    "interface 0/10",
+    "connect CORE-SW1",
+    "enable",
+    "configure",
+    "interface vlan 40",
+    "wait 11m"
+  ],
+  "hints": [
+    "Go up layer by layer. Layer 2: does VLAN 40 get through the uplink, at both ends (`show vlan 40`)? Layer 3: the gateway address, and the way to the DHCP server. Then multicast: PIM and IGMP.",
+    "There are four faults. The uplink of CONF-SW2 does not carry VLAN 40. On CORE-SW1, the interface of VLAN 40 has the wrong address, no helper address, and no IGMP.",
+    "CONF-SW2: `interface 0/10`, `vlan participation include 40`, `vlan tagging 40`. CORE-SW1: `interface vlan 40`, `ip address 10.40.0.1 255.255.255.0`, `ip helper-address 10.10.0.5 dhcp`, `ip igmp`. Then `wait 11m`."
+  ],
+  "debrief": [
+    "Four faults, one on top of the other. Without the VLAN on the uplink, nothing else could work. Without the relay, there were no addresses. With the wrong gateway address, the devices had an address but no way out. And without IGMP, the switch never heard what the display wanted.",
+    "Working from the bottom to the top saves time. If you start with PIM while the uplink is broken, everything you change looks wrong.",
+    "The symptoms also help. No address: look at the uplink and the relay. An address, but only neighbours answer: look at the gateway. Everything answers, but no picture: look at multicast."
+  ],
+  "askCustomer": [
+    "Does the device have an address, and does its gateway answer?",
+    "What works from another VLAN, and what works only inside its own?"
+  ]
+}
