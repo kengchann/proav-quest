@@ -1,0 +1,165 @@
+{
+  "id": 404,
+  "rev": 1,
+  "chapter": "link-bridge",
+  "title": "Two cables, one link",
+  "xp": 100,
+  "story": [
+    "14:00. The theatre has a second camera now, and the stage shows both pictures. Since this morning, both of them break up.",
+    "\"That cannot be,\" says the technical manager. \"Two videos of 700 megabits, and two cables of one gigabit. That is more than enough.\"",
+    "There are two cables. How many of them work?"
+  ],
+  "facts": [
+    "RACK-SW1 and STAGE-SW2 are joined by ports 0/9 and 0/10, 1 Gbps each. Spanning tree is on.",
+    "ENC-1 and ENC-2 are on RACK-SW1. DEC-1 and DEC-2 are on STAGE-SW2. Video is in VLAN 20, tagged on the uplink.",
+    "LAG 1 exists on both switches, but it is empty. It is only a member of VLAN 1.",
+    "In a LAG, the VLANs belong to the LAG itself, not to its ports.",
+    "Auto-LAG and Auto-Trunk are off. While only one switch is ready, the link is down."
+  ],
+  "setup": {
+    "clock": "14:00",
+    "switches": [
+      {
+        "name": "RACK-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "mac": "02:10:00:00:b1:01",
+        "vlans": { "20": "AV-Video" },
+        "access": { "20": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "stp": {},
+        "portConfig": { "0/9": { "member": [1, 20], "tagged": [20] }, "0/10": { "member": [1, 20], "tagged": [20] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20] }
+        }
+      },
+      {
+        "name": "STAGE-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "mac": "02:10:00:00:b2:02",
+        "vlans": { "20": "AV-Video" },
+        "access": { "20": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "stp": {},
+        "portConfig": { "0/9": { "member": [1, 20], "tagged": [20] }, "0/10": { "member": [1, 20], "tagged": [20] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.20.0.2", "interval": 60, "vlans": [] }
+        }
+      }
+    ],
+    "links": [
+      { "a": ["RACK-SW1", "0/9"], "b": ["STAGE-SW2", "0/9"] },
+      { "a": ["RACK-SW1", "0/10"], "b": ["STAGE-SW2", "0/10"] }
+    ],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "RACK-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:20:00:00:00:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 700 }]
+      },
+      {
+        "name": "ENC-2",
+        "kind": "encoder",
+        "sw": "RACK-SW1",
+        "port": "0/2",
+        "ip": "10.20.0.12",
+        "mac": "02:20:00:00:00:13",
+        "sends": [{ "group": "239.1.1.2", "mbps": 700 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "STAGE-SW2",
+        "port": "0/4",
+        "ip": "10.20.0.21",
+        "mac": "02:20:00:00:00:21",
+        "wants": "239.1.1.1",
+        "screen": "Stage left"
+      },
+      {
+        "name": "DEC-2",
+        "kind": "decoder",
+        "sw": "STAGE-SW2",
+        "port": "0/5",
+        "ip": "10.20.0.22",
+        "mac": "02:20:00:00:00:22",
+        "wants": "239.1.1.2",
+        "screen": "Stage right"
+      }
+    ]
+  },
+  "goals": [
+    {
+      "type": "bundle",
+      "text": "A LAG with two working cables joins RACK-SW1 and STAGE-SW2",
+      "between": ["RACK-SW1", "STAGE-SW2"],
+      "members": 2
+    },
+    { "type": "held", "text": "Both displays play for 5 minutes without a break", "minutes": 5 }
+  ],
+  "commands": [
+    "show spanning-tree mst port summary 0 all",
+    "enable",
+    "show interface 0/9",
+    "show port-channel all",
+    "configure",
+    "interface 0/9-0/10",
+    "addport lag 1",
+    "exit",
+    "interface lag 1",
+    "vlan participation include 20",
+    "vlan tagging 20",
+    "connect STAGE-SW2",
+    "wait 6m",
+    "streams"
+  ],
+  "hints": [
+    "Look at ports 0/9 and 0/10 in `show spanning-tree mst port summary 0 all`, on both switches. One of them is Discarding. So only one cable carries both videos.",
+    "A LAG makes one link out of two cables, and spanning tree does not block it. Put ports 0/9 and 0/10 in LAG 1, on both switches. Then give VLAN 20 to the LAG.",
+    "On each switch: `enable`, `configure`, `interface 0/9-0/10`, `addport lag 1`, `exit`, `interface lag 1`, `vlan participation include 20`, `vlan tagging 20`. Use `connect STAGE-SW2` in between. Then `wait 6m`."
+  ],
+  "debrief": [
+    "Spanning tree saw two cables between the same switches, so it blocked one. 1400 Mbps of video had to share one cable of 1000 Mbps.",
+    "The LAG joined both cables into one logical link. For spanning tree there is only one link now, so nothing is blocked, and each video has its own cable.",
+    "Remember the limit: one stream always stays on one cable. A LAG of two gigabit cables can carry two streams of 700 Mbps, but never one stream of 1400 Mbps. And with bad luck, two streams choose the same cable."
+  ],
+  "askCustomer": [
+    "Are the two cables a LAG, or does spanning tree block one of them?",
+    "How big is the biggest single stream, compared with one cable of the LAG?"
+  ]
+}

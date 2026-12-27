@@ -41,7 +41,7 @@ export function setInput(text) {
   input.focus({ preventScroll: true });
   input.setSelectionRange(text.length, text.length);
 }
-const said = { none: 'froze', ok: 'picture is back', degraded: 'is breaking up', flooding: 'picture is back', off: 'lost its link', on: 'is back on' };
+const said = { none: 'froze', ok: 'picture is back', degraded: 'is breaking up', flooding: 'picture is back', off: 'lost its link', on: 'is back on', guarded: 'was turned off by BPDU guard' };
 
 export function submitLine() {
   const line = input.value;
@@ -54,6 +54,7 @@ export function submitLine() {
     print(r.err, 'e');
     const l = lab(), times = [...new Set(r.events.map(e => e.at))];
     for (const at of times) for (const to of new Set(r.events.filter(e => e.at === at).map(e => e.to))) {
+      if (to === 'note') { for (const e of r.events.filter(x => x.at === at && x.to === to)) print(clockText(l, at) + '  ' + e.receiver, 's'); continue; }
       print(clockText(l, at) + '  Radio: ' + r.events.filter(e => e.at === at && e.to === to).map(e => e.receiver).join(', ') + ': ' + said[to] + '.', 's');
     }
     if (r.waited) print(duration(r.waited) + ' went by. It is now ' + clockText(l) + '.');

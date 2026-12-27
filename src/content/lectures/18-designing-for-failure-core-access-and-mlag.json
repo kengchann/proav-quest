@@ -4,9 +4,7 @@
   "part": "Part 2: Building real networks",
   "title": "Designing for failure: core, access and MLAG",
   "about": "How bigger networks are shaped, and how to survive a dead switch.",
-  "before": [
-
-  ],
+  "before": [406],
   "terms": [
     ["Single point of failure", "One part that stops everything when it fails."],
     ["Access switch", "The switch that hosts connect to."],

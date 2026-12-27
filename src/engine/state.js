@@ -1,5 +1,7 @@
 // Builds the state of one mission: switches, cables, devices and a clock.
 // Everything is plain data, so it can be copied, saved and compared.
+import { newTree, newDrill, refreshTree } from './tree.js';
+
 export const clone = x => JSON.parse(JSON.stringify(x));
 
 // "0/1-0/10" -> ["0/1", ..., "0/10"]. A single port gives a list of one.
@@ -22,7 +24,14 @@ function makeSwitch(spec) {
   const ports = {};
   for (const name of expandPorts(spec.ports)) {
     ports[name] = { admin: true, speed: spec.speed || 1000, desc: '', pvid: 1, member: [1], tagged: [], fastLeave: false,
+      ...(spec.stp && { edge: false, guarded: false, lag: null }),
       ...(spec.poe && { poe: { on: true, limitType: 'class', limit: MAX_POE } }) };
+  }
+  // The LAGs. They are ports too: VLANs, joins and traffic belong to the LAG, not to its members.
+  if (spec.stp && !spec.guest) for (const n of [1, 2]) {
+    const { ports: members = [], ...conf } = spec.lags?.[n] || {};
+    ports['lag ' + n] = { admin: true, speed: 1000, desc: '', pvid: 1, member: [1], tagged: [], fastLeave: false, edge: false, guarded: false, lag: null, static: false, ...clone(conf) };
+    for (const p of members.flatMap(expandPorts)) ports[p].lag = 'lag ' + n;
   }
   const vlans = { 1: { name: 'default' } };
   for (const [id, name] of Object.entries(spec.vlans || {})) vlans[id] = { name };
@@ -32,11 +41,12 @@ function makeSwitch(spec) {
   }
   for (const [p, change] of Object.entries(spec.portConfig || {})) Object.assign(ports[p], clone(change));
   return { name: spec.name, model: spec.model, ports, vlans, igmp: clone(spec.igmp), ...(spec.mgmt && { mgmt: clone(spec.mgmt) }),
-    ...(spec.version && { version: spec.version }), ...(spec.mac && { mac: spec.mac }) };
+    ...(spec.version && { version: spec.version }), ...(spec.mac && { mac: spec.mac }),
+    ...(spec.stp && { stp: { on: true, priority: 32768, guard: false, ...clone(spec.stp) } }), ...(spec.guest && { guest: true }) };
 }
 
 export function makeLab(mission) {
-  const s = mission.setup;
+  const s = mission.setup, stp = s.switches.some(x => x.stp);
   const switches = {};
   for (const spec of s.switches) switches[spec.name] = makeSwitch(spec);
   return {
@@ -45,13 +55,14 @@ export function makeLab(mission) {
     startClock: s.clock || '18:00',
     switches,
     links: clone(s.links || []),  // [{ a: [switch, port], b: [switch, port] }]
-    endpoints: s.endpoints.map(e => Object.assign({ sends: [], wants: null, had: false, status: null, ...(e.power && { on: null }) }, clone(e))),
+    endpoints: s.endpoints.map(e => Object.assign({ sends: [], wants: null, had: false, status: null, ...(e.power && { on: null }), ...(stp && e.wants && { route: '', heal: 0 }) }, clone(e))),
     memberships: [],              // { sw, vlan, group, port, expires }
     queriers: [],                 // active queriers at the last look, as "switch|vlan"
     nextQuery: null,
     okSince: null,                // when every stream last became ok, or null
     change: noChange(),
     booted: false,
+    ...(stp && { tree: newTree(), drill: newDrill() }),   // spanning tree, and the last cable somebody pulled
     console: { sw: s.switches[0].name, mode: 'user', ports: [] }
   };
 }
@@ -74,6 +85,12 @@ function sameShape(got, model) {
 }
 export function usableLab(got, model) {
   if (!sameShape(got, model) || got.now < 0) return false;
+  if (model.tree) {
+    const good = end => Array.isArray(end) && Object.hasOwn(got.switches, end[0]) && Object.hasOwn(got.switches[end[0]].ports, end[1]);
+    if (got.links.length !== model.links.length || !got.links.every(l => l && good(l.a) && good(l.b))) return false;
+    if (Object.values(got.switches).some(s => Object.values(s.ports).some(p => p.lag && !Object.hasOwn(s.ports, p.lag)))) return false;
+    refreshTree(got);
+  }
   const { sw, mode, ports } = got.console, here = Object.hasOwn(got.switches, sw) && got.switches[sw];
   return !!here && MODES.includes(mode) && (mode !== 'if' || ports.length > 0) && ports.every(p => Object.hasOwn(here.ports, p)) &&
     got.endpoints.length === model.endpoints.length && got.endpoints.every((e, i) => sameShape(e, model.endpoints[i]) && Object.hasOwn(got.switches[e.sw]?.ports || {}, e.port)) &&

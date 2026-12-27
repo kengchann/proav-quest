@@ -24,8 +24,15 @@ Nothing here has been tried on a real switch. When you try something, write down
 | 13 | Without `poe power limit user-defined`, a port can give 32000 mW | From the example on p. 1482. It depends on the model and on the class of the device |
 | 14 | `show version` prints System Description, Machine Model and Software Version in this way (101) | The manual lists the fields without an example (p. 260). The version in the game is made up |
 | 15 | A name with spaces needs quotes in `description` and `vlan name` | The sample configuration in the manual shows VLAN names in quotes. The command pages do not say it |
+| 16 | A new LAG uses LACP, and shows `Dyn.` (404, 406) | Page 683 says that a new port-channel is static, and lists "Default: Disabled" for static mode right below. The example on p. 693 shows `Dyn.` Mission 404 passes with either type. Missions 405 and 406 set the type at the start and ask for LACP |
+| 17 | A LAG that is static at one end and uses LACP at the other end does not come up at either end (405) | Not stated. The static end of a real LAG may show its ports as active and send traffic into nowhere. The result for the video is the same |
+| 18 | `addport lag 1` puts a port in a LAG, and `addport 3/1` does the same (404, 406) | The text on p. 674 allows both. The examples only show `addport 3/1` (p. 288) |
+| 19 | The bridge priority goes up to 61440 | The command page says 0 to 4094 (p. 507), which cannot be right with a default of 32768. The page of `show spanning-tree` says 0 to 61440 (p. 517) |
+| 20 | `show spanning-tree summary` says `IEEE 802.1w` when the mode is RSTP | The manual lists the three possible values, and its example shows `IEEE 802.1s` (p. 532) |
+| 21 | A port that BPDU guard turned off stays off (403) | True without auto recovery (p. 866). The example on p. 867 shows it as Disabled for `bpduguard`, but the default is not stated in words. With auto recovery, the port tries again after 300 seconds |
+| 22 | With two streams, each one uses its own cable of the LAG (404) | It depends on the hash (p. 686). The addresses in the mission are chosen so that it works out. On a real switch, both may share one cable |
 
-Some settings are **on by default** on a real switch, and the missions say that they are off: IGMP Plus (p. 778), fast leave auto-assignment (p. 771) and Auto-Trunk (p. 539). With them on, several of these faults would not happen in the first place.
+Some settings are **on by default** on a real switch, and the missions say that they are off: IGMP Plus (p. 778), fast leave auto-assignment (p. 771), Auto-Trunk (p. 539), Auto-LAG (p. 669) and broadcast storm control (p. 655). With them on, several of these faults would not happen in the first place.
 
 The manual disagrees with itself in two places:
 
@@ -63,6 +70,16 @@ The manual disagrees with itself in two places:
 | `show` works from every mode except the `>` prompt, where only some commands do, such as `show vlan <vlan>` | 14, 553 |
 | `\| include "text"`, ignoring capital letters | 15, 253 |
 | Short forms, Tab and `?` | 15, 17 |
+| `spanning-tree`, `no spanning-tree`, on by default, in Config mode. **Mission 401 depends on this** | 496, 497 |
+| `spanning-tree mst priority 0 <value>` and its `no` form, default 32768, rounded down to a step of 4096. **Mission 402 depends on this** | 507, 508 |
+| `spanning-tree bpduguard` for the whole switch, off by default, and `spanning-tree edgeport` on a port. **Mission 403 depends on this** | 500, 503 |
+| `no shutdown` brings back a port that was turned off by an error | 866 |
+| `show spanning-tree`, `show spanning-tree summary` and `show spanning-tree mst port summary 0 all`, at the `>` and `#` prompts | 517, 529, 532 |
+| `show interfaces status err-disabled`, with `bpduguard` as a reason | 868 |
+| `interface lag 1` | 20 |
+| `addport` and `deleteport` on a port or a range of ports. **Missions 404 and 406 depend on this** | 674, 675 |
+| `port-channel static` and its `no` form, on the LAG. **Mission 405 depends on this** | 683 |
+| `show port-channel all`, with its columns. A member port shows `PC Mbr` in `show port all` | 693, 486 |
 | Layout of `show igmpsnooping <vlan>`, `show igmpsnooping fast-leave`, `show igmpsnooping group` (with its Timeout column) and `show port all`: the manual has an example of each | 781, 782, 783, 487 |
 
 ## 3. Output with no example in the manual
@@ -73,6 +90,10 @@ Fields the manual lists and the game leaves out, because it does not simulate th
 
 - `show version`: serial number, MAC address, boot code and CPLD version, Java plugin, current time
 - `show port description`: MAC address and bit offset
+- `show spanning-tree`: time since the last change, and the number of changes
+- `show spanning-tree summary`: configuration name, revision, key and format, and the list of instances
+- `show port-channel all`: load balance and the timeouts
+- `show interfaces status err-disabled`: the time left is empty, because there is no auto recovery in the game
 - `show igmpsnooping`: Multicast Control Frame Count
 - `show interface <port>`: everything except the two rates. The manual's own example does not show the rates, only its list of fields does
 - `show igmpsnooping querier vlan <vlan>`: max response time, election, VLAN address, version of the last querier, and the settings of the whole switch
@@ -97,6 +118,12 @@ These are choices, not claims about the switch. Later missions rely on them.
 | LLDP | Only switches send it, and it is on. On a real port, sending is off by default (p. 819) | 105 |
 | MAC address table | A device is in the table as soon as it has a link, and never ages out. The switch's own address and addresses behind an uplink are not shown | 102, 105, 202 |
 | Overload | A port over its speed breaks up every stream on it | 303, 306 |
+| Spanning tree | One tree for all VLANs. It is worked out at once after every change. In missions 101 to 306 there are no loops, and it is not simulated | 401 to 406 |
+| A change of the path | A picture that moves to another path stops for 2 seconds. If a LAG only loses a cable, nothing stops | 402, 406 |
+| Broadcast storm | A loop in a VLAN fills every port of every switch that it reaches. All pictures break up, and `ping` fails | 401 |
+| Path cost | By speed: 20000 for 1 Gbps, 200000 for 100 Mbps. A LAG counts the speed of all its cables | 402, 406 |
+| LAG | Two per switch. The cable for a stream follows from the MAC address of the sender and the group | 404, 406 |
+| LACP | Works when both ends use it. Its messages, keys and timers are not simulated | 405, 406 |
 | Untagged frames from a device | They enter the port's PVID, but only if the port is a member of that VLAN | 202, 306 |
 
 ## 5. Wording that is the game's own

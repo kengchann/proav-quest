@@ -1,0 +1,69 @@
+{
+  "mission": 405,
+  "title": "A LAG is an agreement",
+  "scenes": [
+    {
+      "say": "There are two types of LAG. A static LAG uses all its ports at once. It believes that the other side is right.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "Two types",
+          "items": [
+            { "term": "Static", "text": "use all ports, ask nobody" },
+            { "term": "LACP", "text": "ask the other side first" }
+          ]
+        }
+      }
+    },
+    {
+      "say": "With LACP, the Link Aggregation Control Protocol, both sides exchange messages. They only use ports that really match.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "switch", "x": 190, "y": 210, "label": "Switch A" },
+            { "id": "b", "kind": "switch", "x": 610, "y": 210, "label": "Switch B" }
+          ],
+          "links": [{ "a": "a", "b": "b", "shift": -20 }, { "a": "a", "b": "b", "shift": 20 }],
+          "flows": [
+            { "path": ["a", "b"], "text": "LACP: LAG 1?" },
+            { "path": ["b", "a"], "text": "LACP: yes", "tone": "reply", "then": true }
+          ]
+        }
+      }
+    },
+    {
+      "say": "If one side uses LACP and the other side is static, no answer comes. Then the LAG stays down.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "switch", "x": 190, "y": 210, "label": "Switch A", "sub": "LACP" },
+            { "id": "b", "kind": "switch", "x": 610, "y": 210, "label": "Switch B", "sub": "static" }
+          ],
+          "links": [{ "a": "a", "b": "b", "shift": -20, "off": true }, { "a": "a", "b": "b", "shift": 20, "off": true }],
+          "flows": [{ "path": ["a", "b"], "text": "LACP: hello?", "tone": "ask" }]
+        }
+      },
+      "try": "show port-channel all"
+    },
+    {
+      "say": "You change the type on the LAG itself. The word no turns the static type off, so the LAG uses LACP.",
+      "see": {
+        "type": "term",
+        "prompt": "(DEMO-SW) (Config)#",
+        "lines": [["$", "interface lag 1"], ["o", "(DEMO-SW) (Interface lag 1)# no port-channel static"]]
+      },
+      "try": "no port-channel static"
+    }
+  ],
+  "quiz": {
+    "q": "All cables of a LAG have a link light, but the LAG is down. What do you compare first?",
+    "options": ["The type of the LAG at both ends", "The IP addresses of the switches", "The PoE budget"],
+    "answer": 0,
+    "why": "Static on one end and LACP on the other is a very common mistake. The cables are fine, but the switches do not agree."
+  }
+}

@@ -1,7 +1,8 @@
 // "show" commands. Output is always built from the state of the switch.
 // Names, fields and layouts follow NETGEAR's M4250/M4350 CLI manual (202-12843-05). docs/VERIFY.md lists
 // what the manual leaves open and the fields this simulator leaves out.
-import { portUp, vlanOf, queries, subscribers, rates, answers, heardQuerier, neighbour, powered, poeDraw } from '../traffic.js';
+import { portUp, vlanOf, queries, subscribers, rates, answers, heardQuerier, neighbour, powered, poeDraw, stpState } from '../traffic.js';
+import { bridgeId, portId, rootSeen, activeMembers } from '../tree.js';
 
 const row = (label, value) => label.padEnd(47, '.') + ' ' + value;
 const onOff = b => b ? 'Enable' : 'Disable';
@@ -26,6 +27,13 @@ const poeInfo = (lab, sw, ports) => {
       const mw = ok ? poeDraw(lab, ep) : 0;
       return [p, 'Yes', poe.limit, ok ? ep.power.class : 'Unknown', mw, Math.round(mw / 54), ok ? 54 : 0, !poe.on ? 'Disabled' : ok ? 'Delivering Power' : over ? 'Other Fault' : 'Searching', over ? 'Overload' : 'No Error'];
     })) };
+};
+const NO_STP = { err: 'This mission does not simulate spanning tree or LAGs.' };
+const stpPorts = (lab, sw, id, ports) => {
+  if (!sw.stp) return NO_STP;
+  if (id !== 0) return { err: 'This simulator has one spanning tree: number 0.' };
+  return { out: row('MST Instance ID', 'CST') + '\n\n' + table([['', 'STP', '', 'STP', 'Port', ''], ['Interface', 'Mode', 'Type', 'State', 'Role', 'Desc']],
+    ports.map(p => [p.replace('lag ', '3/'), enabled(sw.stp.on), '', ...stpState(lab, sw.name, p), ''])) };
 };
 const vlanPorts = (sw, ports) => ({ out: table(
   [['', 'Port VLAN ID', 'Port VLAN ID', 'Acceptable', 'Ingress', '', 'Default'], ['Interface', 'Configured', 'Current', 'Frame Types', 'Filtering', 'GVRP', 'Priority']],
@@ -99,7 +107,7 @@ export const SHOW = [
 
   { modes, words: 'show port all', about: 'Link and speed of every port', run: ({ lab, sw }) => ({ out: table(
     [['', '', 'Admin', 'Physical', 'Physical', 'Link', 'Link', 'LACP', 'Actor'], ['Intf', 'Type', 'Mode', 'Mode', 'Status', 'Status', 'Trap', 'Mode', 'Timeout']],
-    Object.entries(sw.ports).map(([p, x]) => { const up = portUp(lab, sw.name, p); return [p, '', onOff(x.admin), 'Auto', up ? x.speed + ' Full' : '', up ? 'Up' : 'Down', 'Enable', 'Enable', 'long']; })) }) },
+    Object.entries(sw.ports).map(([p, x]) => { const up = portUp(lab, sw.name, p); return [p, x.lag ? 'PC Mbr' : '', onOff(x.admin), p.startsWith('lag') ? '' : 'Auto', up && !p.startsWith('lag') ? x.speed + ' Full' : '', up ? 'Up' : 'Down', 'Enable', 'Enable', 'long']; })) }) },
 
   { modes, words: 'show version', about: 'What kind of switch this is, and the version of its software', run: ({ sw }) => ({ out: [
     row('System Description', sw.model + ' simulated switch'), row('Machine Model', sw.model), row('Software Version', sw.version || '1.0.0.0')
@@ -119,6 +127,34 @@ export const SHOW = [
     if (!sw.ports[p]) return { err: 'There is no port ' + p + ' on ' + sw.name + '.' };
     const { tx, rx } = rates(lab, sw.name, p);
     return { out: row('Received Rate (Mbps)', rx) + '\n' + row('Transmitted Rate (Mbps)', tx) };
+  } },
+
+  { modes: ['user', 'priv'], words: 'show spanning-tree', about: 'Spanning tree on this switch: its bridge ID, and who the root is', run: ({ lab, sw }) => {
+    if (!sw.stp) return NO_STP;
+    const me = bridgeId(sw), seen = rootSeen(lab, sw.name) || { root: sw.name, cost: 0, port: null }, root = bridgeId(lab.switches[seen.root]);
+    return { out: [
+      row('Bridge Priority', sw.stp.priority), row('Bridge Identifier', me), row('Designated Root', root), row('Root Path Cost', seen.cost),
+      row('Root Port Identifier', seen.port ? portId(lab, sw.name, seen.port) : '00:00'), row('Bridge Max Age', 20), row('Bridge Max Hops', 20), row('Bridge Tx Hold Count', 6),
+      row('Bridge Forwarding Delay', 15), row('Hello Time', 2), row('Bridge Hold Time', 6), row('CST Regional Root', me), row('Regional Root Path Cost', 0)
+    ].join('\n') };
+  } },
+  { modes: ['user', 'priv'], words: 'show spanning-tree summary', about: 'Is spanning tree on, and is BPDU guard on', run: ({ sw }) => sw.stp ? { out: [
+    row('Spanning Tree Adminmode', enabled(sw.stp.on)), row('Spanning Tree Version', 'IEEE 802.1w'), row('BPDU Guard Mode', enabled(sw.stp.guard)), row('BPDU Filter Mode', 'Disabled')
+  ].join('\n') } : NO_STP },
+  { modes: ['user', 'priv'], words: 'show spanning-tree mst port summary <number> all', about: 'State and role of every port. The number is 0', run: ({ lab, sw }, [id]) => stpPorts(lab, sw, id, Object.keys(sw.ports)) },
+  { modes: ['user', 'priv'], words: 'show spanning-tree mst port summary <number> <port>', about: 'The same, for one port', run: ({ lab, sw }, [id, p]) => sw.ports[p] ? stpPorts(lab, sw, id, [p]) : noPort(sw, p) },
+  { modes, words: 'show interfaces status err-disabled', about: 'Ports that the switch turned off to protect the network', run: ({ sw }) => {
+    const rows = Object.entries(sw.ports).filter(([, x]) => x.guarded).map(([p]) => [p, 'bpduguard', '']);
+    return { out: rows.length ? table([['Interface', 'Errdisable Reason', 'Auto-Recovery Time Left(sec)']], rows) : 'No port is disabled by an error.' };
+  } },
+  { modes, words: 'show port-channel all', about: 'The LAGs, their member ports, and which of them are active', run: ({ lab, sw }) => {
+    if (!sw.stp) return NO_STP;
+    return { out: table([['Log.', 'Channel', '', '', 'Admin', '', 'Mbr', 'Port', 'Port'], ['Intf', 'Name', 'Min', 'Link', 'Mode', 'Type', 'Ports', 'Speed', 'Active']],
+      Object.keys(sw.ports).filter(p => p.startsWith('lag')).flatMap(p => {
+        const x = sw.ports[p], active = activeMembers(lab, sw.name, p), mine = Object.keys(sw.ports).filter(q => sw.ports[q].lag === p);
+        const cells = q => q ? [q, sw.ports[q].speed + ' Full', active.includes(q) ? 'True' : 'False'] : ['', '', ''];
+        return [[p, 'ch' + p.slice(4), 1, active.length ? 'Up' : 'Down', x.admin ? 'En.' : 'Dis.', x.static ? 'Static' : 'Dyn.', ...cells(mine[0])], ...mine.slice(1).map(q => ['', '', '', '', '', '', ...cells(q)])];
+      })) };
   } },
 
   { modes: ['user', 'priv'], words: 'ping <ip>', about: 'Ask one address for an answer. This is ordinary traffic, not multicast', run: ({ lab, sw }, [ip]) => {

@@ -1,0 +1,193 @@
+{
+  "id": 402,
+  "rev": 1,
+  "chapter": "link-bridge",
+  "title": "The wrong centre",
+  "xp": 100,
+  "story": [
+    "11:00. The three switches are cabled in a ring, and spanning tree is on. If one cable breaks, the others carry on. Very good.",
+    "But the picture on the stage breaks up all the time. \"The cable between the rack and the stage is new, one gigabit,\" says the technician. \"It is almost empty. I do not understand it.\"",
+    "Find out which way the video really goes."
+  ],
+  "facts": [
+    "RACK-SW1 port 0/10 goes to STAGE-SW2 port 0/10, at 1 Gbps.",
+    "CONF-SW3 is an old switch in the conference room. RACK-SW1 port 0/9 and STAGE-SW2 port 0/9 go to it, at only 100 Mbps.",
+    "The video needs 300 Mbps. All switches have the default bridge priority, 32768.",
+    "In a bridge identifier, the first two pairs are the priority. The other six are the MAC address of the switch.",
+    "After a change of the path, a picture stops for about two seconds."
+  ],
+  "setup": {
+    "clock": "11:00",
+    "switches": [
+      {
+        "name": "RACK-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "mac": "02:10:00:00:b1:01",
+        "vlans": { "20": "AV-Video" },
+        "access": { "20": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "stp": {},
+        "portConfig": { "0/10": { "member": [1, 20], "tagged": [20] }, "0/9": { "member": [1, 20], "tagged": [20], "speed": 100 } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20] }
+        }
+      },
+      {
+        "name": "STAGE-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "mac": "02:10:00:00:b2:02",
+        "vlans": { "20": "AV-Video" },
+        "access": { "20": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "stp": {},
+        "portConfig": { "0/10": { "member": [1, 20], "tagged": [20] }, "0/9": { "member": [1, 20], "tagged": [20], "speed": 100 } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.20.0.2", "interval": 60, "vlans": [] }
+        }
+      },
+      {
+        "name": "CONF-SW3",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "mac": "02:10:00:00:0a:03",
+        "vlans": { "20": "AV-Video" },
+        "access": { "20": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.3" },
+        "stp": {},
+        "portConfig": {
+          "0/9": { "member": [1, 20], "tagged": [20], "speed": 100 },
+          "0/10": { "member": [1, 20], "tagged": [20], "speed": 100 }
+        },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.20.0.3", "interval": 60, "vlans": [] }
+        }
+      }
+    ],
+    "links": [
+      { "a": ["RACK-SW1", "0/10"], "b": ["STAGE-SW2", "0/10"] },
+      { "a": ["RACK-SW1", "0/9"], "b": ["CONF-SW3", "0/9"] },
+      { "a": ["STAGE-SW2", "0/9"], "b": ["CONF-SW3", "0/10"] }
+    ],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "RACK-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:20:00:00:00:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 300 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "RACK-SW1",
+        "port": "0/5",
+        "ip": "10.20.0.21",
+        "mac": "02:20:00:00:00:21",
+        "wants": "239.1.1.1",
+        "screen": "Bar"
+      },
+      {
+        "name": "DEC-2",
+        "kind": "decoder",
+        "sw": "STAGE-SW2",
+        "port": "0/5",
+        "ip": "10.20.0.22",
+        "mac": "02:20:00:00:00:22",
+        "wants": "239.1.1.1",
+        "screen": "Stage"
+      },
+      {
+        "name": "PANEL-1",
+        "kind": "panel",
+        "sw": "CONF-SW3",
+        "port": "0/8",
+        "ip": "10.10.0.41",
+        "mac": "02:10:00:00:00:41",
+        "screen": "Conference panel"
+      }
+    ]
+  },
+  "goals": [
+    {
+      "type": "root",
+      "text": "RACK-SW1 is the root bridge for all switches, and every cable is connected",
+      "sw": "RACK-SW1"
+    },
+    { "type": "held", "text": "Both displays play for 5 minutes without a break", "minutes": 5 }
+  ],
+  "commands": [
+    "show spanning-tree",
+    "show spanning-tree mst port summary 0 all",
+    "enable",
+    "show lldp remote-device all",
+    "show interface 0/9",
+    "show interface 0/10",
+    "configure",
+    "spanning-tree mst priority 0 4096",
+    "wait 6m",
+    "streams"
+  ],
+  "hints": [
+    "Which switch is the root bridge? Look at \"Designated Root\" in `show spanning-tree`. Find the same MAC address in `show lldp remote-device all`.",
+    "The root is CONF-SW3, because its MAC address is the lowest. All paths lead to the root, so the video takes the slow way, and the fast cable is blocked. The switch with the lowest priority becomes the root.",
+    "On RACK-SW1: `enable`, `configure`, `spanning-tree mst priority 0 4096`. Then `wait 6m`."
+  ],
+  "debrief": [
+    "Nobody had chosen a root bridge, so the switches did. With the same priority everywhere, the lowest MAC address wins, and that was the old switch in the conference room.",
+    "Every switch keeps its best path to the root and blocks the rest. With the root in the wrong place, the fast cable was the one that was blocked, and 300 Mbps of video went through a link of 100 Mbps.",
+    "Choose the root yourself: a strong switch in the centre of your network, with a low priority such as 4096. Many people also give a second switch 8192, so that they know who takes over."
+  ],
+  "askCustomer": [
+    "Which switch is the root bridge, and did somebody choose it?",
+    "Which ports does spanning tree block, and are these the links that should wait?"
+  ]
+}

@@ -96,7 +96,7 @@ test('every command offered in a mission can be typed in that order, and every c
     let lab = begin(m);
     for (const l of m.commands) { const r = runLine(lab, l, {}); assert.equal(r.err, '', m.id + ' ' + l + ': ' + r.err); lab = r.lab; }
     for (const [, l] of m.hints.join(' ').matchAll(/`([^`]+)`/g)) {
-      const ok = [[], ['enable'], ['enable', 'vlan database'], ['enable', 'configure'], ['enable', 'configure', 'interface 0/6']].some(at => Object.keys(begin(m).switches).some(sw => {
+      const ok = [[], ['enable'], ['enable', 'vlan database'], ['enable', 'configure'], ['enable', 'configure', 'interface 0/6'], ['enable', 'configure', 'interface lag 1'], ['pull 0/9']].some(at => Object.keys(begin(m).switches).some(sw => {
         let x = begin(m); for (const s of ['connect ' + sw, ...VLAN('vlan 20', 'vlan 30', 'vlan 40'), ...at]) x = runLine(x, s, {}).lab;
         return !runLine(x, l, { submit: () => ({}) }).err;
       }));

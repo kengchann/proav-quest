@@ -1,0 +1,70 @@
+{
+  "mission": 403,
+  "title": "Edge ports and BPDU guard",
+  "scenes": [
+    {
+      "say": "Switches talk about the tree with small messages, called BPDUs. Laptops, displays and decoders never send a BPDU.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "switch", "x": 190, "y": 210, "label": "Switch A" },
+            { "id": "b", "kind": "switch", "x": 490, "y": 210, "label": "Switch B" },
+            { "id": "l", "kind": "laptop", "x": 690, "y": 210, "label": "Laptop" }
+          ],
+          "links": [{ "a": "a", "b": "b" }, { "a": "b", "b": "l" }],
+          "flows": [{ "path": ["a", "b"], "text": "BPDU" }]
+        }
+      }
+    },
+    {
+      "say": "A port for a device is an edge port. It is at the edge of the network, so it cannot make a loop, and it works at once.",
+      "see": {
+        "type": "term",
+        "prompt": "(DEMO-SW) (Config)#",
+        "lines": [["$", "interface 0/3"], ["o", "(DEMO-SW) (Interface 0/3)# spanning-tree edgeport"]]
+      },
+      "try": "spanning-tree edgeport"
+    },
+    {
+      "say": "What if somebody plugs in a switch there? It may say that it is the root bridge. Then the whole network changes its paths.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "v", "kind": "switch", "x": 160, "y": 210, "label": "New switch", "sub": "priority 0" },
+            { "id": "b", "kind": "switch", "x": 420, "y": 210, "label": "Your switch" },
+            { "id": "c", "kind": "switch", "x": 670, "y": 210, "label": "Your root" }
+          ],
+          "links": [{ "a": "v", "b": "b" }, { "a": "b", "b": "c" }],
+          "flows": [{ "path": ["v", "b", "c"], "text": "I am the root", "tone": "ask" }]
+        }
+      }
+    },
+    {
+      "say": "BPDU guard protects you. When a BPDU arrives on an edge port, the switch turns that port off.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "v", "kind": "switch", "x": 160, "y": 210, "label": "New switch" },
+            { "id": "b", "kind": "switch", "x": 420, "y": 210, "label": "Your switch" },
+            { "id": "c", "kind": "switch", "x": 670, "y": 210, "label": "Your root" }
+          ],
+          "links": [{ "a": "v", "b": "b", "off": true }, { "a": "b", "b": "c" }],
+          "notes": [{ "x": 290, "y": 130, "text": "port off", "tone": "ask" }]
+        }
+      },
+      "try": "spanning-tree bpduguard"
+    }
+  ],
+  "quiz": {
+    "q": "BPDU guard turned off a port. What probably happened?",
+    "options": ["A laptop used too much bandwidth", "Somebody connected a switch to an edge port", "The cable is broken"],
+    "answer": 1,
+    "why": "Only switches send BPDUs. On an edge port there should be none, so the guard turns the port off."
+  }
+}

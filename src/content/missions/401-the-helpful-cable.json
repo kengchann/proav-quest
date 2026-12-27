@@ -1,0 +1,155 @@
+{
+  "id": 401,
+  "rev": 1,
+  "chapter": "link-bridge",
+  "title": "The helpful cable",
+  "xp": 100,
+  "story": [
+    "17:00. Everything is slow. The video breaks up on every screen, the touch panel does not react, and all the lights on both switches blink like mad.",
+    "\"But I only made it safer,\" says the stagehand. \"There was one cable between the two switches. If it breaks, the show is over. So I plugged in a second one.\"",
+    "The idea is good. Something that should come with it is missing."
+  ],
+  "facts": [
+    "RACK-SW1 and STAGE-SW2 are joined by two cables: port 0/9 to 0/9, and port 0/10 to 0/10.",
+    "Somebody turned spanning tree off on both switches last year. Nobody knows why. Storm control is off too.",
+    "Your console cable works, even when the network does not.",
+    "`pull 0/10` unplugs a cable between two switches. `plug 0/10` puts it back."
+  ],
+  "setup": {
+    "clock": "17:00",
+    "switches": [
+      {
+        "name": "RACK-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "mac": "02:10:00:00:b1:01",
+        "vlans": { "20": "AV-Video" },
+        "access": { "20": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "stp": { "on": false },
+        "portConfig": { "0/9": { "member": [1, 20], "tagged": [20] }, "0/10": { "member": [1, 20], "tagged": [20] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20] }
+        }
+      },
+      {
+        "name": "STAGE-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "mac": "02:10:00:00:b2:02",
+        "vlans": { "20": "AV-Video" },
+        "access": { "20": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "stp": { "on": false },
+        "portConfig": { "0/9": { "member": [1, 20], "tagged": [20] }, "0/10": { "member": [1, 20], "tagged": [20] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.20.0.2", "interval": 60, "vlans": [] }
+        }
+      }
+    ],
+    "links": [
+      { "a": ["RACK-SW1", "0/9"], "b": ["STAGE-SW2", "0/9"] },
+      { "a": ["RACK-SW1", "0/10"], "b": ["STAGE-SW2", "0/10"] }
+    ],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "RACK-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:20:00:00:00:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 300 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "RACK-SW1",
+        "port": "0/5",
+        "ip": "10.20.0.21",
+        "mac": "02:20:00:00:00:21",
+        "wants": "239.1.1.1",
+        "screen": "Bar"
+      },
+      {
+        "name": "DEC-2",
+        "kind": "decoder",
+        "sw": "STAGE-SW2",
+        "port": "0/5",
+        "ip": "10.20.0.22",
+        "mac": "02:20:00:00:00:22",
+        "wants": "239.1.1.1",
+        "screen": "Stage"
+      },
+      {
+        "name": "PANEL-1",
+        "kind": "panel",
+        "sw": "STAGE-SW2",
+        "port": "0/8",
+        "ip": "10.10.0.41",
+        "mac": "02:10:00:00:00:41",
+        "screen": "Stage panel"
+      }
+    ]
+  },
+  "goals": [
+    { "type": "spare", "text": "Both cables are connected, spanning tree is on, and there is no storm" },
+    { "type": "held", "text": "Both displays play for 5 minutes without a break", "minutes": 5 }
+  ],
+  "commands": [
+    "streams",
+    "enable",
+    "show interface 0/9",
+    "show spanning-tree summary",
+    "configure",
+    "spanning-tree",
+    "exit",
+    "show spanning-tree mst port summary 0 all",
+    "connect STAGE-SW2",
+    "wait 6m"
+  ],
+  "hints": [
+    "Look at `show interface 0/9`: the port is full, in both directions. One video needs only 300 Mbps. What fills the rest? `pull 0/10` and look again.",
+    "Two cables make a loop. Broadcasts go round and round, and there are more of them every moment. Spanning tree would block one cable. `show spanning-tree summary` shows that it is off.",
+    "On both switches: `enable`, `configure`, `spanning-tree`. Use `connect STAGE-SW2` to change the switch. Put back every cable that you pulled. Then `wait 6m`."
+  ],
+  "debrief": [
+    "The second cable made a loop. A switch floods each broadcast out of all its ports, so every broadcast came back over the other cable, and was flooded again. The copies filled every link in a few seconds. This is a broadcast storm.",
+    "With spanning tree on, the switches found the loop and blocked one port. The second cable now waits as a spare: if the first one breaks, spanning tree opens it.",
+    "In a real storm you may not reach the switch over the network at all. Then pull the last cable that somebody plugged in, and look for the reason after that. On M4250 switches, spanning tree is on by default. If it is off, ask why before you turn it on."
+  ],
+  "askCustomer": [
+    "Did anybody plug in a cable or a small switch just before the problem began?",
+    "Is spanning tree on, on every switch?"
+  ]
+}

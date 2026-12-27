@@ -4,9 +4,7 @@
   "part": "Part 2: Building real networks",
   "title": "Rapid Spanning Tree and edge ports",
   "about": "Port roles, faster recovery, and why a decoder should not wait for STP.",
-  "before": [
-
-  ],
+  "before": [403],
   "terms": [
     ["RSTP", "Rapid Spanning Tree Protocol, IEEE 802.1w: the faster version of STP."],
     ["Root port", "The port with the best path to the root bridge."],

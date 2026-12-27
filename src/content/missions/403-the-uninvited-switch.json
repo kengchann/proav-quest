@@ -1,0 +1,227 @@
+{
+  "id": 403,
+  "rev": 1,
+  "chapter": "link-bridge",
+  "title": "The uninvited switch",
+  "xp": 100,
+  "story": [
+    "09:40. The conference begins at ten. Last month, a visitor brought a small switch from another event and plugged it into a socket in the conference room. A minute later, the video on the stage broke up.",
+    "Their switch still had its old settings. It said \"I am the root bridge\", and the whole network believed it.",
+    "The same visitor is coming today. You have twenty minutes to protect the sockets."
+  ],
+  "facts": [
+    "The sockets in the conference room are ports 0/7 and 0/8 of CONF-SW3. They are for laptops only, never for switches.",
+    "RACK-SW1 is the root bridge, with priority 4096. The links to CONF-SW3 are slow: 100 Mbps.",
+    "BPDU guard works on edge ports. It is one setting for the whole switch, and it is off by default.",
+    "The visitor plugs in the switch at 10:00. `wait 30m` lets the time go by.",
+    "A port that BPDU guard turned off comes back with `no shutdown`."
+  ],
+  "setup": {
+    "clock": "09:40",
+    "switches": [
+      {
+        "name": "RACK-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "mac": "02:10:00:00:b1:01",
+        "vlans": { "20": "AV-Video" },
+        "access": { "20": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "stp": { "priority": 4096 },
+        "portConfig": { "0/10": { "member": [1, 20], "tagged": [20] }, "0/9": { "member": [1, 20], "tagged": [20], "speed": 100 } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20] }
+        }
+      },
+      {
+        "name": "STAGE-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "mac": "02:10:00:00:b2:02",
+        "vlans": { "20": "AV-Video" },
+        "access": { "20": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "stp": {},
+        "portConfig": { "0/10": { "member": [1, 20], "tagged": [20] }, "0/9": { "member": [1, 20], "tagged": [20], "speed": 100 } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.20.0.2", "interval": 60, "vlans": [] }
+        }
+      },
+      {
+        "name": "CONF-SW3",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "mac": "02:10:00:00:0a:03",
+        "vlans": { "20": "AV-Video" },
+        "access": { "20": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.3" },
+        "stp": {},
+        "portConfig": {
+          "0/9": { "member": [1, 20], "tagged": [20], "speed": 100 },
+          "0/10": { "member": [1, 20], "tagged": [20], "speed": 100 },
+          "0/7": { "desc": "Conference socket left" },
+          "0/8": { "desc": "Conference socket right" }
+        },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.20.0.3", "interval": 60, "vlans": [] }
+        }
+      },
+      {
+        "name": "VISITOR-SW",
+        "model": "M4250-style",
+        "ports": "0/1-0/5",
+        "speed": 1000,
+        "mac": "02:10:00:00:01:99",
+        "vlans": {},
+        "access": {},
+        "mgmt": { "vlan": 1, "ip": "10.10.0.9" },
+        "stp": { "priority": 0 },
+        "guest": true,
+        "igmp": {
+          "global": false,
+          "vlans": {},
+          "querier": { "global": false, "address": "0.0.0.0", "interval": 60, "vlans": [] }
+        }
+      }
+    ],
+    "links": [
+      { "a": ["RACK-SW1", "0/10"], "b": ["STAGE-SW2", "0/10"] },
+      { "a": ["RACK-SW1", "0/9"], "b": ["CONF-SW3", "0/9"] },
+      { "a": ["STAGE-SW2", "0/9"], "b": ["CONF-SW3", "0/10"] },
+      {
+        "a": ["CONF-SW3", "0/7"],
+        "b": ["VISITOR-SW", "0/1"],
+        "from": 1200,
+        "note": "Somebody plugs a small switch into the conference room, port 0/7."
+      }
+    ],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "RACK-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:20:00:00:00:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 300 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "RACK-SW1",
+        "port": "0/5",
+        "ip": "10.20.0.21",
+        "mac": "02:20:00:00:00:21",
+        "wants": "239.1.1.1",
+        "screen": "Bar"
+      },
+      {
+        "name": "DEC-2",
+        "kind": "decoder",
+        "sw": "STAGE-SW2",
+        "port": "0/5",
+        "ip": "10.20.0.22",
+        "mac": "02:20:00:00:00:22",
+        "wants": "239.1.1.1",
+        "screen": "Stage"
+      },
+      {
+        "name": "LAPTOP-1",
+        "kind": "laptop",
+        "sw": "CONF-SW3",
+        "port": "0/8",
+        "ip": "10.10.0.71",
+        "mac": "02:10:00:00:00:71",
+        "screen": "Speaker laptop"
+      }
+    ]
+  },
+  "goals": [
+    {
+      "type": "guarded",
+      "text": "Ports 0/7 and 0/8 of CONF-SW3 are edge ports, and BPDU guard is on there",
+      "sw": "CONF-SW3",
+      "ports": ["0/7", "0/8"]
+    },
+    {
+      "type": "after",
+      "text": "At 10:05, RACK-SW1 is still the root bridge, and both displays play",
+      "seconds": 1500,
+      "sw": "RACK-SW1"
+    }
+  ],
+  "commands": [
+    "connect CONF-SW3",
+    "show spanning-tree summary",
+    "show spanning-tree",
+    "enable",
+    "configure",
+    "interface 0/7-0/8",
+    "spanning-tree edgeport",
+    "exit",
+    "spanning-tree bpduguard",
+    "exit",
+    "show interfaces status err-disabled",
+    "wait 30m",
+    "streams"
+  ],
+  "hints": [
+    "A switch introduces itself with BPDUs. A laptop never sends them. So a BPDU on a socket for laptops is a clear sign that something is wrong.",
+    "Go to CONF-SW3. The two sockets become edge ports, in Interface mode. Then turn on BPDU guard for the switch, in Config mode.",
+    "Type `connect CONF-SW3`, `enable`, `configure`, `interface 0/7-0/8`, `spanning-tree edgeport`, `exit`, `spanning-tree bpduguard`. Then `wait 30m`."
+  ],
+  "debrief": [
+    "At ten, the small switch sent its first BPDU. The port was an edge port with BPDU guard, so CONF-SW3 turned it off at once. The visitor had no network, and nobody else noticed anything.",
+    "Without the guard, a switch with a lower priority becomes the root bridge, wherever it is plugged in. All paths then change, and the video takes the slow way.",
+    "An edge port also has another advantage: it carries traffic at once when a laptop or a decoder is plugged in. Never set it on a port that leads to one of your own switches. With BPDU guard on, that port would be turned off."
+  ],
+  "askCustomer": [
+    "Which ports can visitors reach, and are they edge ports with BPDU guard?",
+    "Is any port turned off by the switch, and what is the reason?"
+  ]
+}
