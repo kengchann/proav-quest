@@ -1,0 +1,65 @@
+{
+  "mission": 703,
+  "title": "In here, out there",
+  "scenes": [
+    {
+      "say": "QoS is not one setting for the whole network. Each port decides for itself. The port where the packet comes in reads the mark. The port where it goes out decides who is first.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "m", "kind": "mixer", "x": 80, "y": 210, "label": "Mixer" },
+            { "id": "a", "kind": "switch", "x": 290, "y": 210, "label": "Switch 1" },
+            { "id": "b", "kind": "switch", "x": 510, "y": 210, "label": "Switch 2" },
+            { "id": "x", "kind": "speaker", "x": 710, "y": 210, "label": "Speaker" }
+          ],
+          "links": [{ "a": "m", "b": "a" }, { "a": "a", "b": "b" }, { "a": "b", "b": "x" }],
+          "flows": [{ "path": ["m", "a", "b", "x"], "text": "sound" }],
+          "notes": [{ "x": 200, "y": 160, "text": "trust?", "tone": "reply" }, { "x": 395, "y": 160, "text": "first?", "tone": "reply" }]
+        }
+      }
+    },
+    {
+      "say": "If one port on the way has the default settings, the sound waits there. All other switches cannot win the time back.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Port", "Queue 5 and 6", "Result"],
+          "rows": [
+            { "cells": ["0/10", "Strict", "the sound goes first"], "tone": "reply" },
+            { "cells": ["0/9", "Weighted", "it shares, and waits"], "tone": "ask" }
+          ]
+        }
+      },
+      "try": "show interfaces cos-queue 0/9"
+    },
+    {
+      "say": "Find the place with the speakers. The last clear one and the first bad one show between which switches it is.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "m", "kind": "mixer", "x": 80, "y": 260, "label": "Mixer" },
+            { "id": "a", "kind": "switch", "x": 260, "y": 260, "label": "Switch 1" },
+            { "id": "b", "kind": "switch", "x": 450, "y": 260, "label": "Switch 2" },
+            { "id": "c", "kind": "switch", "x": 640, "y": 260, "label": "Switch 3" },
+            { "id": "x", "kind": "speaker", "x": 450, "y": 100, "label": "Clear" },
+            { "id": "y", "kind": "speaker", "x": 640, "y": 100, "label": "Clicks" }
+          ],
+          "links": [{ "a": "m", "b": "a" }, { "a": "a", "b": "b" }, { "a": "b", "b": "c" }, { "a": "b", "b": "x" }, { "a": "c", "b": "y" }],
+          "notes": [{ "x": 545, "y": 215, "text": "here?", "tone": "ask" }]
+        }
+      },
+      "try": "sounds"
+    }
+  ],
+  "quiz": {
+    "q": "On which port does the switch decide which packet goes first?",
+    "options": ["On the port where the packet comes in", "On the console port", "On the port where the packet goes out"],
+    "answer": 2,
+    "why": "The queue is at the exit. At the entrance, the switch only reads the mark."
+  }
+}

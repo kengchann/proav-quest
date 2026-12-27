@@ -6,6 +6,7 @@ import { hasLink } from '../reach.js';
 import { routed, trouble, talks, faces, forget } from '../routing.js';
 import { isHost } from '../ip.js';
 import { timed, TIME_LIMIT } from '../clock.js';
+import { listeners, SYSTEMS } from '../audio.js';
 import { evaluate, moveEndpoint, changeSource } from '../traffic.js';
 
 const LOOKS = { ok: 'playing', degraded: 'breaking up', flooding: 'playing' };
@@ -43,10 +44,11 @@ export const GAME = [
   { words: 'wait <time>', about: 'Let time pass, for example: wait 10m', run: (ctx, [sec]) =>
     sec < 1 || sec > MAX_WAIT ? { err: 'Wait between 1 second and 4 hours, for example: wait 10m' } : { wait: sec } },
   { words: 'streams', about: 'What the audience sees and hears', run: ({ lab }) => {
-    const { streams, swamped, clocks } = evaluate(lab), others = lab.endpoints.filter(e => e.screen && !e.wants && !e.ptp);
+    const { streams, swamped, sounds, copies } = evaluate(lab), others = lab.endpoints.filter(e => e.screen && !e.wants && !e.plays && !e.copies);
     return { out: ['Time ' + clockText(lab),
       ...streams.map(s => { const e = lab.endpoints.find(x => x.name === s.receiver); return s.receiver.padEnd(12) + s.group.padEnd(13) + looks(s.status, e.had); }),
-      ...clocks.filter(c => c.sound).map(c => c.name.padEnd(12) + lab.endpoints.find(e => e.name === c.name).plays.padEnd(13) + HEARD[c.sound]),
+      ...sounds.map(c => c.name.padEnd(12) + lab.endpoints.find(e => e.name === c.name).plays.padEnd(13) + HEARD[c.sound]),
+      ...copies.map(c => c.name.padEnd(12) + 'copy job'.padEnd(13) + (c.ok ? 'running' : 'STOPPED')),
       ...others.map(e => e.name.padEnd(12) + 'no video'.padEnd(13) + (!hasLink(lab, e) ? 'no link' : trouble(lab, e) ? trouble(lab, e) : swamped.includes(e.name) ? 'crawling' : 'working normally'))].join('\n') };
   } },
   { words: 'tune <name> <name>', usage: 'tune <display> <source>', about: 'Change the source of a display, for example: tune DEC-1 ENC-2', run: ({ lab }, [name, source]) => {
@@ -103,6 +105,11 @@ export const GAME = [
     if (value > set[1]) return { err: 'The ' + what.toLowerCase() + ' goes from 0 to ' + set[1] + '.' };
     ep.ptp[set[0]] = value;
     return { out: ep.name + ': PTP ' + what.toLowerCase() + ' is now ' + value + '.' };
+  } },
+  { words: 'sounds', about: 'The speakers: where their sound comes from, how its packets are marked (DSCP), and how it sounds', run: ({ lab }) => {
+    const all = listeners(lab), { sounds } = evaluate(lab);
+    if (!all.length) return { err: 'This mission has no Dante, AES67 or AVB sound.' };
+    return { out: table([['Device', 'Sound', 'From', 'System', 'DSCP sound', 'DSCP clock']], all.map(e => { const s = SYSTEMS[e.system]; return [e.name, HEARD[sounds.find(x => x.name === e.name).sound], e.plays, s.label, s.sound ?? 'none', s.clock ?? 'none']; })) };
   } },
   { words: 'pull <port>', about: 'Unplug a cable between two switches, at the switch you are on', run: ({ lab }, [p]) => cable(lab, p, true) },
   { words: 'plug <port>', about: 'Put that cable back', run: ({ lab }, [p]) => cable(lab, p, false) },

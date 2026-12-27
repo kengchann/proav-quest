@@ -1,0 +1,103 @@
+{
+  "id": 701,
+  "rev": 1,
+  "chapter": "sound-stage",
+  "title": "The switch that fell asleep",
+  "xp": 100,
+  "story": [
+    "11:00. The sound system of the Grand Meridian now uses Dante. Last night, somebody from the energy team visited the rack. Since this morning, the speakers click now and then.",
+    "\"We saved four watts!\" says the energy manager, and looks very proud.",
+    "Nothing is broken, nothing is overloaded, and the network is almost empty. That is the point."
+  ],
+  "facts": [
+    "One switch, FOH-SW1. All Dante devices are in VLAN 30, on ports 0/1 to 0/4.",
+    "Energy Efficient Ethernet, EEE, lets a port rest when little is sent. NETGEAR calls it green mode.",
+    "A port that rests needs a moment to wake up. Audinate, the company behind Dante, says: do not use EEE with Dante.",
+    "`sounds` shows every speaker, the system that it uses, and how it sounds.",
+    "`interface 0/1-0/4` works on four ports at once."
+  ],
+  "setup": {
+    "clock": "11:00",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Office", "30": "Audio" },
+        "access": { "10": ["0/7-0/8"], "30": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "qos": { "eee": ["0/1-0/4", "0/7-0/8"] },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "30": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.30.0.1", "interval": 60, "vlans": [30] }
+        }
+      }
+    ],
+    "endpoints": [
+      { "name": "MIXER-1", "kind": "mixer", "sw": "FOH-SW1", "port": "0/1", "ip": "10.30.0.11", "mac": "02:70:00:00:30:11" },
+      {
+        "name": "AMP-1",
+        "kind": "speaker",
+        "sw": "FOH-SW1",
+        "port": "0/2",
+        "ip": "10.30.0.21",
+        "mac": "02:70:00:00:30:21",
+        "plays": "MIXER-1",
+        "system": "dante",
+        "screen": "Speakers left"
+      },
+      {
+        "name": "AMP-2",
+        "kind": "speaker",
+        "sw": "FOH-SW1",
+        "port": "0/3",
+        "ip": "10.30.0.22",
+        "mac": "02:70:00:00:30:22",
+        "plays": "MIXER-1",
+        "system": "dante",
+        "screen": "Speakers right"
+      },
+      {
+        "name": "AMP-3",
+        "kind": "speaker",
+        "sw": "FOH-SW1",
+        "port": "0/4",
+        "ip": "10.30.0.23",
+        "mac": "02:70:00:00:30:23",
+        "plays": "MIXER-1",
+        "system": "dante",
+        "screen": "Foyer"
+      }
+    ]
+  },
+  "goals": [
+    { "type": "awakeports", "text": "No port that carries sound uses EEE" },
+    { "type": "held", "text": "The sound is clear for 5 minutes", "minutes": 5 }
+  ],
+  "commands": ["streams", "sounds", "enable", "show green-mode", "configure", "interface 0/1-0/4", "no green-mode eee", "wait 5m"],
+  "hints": [
+    "The energy team changed something on the ports. Type `enable`, then `show green-mode`, and look at the last column.",
+    "EEE is on for ports 0/1 to 0/4, where the Dante devices are. You turn it off on the ports, not for the whole switch.",
+    "`enable`, `configure`, `interface 0/1-0/4`, `no green-mode eee`. Then `wait 5m`."
+  ],
+  "debrief": [
+    "Energy Efficient Ethernet puts a port to rest between two packets. When the next packet comes, the port must wake up first. That takes only some microseconds, but it is not always the same, and the clocks of Dante need exact times.",
+    "Ports 0/7 and 0/8 still save energy. That is fine, because no sound goes through them.",
+    "On M4250 switches, EEE is off by default. On many small unmanaged switches, it is on, and you cannot turn it off. One of those under a desk can be the reason for clicks in the whole system."
+  ],
+  "askCustomer": ["Is there an unmanaged switch anywhere between the Dante devices?", "Did anybody change energy settings on the switches?"]
+}

@@ -1,0 +1,77 @@
+{
+  "mission": 706,
+  "title": "The way of the sound",
+  "scenes": [
+    {
+      "say": "You have all the pieces. For the last mission of this chapter, follow the sound from the mixer to the speaker, port by port.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "m", "kind": "mixer", "x": 80, "y": 210, "label": "Mixer" },
+            { "id": "a", "kind": "switch", "x": 290, "y": 210, "label": "Switch 1" },
+            { "id": "b", "kind": "switch", "x": 510, "y": 210, "label": "Switch 2" },
+            { "id": "x", "kind": "speaker", "x": 710, "y": 210, "label": "Speaker" }
+          ],
+          "links": [{ "a": "m", "b": "a" }, { "a": "a", "b": "b" }, { "a": "b", "b": "x" }],
+          "flows": [{ "path": ["m", "a", "b", "x"], "text": "sound" }]
+        }
+      },
+      "try": "sounds"
+    },
+    {
+      "say": "Start with the simple questions. Silence is often a VLAN or a cable. A click is often a late packet.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["What you hear", "Look at"],
+          "rows": [
+            { "cells": ["Nothing", "link, VLAN, tagging"], "tone": "ask" },
+            { "cells": ["Clicks all the time", "EEE, clock"], "tone": "data" },
+            { "cells": ["Clicks when it is busy", "QoS"], "tone": "data" }
+          ]
+        }
+      }
+    },
+    {
+      "say": "For QoS, ask the same three questions at every switch.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "At every switch",
+          "items": [
+            { "term": "Trust", "text": "does the entrance believe DSCP?" },
+            { "term": "Queue", "text": "does every mark have a good queue, 34 too?" },
+            { "term": "First", "text": "is that queue strict at the exit?" }
+          ]
+        }
+      },
+      "try": "show classofservice trust 0/10"
+    },
+    {
+      "say": "And one more thing. A port that joins the VLAN later did not hear the earlier commands. After each repair, look at the whole way again.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "The order matters",
+          "items": [
+            { "term": "1", "text": "put the port into the VLAN" },
+            { "term": "2", "text": "then dante vlan 30, for all its ports" },
+            { "term": "3", "text": "look again, from the start" }
+          ]
+        }
+      },
+      "try": "dante vlan 30"
+    }
+  ],
+  "quiz": {
+    "q": "The speakers click only while a backup is running. Where do you look first?",
+    "options": ["At the VLAN of the speakers", "At QoS on the ports along the way", "At the power supply"],
+    "answer": 1,
+    "why": "The sound arrives when the network is empty. So the way is right, but the sound has to wait when it is full."
+  }
+}

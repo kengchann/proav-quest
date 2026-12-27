@@ -1,0 +1,159 @@
+{
+  "id": 704,
+  "rev": 1,
+  "chapter": "sound-stage",
+  "title": "The guest with another accent",
+  "xp": 100,
+  "story": [
+    "17:15. A broadcast van is connected for tonight. Its sound comes with AES67, not with Dante. The house speakers are clear. The speaker with the sound of the van clicks.",
+    "\"Same network, same cables, same priority,\" says the network team. \"We set up QoS for sound.\" They did, for one kind of sound.",
+    "The packets of the van carry a mark too. But does your switch know what it means?"
+  ],
+  "facts": [
+    "FOH-SW1 and STAGE-SW2 are joined by port 0/10. The backup from PC-1 to NAS-1 uses the same cable, and must keep running.",
+    "Both switches already have `dante` and `dante vlan 30`.",
+    "VAN-1 is the broadcast van. AMP-V plays its sound.",
+    "`sounds` shows the DSCP marks of each system. `show classofservice ip-dscp-mapping` shows the queue for each mark.",
+    "Queues 5 and 6 are served first."
+  ],
+  "setup": {
+    "clock": "17:15",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Office", "30": "Audio" },
+        "access": { "10": ["0/7-0/8"], "30": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "qos": { "queues": { "46": 5, "48": 5, "56": 6 }, "ready": ["0/1-0/6", "0/10"] },
+        "portConfig": { "0/10": { "member": [1, 10, 30], "tagged": [10, 30] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "30": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.30.0.1", "interval": 30, "vlans": [30] }
+        }
+      },
+      {
+        "name": "STAGE-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Office", "30": "Audio" },
+        "access": { "10": ["0/7-0/8"], "30": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "qos": { "queues": { "46": 5, "48": 5, "56": 6 }, "ready": ["0/1-0/6", "0/10"] },
+        "portConfig": { "0/10": { "member": [1, 10, 30], "tagged": [10, 30] } },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "30": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.30.0.2", "interval": 30, "vlans": [30] }
+        }
+      }
+    ],
+    "links": [{ "a": ["FOH-SW1", "0/10"], "b": ["STAGE-SW2", "0/10"] }],
+    "endpoints": [
+      { "name": "MIXER-1", "kind": "mixer", "sw": "FOH-SW1", "port": "0/1", "ip": "10.30.0.11", "mac": "02:70:00:00:30:11" },
+      { "name": "VAN-1", "kind": "mixer", "sw": "FOH-SW1", "port": "0/2", "ip": "10.30.0.12", "mac": "02:70:00:00:30:12" },
+      {
+        "name": "AMP-1",
+        "kind": "speaker",
+        "sw": "STAGE-SW2",
+        "port": "0/1",
+        "ip": "10.30.0.21",
+        "mac": "02:70:00:00:30:21",
+        "plays": "MIXER-1",
+        "system": "dante",
+        "screen": "House left"
+      },
+      {
+        "name": "AMP-2",
+        "kind": "speaker",
+        "sw": "STAGE-SW2",
+        "port": "0/2",
+        "ip": "10.30.0.22",
+        "mac": "02:70:00:00:30:22",
+        "plays": "MIXER-1",
+        "system": "dante",
+        "screen": "House right"
+      },
+      {
+        "name": "AMP-V",
+        "kind": "speaker",
+        "sw": "STAGE-SW2",
+        "port": "0/3",
+        "ip": "10.30.0.31",
+        "mac": "02:70:00:00:30:31",
+        "plays": "VAN-1",
+        "system": "aes67",
+        "screen": "Sound of the van"
+      },
+      {
+        "name": "PC-1",
+        "kind": "laptop",
+        "sw": "FOH-SW1",
+        "port": "0/7",
+        "ip": "10.10.10.50",
+        "mac": "02:70:00:00:10:50",
+        "copies": { "to": "NAS-1", "mbps": 940 },
+        "screen": "Backup"
+      },
+      { "name": "NAS-1", "kind": "server", "sw": "STAGE-SW2", "port": "0/7", "ip": "10.10.10.60", "mac": "02:70:00:00:10:60" }
+    ]
+  },
+  "goals": [
+    { "type": "answer", "text": "Find the DSCP value of the AES67 sound", "value": "34" },
+    { "type": "first", "text": "All sound goes first on both switches, Dante and AES67", "names": ["AMP-1", "AMP-2", "AMP-V"] },
+    { "type": "held", "text": "The sound is clear for 10 minutes, and the backup still runs", "minutes": 10 }
+  ],
+  "commands": [
+    "streams",
+    "sounds",
+    "enable",
+    "show classofservice ip-dscp-mapping",
+    "show interfaces cos-queue 0/10",
+    "configure",
+    "classofservice ip-dscp-mapping 34 5",
+    "connect STAGE-SW2",
+    "wait 10m"
+  ],
+  "hints": [
+    "Compare the lines in `sounds`. AMP-V uses another system, and the column \"DSCP sound\" is different. Type submit and that number.",
+    "Look at `show classofservice ip-dscp-mapping`. DSCP 46 goes to queue 5, which is served first. Where does DSCP 34 go? The command `dante` does not know AES67.",
+    "On FOH-SW1: `enable`, `configure`, `classofservice ip-dscp-mapping 34 5`. The same on STAGE-SW2, and `wait 10m`. The answer to the first goal is 34."
+  ],
+  "debrief": [
+    "Dante marks its sound with DSCP 46, and its clock with 56. AES67 recommends 34 for the sound, and 46 for the clock. The switches had a place for 46 and 56, but 34 stayed in a normal queue, together with the backup.",
+    "The trust was right, and the priority was right. Only the table in between, from mark to queue, had no line for the guest.",
+    "So ask every new system which DSCP values it uses, and give each one a queue. The names on the box do not matter to the switch. It only reads the number."
+  ],
+  "askCustomer": [
+    "Which audio systems share the network, and which DSCP values does each one use?",
+    "Can the marks be changed in the device, or do we change the switch?"
+  ]
+}

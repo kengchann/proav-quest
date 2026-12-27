@@ -3,6 +3,7 @@ import { makeLab, expandPorts } from '../src/engine/state.js';
 import { simulate } from '../src/engine/traffic.js';
 import { GOALS, SCENE_TYPES } from '../src/engine/checks.js';
 
+import { SYSTEMS } from '../src/engine/audio.js';
 import { PICTURES, DEVICES, lectureTime } from '../src/engine/lecture.js';
 
 const isText = x => typeof x === 'string' && x.trim() !== '';
@@ -46,6 +47,9 @@ export function missionProblems(m, chapters) {
   const ptp = s.endpoints.filter(e => e.ptp).map(e => e.name);
   if (ptp.length) for (const x of s.switches) need(!!x.ptp && (x.ptp.off || []).every(p => has(x.name, p)), x.name + ': with PTP devices, every switch needs "ptp", and its "off" ports must exist');
   for (const e of s.endpoints.filter(x => x.ptp)) need([e.ptp.domain, e.ptp.p1, e.ptp.class].every(Number.isInteger) && typeof e.ptp.lead === 'boolean' && isText(e.mac) && (!e.plays || ptp.includes(e.plays)), e.name + ': ptp needs lead, domain, p1 and class, and "plays" must name a PTP device');
+  // Sound without PTP clocks: Dante and AES67 need switches with "qos", AVB needs switches with "avb".
+  for (const e of s.endpoints.filter(x => x.plays && !x.ptp)) need(names.includes(e.plays) && Object.hasOwn(SYSTEMS, e.system) && s.switches.every(x => e.system === 'avb' ? x.avb : x.qos), e.name + ': "plays" must name a device, "system" must be ' + Object.keys(SYSTEMS).join(', ') + ', and every switch needs "qos" or "avb"');
+  for (const e of s.endpoints) need(!e.copies || (names.includes(e.copies.to) && e.copies.mbps > 0), e.name + ': "copies" needs "to", a device, and "mbps"');
   for (const e of s.endpoints) need(!e.partner || names.includes(e.partner), e.name + ': its partner ' + e.partner + ' does not exist');
   for (const x of s.switches) for (const v of Object.keys(x.l3?.vlans || {})) need(v === '1' || !!(x.vlans || {})[v], x.name + ': VLAN ' + v + ' is routed but not listed in vlans');
   for (const e of s.endpoints) if (e.power) need(e.power.mw > 0 && !!s.switches.find(x => x.name === e.sw)?.poe, e.name + ' needs PoE, so its switch needs "poe": true');

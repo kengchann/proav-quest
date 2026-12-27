@@ -1,0 +1,78 @@
+{
+  "mission": 702,
+  "title": "The sound goes first",
+  "scenes": [
+    {
+      "say": "A big copy job fills the cable. Packets wait at the port where they leave, in a queue. The sound waits behind the files, and comes too late.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "m", "kind": "mixer", "x": 80, "y": 210, "label": "Mixer" },
+            { "id": "a", "kind": "switch", "x": 290, "y": 210, "label": "Switch 1" },
+            { "id": "b", "kind": "switch", "x": 510, "y": 210, "label": "Switch 2" },
+            { "id": "x", "kind": "speaker", "x": 710, "y": 210, "label": "Speaker" }
+          ],
+          "links": [{ "a": "m", "b": "a" }, { "a": "a", "b": "b" }, { "a": "b", "b": "x" }],
+          "flows": [{ "path": ["a", "b"], "text": "files", "tone": "ask" }, { "path": ["m", "a", "b", "x"], "text": "sound" }],
+          "notes": [{ "x": 400, "y": 160, "text": "full", "tone": "ask" }]
+        }
+      },
+      "try": "show interface 0/10"
+    },
+    {
+      "say": "Dante devices put a mark on each packet, the DSCP value. The clock gets 56, and the sound gets 46. But by default, the port of an M4250 trusts another mark, the CoS value in the VLAN tag.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Packet", "DSCP", "Should go to"],
+          "rows": [
+            { "cells": ["Dante clock", "56", "queue 6"], "tone": "reply" },
+            { "cells": ["Dante sound", "46", "queue 5"], "tone": "reply" },
+            { "cells": ["Files", "0", "a normal queue"] }
+          ]
+        }
+      },
+      "try": "show classofservice trust 0/1"
+    },
+    {
+      "say": "Good QoS needs three things. Trust the mark, where the packet comes in. Give each mark a queue. And serve the important queues first, where the packet goes out. That is called strict priority.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "Three steps",
+          "items": [
+            { "term": "Trust", "text": "classofservice trust ip-dscp" },
+            { "term": "Queue", "text": "classofservice ip-dscp-mapping 46 5" },
+            { "term": "First", "text": "cos-queue strict 5 6" }
+          ]
+        }
+      },
+      "try": "show interfaces cos-queue 0/10"
+    },
+    {
+      "say": "Two commands do all of this for Dante. The first one sets the queues for the marks. The second one sets trust and strict priority, on all ports of one VLAN.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "The short way",
+          "items": [
+            { "term": "dante", "text": "46 to queue 5, 56 to queue 6, and a query every 30 seconds" },
+            { "term": "dante vlan 30", "text": "trust DSCP, and queues 5 and 6 first, on the ports of VLAN 30" }
+          ]
+        }
+      },
+      "try": "dante vlan 30"
+    }
+  ],
+  "quiz": {
+    "q": "QoS is set up well, and the cable is full. What happens to the copy job?",
+    "options": ["It stops", "It waits when there is sound to send, and gets the rest", "It goes first, because it is bigger"],
+    "answer": 1,
+    "why": "Sound is small. The copy job gets almost all of the cable, but never the first place."
+  }
+}

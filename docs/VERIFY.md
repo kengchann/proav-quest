@@ -42,6 +42,13 @@ Nothing here has been tried on a real switch. When you try something, write down
 | 31 | `ptp clock e2e-transparent` in Config mode does not turn on a port that was turned off by itself (603) | The manual says that the command in Config mode "applies the PTP transparent clock configuration to all physical ports and LAGs" (p. 594). A real switch may turn that port on again |
 | 32 | Operational Mode in `show ptp clock e2e-transparent` is Enabled only for a port with a link | The example shows Enabled as Configured Mode and Disabled as Operational Mode for all ports, without a reason (p. 595) |
 | 33 | PTP messages to 224.0.1.129 are filtered by IGMP snooping like any other group (604, 606) | Follows from p. 768, which excepts only 224.0.0.x. PTP is not named there |
+| 34 | The default queue for each DSCP value (0 to 7 in queue 1, 8 to 23 in 0, 24 to 31 in 1, 32 to 47 in 2, 48 to 63 in 3), and queue 1 for packets without a trusted mark (702 to 706) | The manual gives no table. Only one thing matters for the missions: DSCP 34 and 46 are not in queue 5 or 6 by default |
+| 35 | `dante vlan <vlan>` sets the ports that are in the VLAN at that moment, not ports that join later (703, 706). **The story of 703 depends on this** | "configures ... for all member ports of a particular VLAN" (p. 1289). It does not say what happens to a port that joins later |
+| 36 | A new M4250 has no queue with strict priority (702) | "restores the default weighted scheduler mode" (p. 1292). A factory configuration may differ |
+| 37 | `dot1as` and `ptp clock e2e-transparent` refuse each other with a message (705) | They are "mutually exclusive" (p. 572, 885). The reaction of a real switch is not described |
+| 38 | `dot1as` in Config mode is enough, and all ports take part (705) | p. 887 has only the global form. The table on p. 894 shows a mode for each port |
+| 39 | The VLAN for AVB must be on the ports and uplinks by hand (705) | The default VLAN for AVB streams is 2 (p. 913). Whether the switch adds it to the ports by itself, for example with MVRP, is not checked |
+| 40 | An M4250 can need a licence or a special firmware for AVB | Not found in the CLI manual. Check the data sheet |
 
 Some settings are **on by default** on a real switch, and the missions say that they are off: IGMP Plus (p. 778), fast leave auto-assignment (p. 771), Auto-Trunk (p. 539), Auto-LAG (p. 669), proxy ARP (p. 920, mission 502), broadcast storm control (p. 655) and the PTP transparent clock (p. 594, missions 602, 603 and 606). With them on, several of these faults would not happen in the first place.
 
@@ -99,12 +106,17 @@ The manual disagrees with itself in two places:
 | `ptp clock e2e-transparent` and its `no` form, in Config mode and on a port, on by default. All M4250 and M4350 models have it. **Missions 602, 603 and 606 depend on this** | 572, 594, 595 |
 | `show ptp clock e2e-transparent`, with an example of its layout | 595 |
 | Boundary clocks (`ptp domain` and its settings) exist only on some M4350 models, so the game does not have them | 572, 573 |
+| `dante`: query interval 30, DSCP 46 and 48 to queue 5, 56 to queue 6. `dante vlan <vlan>`: trust ip-dscp, and strict priority for queues 5 and 6. **Missions 702 to 704 and 706 depend on this** | 1288, 1289 |
+| `classofservice ip-dscp-mapping`, `classofservice trust` (default dot1p), `cos-queue strict`, queues 0 to 7 on M4250. **Missions 702 to 704 and 706 depend on this** | 1287 to 1292 |
+| `green-mode eee`, on a port, off by default. **Missions 701 and 706 depend on this** | 445 |
+| `dot1as`, `msrp` for the switch and for a port, all off by default. AVB and the PTP transparent clock exclude each other. **Mission 705 depends on this** | 885, 887, 910 |
+| Layout of `show green-mode`, `show dot1as summary`, `show msrp summary` and `show msrp interface summary`: the manual has an example of each | 448, 449, 892, 915 |
 | The prompts `(Interface vlan 40)#` and `(Config-dhcp-pool)#` | 20 to 22 |
 | Layout of `show igmpsnooping <vlan>`, `show igmpsnooping fast-leave`, `show igmpsnooping group` (with its Timeout column) and `show port all`: the manual has an example of each | 781, 782, 783, 487 |
 
 ## 3. Output with no example in the manual
 
-The manual lists the fields but shows no example, so order, spacing and Enable or Enabled are guesses: `show igmpsnooping`, `show igmpsnooping querier`, `show igmpsnooping querier vlan <vlan>`, `show vlan <vlan>`, `show vlan port`, `show mac-addr-table`.
+The manual lists the fields but shows no example, so order, spacing and Enable or Enabled are guesses: `show igmpsnooping`, `show igmpsnooping querier`, `show igmpsnooping querier vlan <vlan>`, `show vlan <vlan>`, `show vlan port`, `show mac-addr-table`, `show classofservice trust`, `show classofservice ip-dscp-mapping`, `show interfaces cos-queue`.
 
 Fields the manual lists and the game leaves out, because it does not simulate them:
 
@@ -121,6 +133,10 @@ Fields the manual lists and the game leaves out, because it does not simulate th
 - `show interfaces status err-disabled`: the time left is empty, because there is no auto recovery in the game
 - `show igmpsnooping`: Multicast Control Frame Count
 - `show interface <port>`: everything except the two rates. The manual's own example does not show the rates, only its list of fields does
+- `show interfaces cos-queue`: the WRED decay exponent
+- `show green-mode`: power consumption and energy saving, and the LPI and LLDP features
+- `show dot1as summary`: everything about the best clock and the local clock
+- `show msrp interface summary`: the column Boundary
 - `show igmpsnooping querier vlan <vlan>`: max response time, election, VLAN address, version of the last querier, and the settings of the whole switch
 
 Fields shown with a fixed value: querier version 1 and timeout 60 (the manual's defaults), `IGMPv2` in the group table, Auto, Link Trap, LACP and Timeout in `show port all`, frame types, filtering, GVRP and priority in `show vlan port`, Interface Index (the port's position), and the ping time. `None` as the last querier address is a guess.
@@ -162,6 +178,13 @@ These are choices, not claims about the switch. Later missions rely on them.
 | PTP: version | Version 2 only. Dante by itself uses version 1, with other groups, and the transparent clock does not help it | 601 to 606 |
 | Sound | Unicast from the mixer to each speaker. It needs a way at layer 2, and uses no bandwidth in the game | 601 to 606 |
 | `setclock` | A command of the game. On real devices, the priority and the domain are set in the app of the device, if it lets you | 601, 605, 606 |
+| Dante and AES67: when sound clicks | At once, when a port on the way is at least 90% full and does not serve sound and clock first, or when a port on the way uses EEE. Higher weights without strict priority do not help in the game | 701 to 706 |
+| Dante and AES67: the clock | PTP errors are not worked out in these missions. The clock only needs the right queue, like the sound | 701 to 706 |
+| Dante and AES67: the packets | Unicast from the sender to each speaker, also for AES67, which is usually multicast. They use no bandwidth in the game | 701 to 706 |
+| EEE | A port with the setting always disturbs the sound. On a real link, both ends must support EEE | 701, 706 |
+| Copy jobs | A copy takes all the room that is left at 940 Mbps, in one direction. It never slows down the sound that goes first | 702 to 706 |
+| AVB | A stream plays when every switch has 802.1AS and MSRP on, and both ports of the way too. The limit of 75% is not simulated, and the clock has no leader | 705 |
+| `sounds` | A command of the game. Real apps show the DSCP marks in their documentation, not in a list | 701 to 706 |
 | Untagged frames from a device | They enter the port's PVID, but only if the port is a member of that VLAN | 202, 306 |
 
 ## 5. Wording that is the game's own
@@ -191,7 +214,13 @@ What the lectures say about M4250 switches, with the page in the NETGEAR manual 
 Not settled:
 
 - **PTP lectures.** How PTP, the BMCA, domains, versions and the correction field work, the group 224.0.1.129, and what Dante and AES67 use, come from general knowledge of IEEE 1588. They were not checked against a document. The manual confirms only that a lower priority 1 and then a lower priority 2 win (p. 578, 579).
-- **AVB.** The manual says that the PTP transparent clock and AVB cannot be used together (p. 572). The lectures do not say so yet.
+- **Dante, AES67 and AVB lectures.** Checked on the web in December 2026:
+  - DSCP marks of Dante, clock 56 and sound 46: [Audinate](https://audinate.com/faq/how-does-dante-use-dscp-diffserv-priority-values-when-configuring-qos). Audinate says there that Dante software for computers does not mark its packets.
+  - DSCP marks of AES67, clock 46 and sound 34: [Shure](https://service.shure.com/articles/en_US/Knowledge/QOS-In-Depth), [Q-SYS](https://help.qsys.com/Content/Networking/QoS.htm). The marks can be different on some devices.
+  - No EEE with Dante: [Audinate](https://www.audinate.com/learning/faqs/can-i-use-eee-energy-efficient-ethernet-or-green-ethernet-in-my-dante-network).
+  - Latency of 1 ms by default, enough for up to 10 hops: [Audinate](https://dev.audinate.com/GA/dante-controller/userguide/webhelp/content/latency.htm).
+  - AVB books up to 75% of a link: [Luminex](https://support.luminex.be/portal/en/kb/articles/avb-terms-and-definitions), and the default of 75 for class A in the manual (p. 914). Milan as rules on top of AVB: [Meyer Sound](https://docs.meyersound.com/products/en/avb-and-milan-overview.html).
+  - Not confirmed by a source: that a switch without AVB on the way means no sound at all. It follows from how MSRP books on each switch.
 - **Default type of a new LAG.** Page 683 says in its text that a new port-channel is static, and lists "Default: Disabled" for static mode right below. The lecture only says to check the type.
 - **General facts** (how STP, RSTP, LACP, OSPF, NAT, QoS and Wi-Fi work) come from general knowledge. STP timers, RSTP port states, one flow per LAG member, DSCP and CoS ranges, longest prefix match and the 2.4 GHz channels were also checked against vendor documentation. The rest was not.
 - **Recovery time of RSTP** ("often less than a second, up to a few seconds") depends on the network.

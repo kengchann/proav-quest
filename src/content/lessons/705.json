@@ -1,0 +1,81 @@
+{
+  "mission": 705,
+  "title": "AVB: book first, then play",
+  "scenes": [
+    {
+      "say": "AVB, Audio Video Bridging, solves the same problem in another way. The sound does not get priority. It gets a reservation, like a seat in a theatre.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["", "QoS", "AVB"],
+          "rows": [
+            { "cells": ["The idea", "goes first", "has a booked place"] },
+            { "cells": ["If a switch is not ready", "may click when it is busy", "no sound at all"] }
+          ]
+        }
+      }
+    },
+    {
+      "say": "The sender, called the talker, announces its stream. The receiver, the listener, asks for it. Each switch on the way checks its ports, and books the bandwidth. This protocol is MSRP.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "m", "kind": "mixer", "x": 80, "y": 210, "label": "Talker" },
+            { "id": "a", "kind": "switch", "x": 290, "y": 210, "label": "Switch 1" },
+            { "id": "b", "kind": "switch", "x": 510, "y": 210, "label": "Switch 2" },
+            { "id": "x", "kind": "speaker", "x": 710, "y": 210, "label": "Listener" }
+          ],
+          "links": [{ "a": "m", "b": "a" }, { "a": "a", "b": "b" }, { "a": "b", "b": "x" }],
+          "flows": [
+            { "path": ["m", "a", "b", "x"], "text": "I have a stream" },
+            { "path": ["x", "b", "a", "m"], "text": "I want it", "tone": "reply", "then": true }
+          ]
+        }
+      },
+      "try": "show msrp summary"
+    },
+    {
+      "say": "AVB also has its own clock protocol, 802.1AS. It comes from PTP, but the switches take part themselves. So the transparent clock must be off on a switch with AVB.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "On each switch",
+          "items": [
+            { "term": "no ptp clock e2e-transparent", "text": "make room for the AVB clock" },
+            { "term": "dot1as", "text": "the clock" },
+            { "term": "msrp", "text": "the reservation, for the switch and for each port" }
+          ]
+        }
+      },
+      "try": "dot1as"
+    },
+    {
+      "say": "Milan is a set of rules on top of AVB. It makes sure that devices of different makers understand each other. The switches still need AVB, all of them.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "m", "kind": "mixer", "x": 80, "y": 210, "label": "Mixer" },
+            { "id": "a", "kind": "switch", "x": 290, "y": 210, "label": "Switch 1", "sub": "AVB" },
+            { "id": "b", "kind": "switch", "x": 510, "y": 210, "label": "Switch 2", "sub": "no AVB" },
+            { "id": "x", "kind": "speaker", "x": 710, "y": 210, "label": "Speaker" }
+          ],
+          "links": [{ "a": "m", "b": "a" }, { "a": "a", "b": "b" }, { "a": "b", "b": "x" }],
+          "notes": [{ "x": 610, "y": 160, "text": "silent", "tone": "ask" }]
+        }
+      },
+      "try": "show msrp interface summary"
+    }
+  ],
+  "quiz": {
+    "q": "One switch between talker and listener does not support AVB. What happens?",
+    "options": ["The sound clicks a little", "The stream gets no reservation, so there is no sound", "The switch learns AVB from the others"],
+    "answer": 1,
+    "why": "Every switch on the way must book the bandwidth. If one does not, there is no booking."
+  }
+}
