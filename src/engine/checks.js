@@ -1,6 +1,6 @@
 // Goal checks. Goals look at the state of the lab, never at what was typed.
 import { allCabled, lagBetween, rootSeen } from './tree.js';
-import { vlanOf, hasLink, connected, portUp } from './reach.js';
+import { vlanOf, hasLink, connected, portUp, portRate } from './reach.js';
 import { corrects } from './clock.js';
 import { listeners, firstAllWay, reservedAllWay, awakeAllWay } from './audio.js';
 import { snoops } from './spread.js';
@@ -92,6 +92,10 @@ export const GOALS = {
   awakeports: { needs: [], test: lab => listeners(lab).every(e => awakeAllWay(lab, e)) },
   // AVB: every switch on the way to these speakers has a reservation for them
   reserved: { needs: ['names'], test: (lab, g) => g.names.every(n => reservedAllWay(lab, device(lab, n))) },
+  // the cable between these two switches runs at this speed
+  fastlink: { needs: ['between', 'speed'], test: (lab, g) => lab.links.some(l => g.between.every(n => [l.a[0], l.b[0]].includes(n)) && portUp(lab, ...l.a) && portRate(lab, ...l.a) >= g.speed) },
+  // these PoE devices have power, now that every device on their switch needs its most
+  poweredup: { needs: ['names'], test: (lab, g) => lab.endpoints.every(e => !e.power?.at || lab.now >= e.power.at) && g.names.every(n => hasLink(lab, device(lab, n))) },
   // both ends of a link send this VLAN with a tag, and still carry the VLAN they use without one
   trunk: { needs: ['vlan', 'ends'], test: (lab, g) => g.ends.every(([sw, port]) => { const p = lab.switches[sw].ports[port]; return p.admin && p.member.includes(g.vlan) && p.tagged.includes(g.vlan) && p.member.includes(p.pvid) && p.pvid !== g.vlan; }) },
   // answered with "submit"; the game remembers the right answer

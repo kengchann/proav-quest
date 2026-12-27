@@ -1,0 +1,163 @@
+{
+  "id": 35,
+  "order": 34,
+  "part": "Part 3: From networks to ProAV",
+  "title": "NDI: finding and sending",
+  "about": "How NDI devices find each other, and when to use unicast or multicast.",
+  "before": [803, 804, 806],
+  "terms": [
+    ["NDI", "Network Device Interface: a widely used system for video on a normal network."],
+    ["NDI HX", "A form of NDI with stronger compression, so the streams are smaller."],
+    ["mDNS", "Multicast DNS: devices in one VLAN ask each other for names and services."],
+    ["Discovery server", "A central list of NDI sources. It also works between VLANs."],
+    ["Unicast", "One copy for each receiver."],
+    ["Multicast", "One stream for all receivers that ask for it."]
+  ],
+  "scenes": [
+    {
+      "say": [
+        "Many cameras, computers and vision mixers can speak NDI.",
+        "You connect them to the network, open a list, and pick a source. It feels like magic.",
+        "And when the list is empty, you need to know how the magic works."
+      ],
+      "see": { "type": "title", "big": "NDI", "small": "Video from a list" }
+    },
+    {
+      "say": [
+        "NDI has two jobs. The first one is to find the sources. The second one is to send the pictures.",
+        "They work in different ways, and they fail in different ways.",
+        "So always ask: does it not find the source, or does it not get the picture?"
+      ],
+      "see": {
+        "type": "table",
+        "title": "Two jobs",
+        "head": ["Job", "How", "When it fails"],
+        "rows": [
+          { "at": 1, "cells": ["Find", "mDNS or a server", "the list is empty"], "tone": "data" },
+          { "at": 1, "cells": ["Send", "unicast or multicast", "blocks, or no picture"], "tone": "reply" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "By default, NDI finds sources with mDNS. The device sends a question to a multicast address, 224.0.0.251.",
+        "Everybody in the same VLAN hears it, and the cameras answer.",
+        "But this address is only for the local network. A router never passes it on."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "p", "kind": "laptop", "x": 110, "y": 310, "label": "Vision mixer", "sub": "VLAN 50" },
+          { "id": "m", "kind": "camera", "x": 110, "y": 80, "label": "Camera 1", "sub": "VLAN 50" },
+          { "id": "r", "kind": "router", "x": 400, "y": 310, "label": "Router" },
+          { "id": "c", "kind": "camera", "x": 690, "y": 310, "label": "Camera 2", "sub": "VLAN 40" }
+        ],
+        "links": [{ "a": "p", "b": "m" }, { "a": "p", "b": "r" }, { "a": "r", "b": "c" }],
+        "flows": [
+          { "path": ["p", "m"], "text": "who is here?", "at": 2, "tone": "ask" },
+          { "path": ["p", "r"], "text": "who is here?", "at": 3, "tone": "ask" }
+        ],
+        "notes": [{ "x": 545, "y": 250, "text": "stops here", "at": 3, "tone": "ask" }]
+      }
+    },
+    {
+      "say": [
+        "So a camera in another VLAN is not in the list, even if a ping works.",
+        "The usual answer is a discovery server. You give its address to every NDI device.",
+        "The sources register there, and the receivers ask there. All of it is unicast, so routers pass it on.",
+        "A source that uses the server does not answer mDNS any more. So change all devices together."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "c", "kind": "camera", "x": 110, "y": 300, "label": "Camera", "sub": "VLAN 40" },
+          { "id": "d", "kind": "server", "x": 400, "y": 100, "label": "Discovery server", "at": 2 },
+          { "id": "p", "kind": "laptop", "x": 690, "y": 300, "label": "Vision mixer", "sub": "VLAN 50" }
+        ],
+        "links": [{ "a": "c", "b": "d", "at": 2 }, { "a": "d", "b": "p", "at": 2 }],
+        "flows": [{ "path": ["c", "d"], "text": "I am here", "at": 3 }, { "path": ["p", "d"], "text": "who is there?", "at": 3, "tone": "ask", "then": true }]
+      }
+    },
+    {
+      "say": [
+        "Now the picture. Full NDI needs about 125 megabits for Full HD at 60 frames per second, and about 250 for 4K.",
+        "NDI HX uses stronger compression. Then a stream is much smaller.",
+        "These are typical values. The real one changes with the picture."
+      ],
+      "see": {
+        "type": "bars",
+        "max": 250,
+        "unit": "Mbps",
+        "note": "Typical values, at 60 frames per second",
+        "items": [{ "at": 1, "label": "Full HD", "value": 125, "tone": "reply" }, { "at": 1, "label": "4K", "value": 250, "tone": "data" }]
+      }
+    },
+    {
+      "say": [
+        "By default, NDI is unicast. Each receiver gets a copy of its own, straight from the source.",
+        "For two receivers, that is simple and good.",
+        "With five receivers of a 4K source, the source must send 1250 megabits. Its port of one gigabit is too small."
+      ],
+      "see": {
+        "type": "bars",
+        "max": 1250,
+        "unit": "Mbps",
+        "note": "One 4K source, on a port of 1000 Mbps",
+        "items": [{ "at": 2, "label": "2 receivers", "value": 500, "tone": "reply" }, { "at": 3, "label": "5 receivers", "value": 1250, "tone": "ask" }]
+      }
+    },
+    {
+      "say": [
+        "With multicast, the source sends the stream only once.",
+        "You turn it on in the settings of the source.",
+        "But then the network must do its part: IGMP snooping on every switch, and one querier in the VLAN.",
+        "Without snooping, the stream goes to every port. Without a querier, the pictures freeze after some minutes."
+      ],
+      "see": {
+        "type": "table",
+        "title": "Which one?",
+        "head": ["", "Unicast", "Multicast"],
+        "rows": [
+          { "at": 1, "cells": ["The source sends", "a copy for each receiver", "one stream"] },
+          { "at": 3, "cells": ["The network needs", "nothing special", "snooping and a querier"] },
+          { "at": 1, "cells": ["Good for", "a few receivers", "many receivers"], "tone": "reply" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "So keep two questions for NDI.",
+        "Can it find the source? Then think of the VLAN, mDNS, and the discovery server.",
+        "Can the picture get through? Then count the copies, and look at the port of the source first."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Two questions",
+        "items": [
+          { "at": 2, "term": "Find", "text": "VLAN, mDNS, discovery server" },
+          { "at": 3, "term": "Send", "text": "Copies, port speed, snooping, querier" }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "Why does mDNS not find a camera in another VLAN?",
+      "options": ["The camera is too far away", "The question goes to a local multicast address, and routers do not pass it on", "mDNS works only with Wi-Fi"],
+      "answer": 1,
+      "why": "It stays inside the VLAN. A discovery server solves this."
+    },
+    {
+      "q": "A source uses the discovery server. A receiver still uses mDNS. What happens?",
+      "options": ["The receiver does not find the source", "Both work as before", "The picture gets smaller"],
+      "answer": 0,
+      "why": "The source does not answer mDNS any more. Give the server to all devices."
+    },
+    {
+      "q": "Twenty screens show the same NDI camera. What is the best choice?",
+      "options": ["A longer cable", "Unicast, twenty copies", "Multicast, with snooping and a querier"],
+      "answer": 2,
+      "why": "The camera then sends the stream only once."
+    }
+  ]
+}

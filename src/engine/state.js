@@ -30,8 +30,11 @@ function makeSwitch(spec) {
       ...(spec.qos && { trust: 'dot1p', strict: [], eee: (spec.qos.eee || []).flatMap(expandPorts).includes(name) }),
       ...(spec.avb && { msrp: (spec.avb.ports || []).flatMap(expandPorts).includes(name) }),
       ...(spec.stp && { edge: false, guarded: false, lag: null }),
-      ...(spec.poe && { poe: { on: true, limitType: 'class', limit: MAX_POE } }) };
+      ...(spec.poe && !(spec.fast || []).flatMap(expandPorts).includes(name) && { poe: { on: true, limitType: 'class', limit: MAX_POE, ...(spec.poe.budget && { priority: 'low' }) } }),
+      ...(spec.fast && { fixed: 0 }) };
   }
+  // fast: the 10G ports. In these missions, the speed of a port can be set.
+  for (const p of (spec.fast || []).flatMap(expandPorts)) ports[p].speed = 10000;
   // The LAGs. They are ports too: VLANs, joins and traffic belong to the LAG, not to its members.
   if (spec.stp && !spec.guest) for (const n of [1, 2]) {
     const { ports: members = [], ...conf } = spec.lags?.[n] || {};
@@ -48,7 +51,7 @@ function makeSwitch(spec) {
   // ready: ports that already trust DSCP and serve queues 5 and 6 first
   for (const p of (spec.qos?.ready || []).flatMap(expandPorts)) Object.assign(ports[p], { trust: 'ip-dscp', strict: [5, 6] });
   return { name: spec.name, model: spec.model, ports, vlans, igmp: clone(spec.igmp), ...(spec.mgmt && { mgmt: clone(spec.mgmt) }),
-    ...(spec.version && { version: spec.version }), ...(spec.mac && { mac: spec.mac }),
+    ...(spec.poe && spec.poe.budget && { power: { budget: spec.poe.budget, threshold: 90 } }), ...(spec.version && { version: spec.version }), ...(spec.mac && { mac: spec.mac }),
     ...(spec.stp && { stp: { on: true, priority: 32768, guard: false, ...clone(spec.stp) } }), ...(spec.guest && { guest: true }),
     ...(spec.l3 && { l3: newL3(clone(spec.l3)) }), ...(spec.ptp && { ptp: { on: spec.ptp.on !== false } }),
     ...(spec.qos && { qos: { trust: 'dot1p', strict: [], queues: Object.assign(newQueues(), spec.qos.queues) } }), ...(spec.avb && { avb: { as: !!spec.avb.as, msrp: !!spec.avb.msrp } }) };
@@ -94,9 +97,9 @@ function sameShape(got, model) {
 }
 export function usableLab(got, model) {
   if (!sameShape(got, model) || got.now < 0) return false;
+  const good = end => Array.isArray(end) && Object.hasOwn(got.switches, end[0]) && Object.hasOwn(got.switches[end[0]].ports, end[1]);
+  if (got.links.length !== model.links.length || !got.links.every(l => l && good(l.a) && good(l.b))) return false;
   if (model.tree) {
-    const good = end => Array.isArray(end) && Object.hasOwn(got.switches, end[0]) && Object.hasOwn(got.switches[end[0]].ports, end[1]);
-    if (got.links.length !== model.links.length || !got.links.every(l => l && good(l.a) && good(l.b))) return false;
     if (Object.values(got.switches).some(s => Object.values(s.ports).some(p => p.lag && !Object.hasOwn(s.ports, p.lag)))) return false;
     refreshTree(got);
   }

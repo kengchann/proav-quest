@@ -1,0 +1,305 @@
+{
+  "id": 806,
+  "rev": 1,
+  "chapter": "video-wall",
+  "title": "The video wall",
+  "boss": true,
+  "xp": 150,
+  "story": [
+    "17:30. Opening night of the big wall. Four pictures on the wall, one NDI camera for five rooms, and the mayor arrives at seven.",
+    "The wall breaks up. One quarter of it is black. The camera picture is full of blocks, and the balcony does not even find the camera.",
+    "\"It must be one big fault,\" says the owner. It is not. Count, one thing at a time."
+  ],
+  "facts": [
+    "FOH-SW1 and WALL-SW2 are joined by port 0/11, with modules of 10 Gbps. Video is in VLAN 20, NDI in VLAN 40, the office in VLAN 10.",
+    "ENC-1 to ENC-4 send 400 Mbps each, to DEC-1 to DEC-4 at the wall. The decoders get their power from WALL-SW2, 12 W each.",
+    "SIGN-1 and SIGN-2 are advertising screens, 14 W each. They are nice, but not important. The PoE budget of WALL-SW2 is 65 W.",
+    "CAM-1 is an NDI camera of 300 Mbps, on a port of 1 Gbps. ROOM-1 to ROOM-5 watch it. No discovery server is used.",
+    "A querier is running for VLAN 20 and VLAN 40."
+  ],
+  "setup": {
+    "clock": "17:30",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/12",
+        "speed": 1000,
+        "vlans": { "10": "Office", "20": "AV-Video", "40": "NDI" },
+        "access": { "20": ["0/1-0/4"], "40": ["0/5-0/8"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            },
+            "40": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20, 40] }
+        },
+        "fast": ["0/11-0/12"],
+        "portConfig": { "0/11": { "member": [1, 10, 20, 40], "tagged": [10, 20, 40], "fixed": 1000 } }
+      },
+      {
+        "name": "WALL-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/12",
+        "speed": 1000,
+        "vlans": { "10": "Office", "20": "AV-Video", "40": "NDI" },
+        "access": { "10": ["0/1-0/2", "0/9"], "20": ["0/3-0/6"], "40": ["0/7-0/8"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            },
+            "40": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.20.0.2", "interval": 60, "vlans": [20, 40] }
+        },
+        "fast": ["0/11-0/12"],
+        "poe": { "budget": 65000 },
+        "portConfig": { "0/11": { "member": [1, 10, 20, 40], "tagged": [10, 20, 40], "fixed": 1000 } }
+      }
+    ],
+    "links": [{ "a": ["FOH-SW1", "0/11"], "b": ["WALL-SW2", "0/11"] }],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:80:00:00:20:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 400 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "WALL-SW2",
+        "port": "0/3",
+        "ip": "10.20.0.21",
+        "mac": "02:80:00:00:20:21",
+        "wants": "239.1.1.1",
+        "screen": "Wall, top left",
+        "power": { "mw": 12000, "class": 4 }
+      },
+      {
+        "name": "ENC-2",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/2",
+        "ip": "10.20.0.12",
+        "mac": "02:80:00:00:20:12",
+        "sends": [{ "group": "239.1.1.2", "mbps": 400 }]
+      },
+      {
+        "name": "DEC-2",
+        "kind": "decoder",
+        "sw": "WALL-SW2",
+        "port": "0/4",
+        "ip": "10.20.0.22",
+        "mac": "02:80:00:00:20:22",
+        "wants": "239.1.1.2",
+        "screen": "Wall, top right",
+        "power": { "mw": 12000, "class": 4 }
+      },
+      {
+        "name": "ENC-3",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/3",
+        "ip": "10.20.0.13",
+        "mac": "02:80:00:00:20:13",
+        "sends": [{ "group": "239.1.1.3", "mbps": 400 }]
+      },
+      {
+        "name": "DEC-3",
+        "kind": "decoder",
+        "sw": "WALL-SW2",
+        "port": "0/5",
+        "ip": "10.20.0.23",
+        "mac": "02:80:00:00:20:23",
+        "wants": "239.1.1.3",
+        "screen": "Wall, bottom left",
+        "power": { "mw": 12000, "class": 4 }
+      },
+      {
+        "name": "ENC-4",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/4",
+        "ip": "10.20.0.14",
+        "mac": "02:80:00:00:20:14",
+        "sends": [{ "group": "239.1.1.4", "mbps": 400 }]
+      },
+      {
+        "name": "DEC-4",
+        "kind": "decoder",
+        "sw": "WALL-SW2",
+        "port": "0/6",
+        "ip": "10.20.0.24",
+        "mac": "02:80:00:00:20:24",
+        "wants": "239.1.1.4",
+        "screen": "Wall, bottom right",
+        "power": { "mw": 12000, "class": 4 }
+      },
+      {
+        "name": "SIGN-1",
+        "kind": "display",
+        "sw": "WALL-SW2",
+        "port": "0/1",
+        "ip": "10.10.0.71",
+        "mac": "02:80:00:00:10:71",
+        "screen": "Advertising 1",
+        "power": { "mw": 14000, "class": 4 }
+      },
+      {
+        "name": "SIGN-2",
+        "kind": "display",
+        "sw": "WALL-SW2",
+        "port": "0/2",
+        "ip": "10.10.0.72",
+        "mac": "02:80:00:00:10:72",
+        "screen": "Advertising 2",
+        "power": { "mw": 14000, "class": 4 }
+      },
+      {
+        "name": "CAM-1",
+        "kind": "camera",
+        "sw": "FOH-SW1",
+        "port": "0/5",
+        "ip": "10.40.0.11",
+        "mac": "02:80:00:00:40:11",
+        "ndi": { "mbps": 300, "group": "", "server": "" }
+      },
+      {
+        "name": "ROOM-1",
+        "kind": "display",
+        "sw": "FOH-SW1",
+        "port": "0/6",
+        "ip": "10.40.0.21",
+        "mac": "02:80:00:00:40:21",
+        "views": "CAM-1",
+        "ndi": { "server": "" },
+        "screen": "Director"
+      },
+      {
+        "name": "ROOM-2",
+        "kind": "display",
+        "sw": "FOH-SW1",
+        "port": "0/7",
+        "ip": "10.40.0.22",
+        "mac": "02:80:00:00:40:22",
+        "views": "CAM-1",
+        "ndi": { "server": "" },
+        "screen": "Dressing room"
+      },
+      {
+        "name": "ROOM-3",
+        "kind": "display",
+        "sw": "WALL-SW2",
+        "port": "0/7",
+        "ip": "10.40.0.23",
+        "mac": "02:80:00:00:40:23",
+        "views": "CAM-1",
+        "ndi": { "server": "" },
+        "screen": "Foyer"
+      },
+      {
+        "name": "ROOM-4",
+        "kind": "display",
+        "sw": "WALL-SW2",
+        "port": "0/8",
+        "ip": "10.40.0.24",
+        "mac": "02:80:00:00:40:24",
+        "views": "CAM-1",
+        "ndi": { "server": "" },
+        "screen": "Bar"
+      },
+      {
+        "name": "ROOM-5",
+        "kind": "display",
+        "sw": "WALL-SW2",
+        "port": "0/9",
+        "ip": "10.40.0.25",
+        "mac": "02:80:00:00:40:25",
+        "views": "CAM-1",
+        "ndi": { "server": "" },
+        "screen": "Balcony"
+      }
+    ]
+  },
+  "goals": [
+    { "type": "poweredup", "text": "All four decoders of the wall have power", "names": ["DEC-1", "DEC-2", "DEC-3", "DEC-4"] },
+    { "type": "fastlink", "text": "The link between the two switches runs at 10 Gbps", "between": ["FOH-SW1", "WALL-SW2"], "speed": 10000 },
+    { "type": "held", "text": "The wall and all five rooms play for 15 minutes without a break", "minutes": 15 }
+  ],
+  "commands": [
+    "streams",
+    "ndi",
+    "enable",
+    "show port all",
+    "connect WALL-SW2",
+    "enable",
+    "show poe",
+    "show vlan port all",
+    "configure",
+    "interface 0/3-0/6",
+    "poe priority high",
+    "exit",
+    "interface 0/11",
+    "speed auto",
+    "setndi CAM-1 mode multicast",
+    "wait 15m"
+  ],
+  "hints": [
+    "Four questions. Does every device have power? How fast is the uplink, and how fast could it be? How many copies does the camera send? And in which VLAN is ROOM-5?",
+    "There are four faults. The PoE budget of WALL-SW2 ends before DEC-4. Port 0/11 is set to 1000 Mbps at both ends. The camera sends one copy to each room. And port 0/9 of WALL-SW2, with ROOM-5, is in VLAN 10.",
+    "WALL-SW2: in Config mode, `interface 0/3-0/6`, `poe priority high`, `exit`. Then `interface 0/11`, `speed auto`, `exit`, and the same on FOH-SW1. Then `interface 0/9`, `vlan participation include 40`, `vlan pvid 40`. Last, on any switch, `setndi CAM-1 mode multicast` and `wait 15m`."
+  ],
+  "debrief": [
+    "Four faults, and all of them were sums that did not work out, or a device in the wrong place. The power: 76 W needed, 65 W there. The uplink: more than 2000 Mbps on 1000. The camera port: copies of 300 Mbps on 1000. And a room in the wrong VLAN, where mDNS does not reach.",
+    "One advertising screen is dark now. The switch cannot give more power than it has. Tell the customer, and offer a bigger switch or an extra power supply.",
+    "Your list for every video wall: the size of one stream, the number of streams on each uplink, the copies at the source, the watts of every device. Four sums on one sheet of paper, before the truck leaves."
+  ],
+  "askCustomer": ["Which streams go to which screens at the same time, and how big is each one?", "Which screens may go dark if there is not enough power?"]
+}

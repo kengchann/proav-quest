@@ -1,0 +1,177 @@
+{
+  "id": 804,
+  "rev": 1,
+  "chapter": "video-wall",
+  "title": "Five copies of one camera",
+  "xp": 100,
+  "story": [
+    "18:40. One NDI camera, one stage, and everybody wants to see it. The first four rooms had a perfect picture. Then the director turned on the screen in the fifth room.",
+    "Now all five break up. \"The uplink is 10 gigabit!\" says the director. \"We just paid for it!\"",
+    "The uplink is fine. Look at the other end of the story: the small port where the camera is."
+  ],
+  "facts": [
+    "CAM-1 is a 4K camera on FOH-SW1, port 0/1, a port of 1 Gbps. One stream is about 250 Mbps.",
+    "By default, NDI is unicast: the camera sends one copy to each receiver.",
+    "FOH-SW1 and WALL-SW2 are joined by a link of 10 Gbps. IGMP snooping is on in VLAN 40 on both switches.",
+    "`ndi` shows how many copies the camera sends. `setndi CAM-1 mode multicast` changes it.",
+    "Multicast needs a querier. You know why from chapter 3."
+  ],
+  "setup": {
+    "clock": "18:40",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/12",
+        "speed": 1000,
+        "vlans": { "10": "Office", "20": "AV-Video", "40": "NDI" },
+        "access": { "40": ["0/1-0/8"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "40": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.40.0.1", "interval": 60, "vlans": [] }
+        },
+        "fast": ["0/11-0/12"],
+        "portConfig": { "0/11": { "member": [1, 10, 20, 40], "tagged": [10, 20, 40] } }
+      },
+      {
+        "name": "WALL-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/12",
+        "speed": 1000,
+        "vlans": { "10": "Office", "20": "AV-Video", "40": "NDI" },
+        "access": { "40": ["0/1-0/8"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "40": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.40.0.2", "interval": 60, "vlans": [] }
+        },
+        "fast": ["0/11-0/12"],
+        "portConfig": { "0/11": { "member": [1, 10, 20, 40], "tagged": [10, 20, 40] } }
+      }
+    ],
+    "links": [{ "a": ["FOH-SW1", "0/11"], "b": ["WALL-SW2", "0/11"] }],
+    "endpoints": [
+      {
+        "name": "CAM-1",
+        "kind": "camera",
+        "sw": "FOH-SW1",
+        "port": "0/1",
+        "ip": "10.40.0.11",
+        "mac": "02:80:00:00:40:11",
+        "ndi": { "mbps": 250, "group": "", "server": "" }
+      },
+      {
+        "name": "ROOM-1",
+        "kind": "display",
+        "sw": "FOH-SW1",
+        "port": "0/2",
+        "ip": "10.40.0.21",
+        "mac": "02:80:00:00:40:21",
+        "views": "CAM-1",
+        "ndi": { "server": "" },
+        "screen": "Director"
+      },
+      {
+        "name": "ROOM-2",
+        "kind": "display",
+        "sw": "FOH-SW1",
+        "port": "0/3",
+        "ip": "10.40.0.22",
+        "mac": "02:80:00:00:40:22",
+        "views": "CAM-1",
+        "ndi": { "server": "" },
+        "screen": "Dressing room"
+      },
+      {
+        "name": "ROOM-3",
+        "kind": "display",
+        "sw": "WALL-SW2",
+        "port": "0/1",
+        "ip": "10.40.0.23",
+        "mac": "02:80:00:00:40:23",
+        "views": "CAM-1",
+        "ndi": { "server": "" },
+        "screen": "Foyer"
+      },
+      {
+        "name": "ROOM-4",
+        "kind": "display",
+        "sw": "WALL-SW2",
+        "port": "0/2",
+        "ip": "10.40.0.24",
+        "mac": "02:80:00:00:40:24",
+        "views": "CAM-1",
+        "ndi": { "server": "" },
+        "screen": "Bar"
+      },
+      {
+        "name": "ROOM-5",
+        "kind": "display",
+        "sw": "WALL-SW2",
+        "port": "0/3",
+        "ip": "10.40.0.25",
+        "mac": "02:80:00:00:40:25",
+        "views": "CAM-1",
+        "ndi": { "server": "" },
+        "screen": "Balcony"
+      }
+    ]
+  },
+  "goals": [
+    { "type": "answer", "text": "Send how many Mbps the camera needs for five copies", "value": "1250" },
+    { "type": "querier", "text": "A querier is running for VLAN 40", "vlan": 40 },
+    { "type": "held", "text": "All five screens play for 10 minutes without a break", "minutes": 10 }
+  ],
+  "commands": [
+    "streams",
+    "ndi",
+    "enable",
+    "show interface 0/1",
+    "setndi CAM-1 mode multicast",
+    "show igmpsnooping querier",
+    "configure",
+    "set igmp querier",
+    "exit",
+    "vlan database",
+    "set igmp querier 40",
+    "wait 10m"
+  ],
+  "hints": [
+    "Five copies of 250 Mbps. Compare the sum with the port of the camera. Type submit and the sum.",
+    "One multicast stream is enough for all five. But without a querier, the switches forget after some minutes who wants it. Turn a querier on, on one switch, for the switch and for VLAN 40.",
+    "`submit 1250`, `setndi CAM-1 mode multicast`, `enable`, `configure`, `set igmp querier`, `exit`, `vlan database`, `set igmp querier 40`, `wait 10m`."
+  ],
+  "debrief": [
+    "With unicast, the camera sends the same picture again for every receiver. Four copies are 1000 Mbps, and the port is completely full. The fifth one is too much. No uplink can help, because the traffic jam is at the camera.",
+    "With multicast, the camera sends one stream, and the switches make the copies. Then snooping and a querier must work, on every switch along the way. Without them, multicast is worse than unicast.",
+    "So for one or two receivers, unicast is simple and good. For many receivers of the same source, use multicast."
+  ],
+  "askCustomer": ["How many receivers watch the same NDI source at the same time?", "Is NDI set to unicast or to multicast, and is there a querier?"]
+}

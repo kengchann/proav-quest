@@ -49,6 +49,12 @@ Nothing here has been tried on a real switch. When you try something, write down
 | 38 | `dot1as` in Config mode is enough, and all ports take part (705) | p. 887 has only the global form. The table on p. 894 shows a mode for each port |
 | 39 | The VLAN for AVB must be on the ports and uplinks by hand (705) | The default VLAN for AVB streams is 2 (p. 913). Whether the switch adds it to the ports by itself, for example with MVRP, is not checked |
 | 40 | An M4250 can need a licence or a special firmware for AVB | Not found in the CLI manual. Check the data sheet |
+| 41 | Two ends with different speed settings still have a link, at the slower speed (802, 806) | The manual does not say (p. 485). On real 10G SFP+ links, different settings often mean no link at all. The debrief of 802 says so |
+| 42 | `speed auto` on an SFP+ port gives 10G with a 10G module (802, 806) | Auto-negotiation is the default (p. 485). Which speeds an SFP+ port takes depends on the module and the model |
+| 43 | A device that needs more power than is left goes dark, and the switch gives power again in the order of the priorities (805, 806) | p. 1477 describes only a new device on a port with a higher priority. What happens when devices that are already on need more power is not described |
+| 44 | A device with a smaller need may still start when a bigger one did not fit (805, 806) | Not in the manual |
+| 45 | `show poe port info` shows Other Fault and Power Denied for a port without enough power (805, 806) | Only "Power Denied Counter" is in the example (p. 1484). The words in the table are a guess |
+| 46 | The names Critical, High and Medium in `show poe port configuration` | Only "Low" is in the example (p. 1482) |
 
 Some settings are **on by default** on a real switch, and the missions say that they are off: IGMP Plus (p. 778), fast leave auto-assignment (p. 771), Auto-Trunk (p. 539), Auto-LAG (p. 669), proxy ARP (p. 920, mission 502), broadcast storm control (p. 655) and the PTP transparent clock (p. 594, missions 602, 603 and 606). With them on, several of these faults would not happen in the first place.
 
@@ -113,6 +119,10 @@ The manual disagrees with itself in two places:
 | Layout of `show green-mode`, `show dot1as summary`, `show msrp summary` and `show msrp interface summary`: the manual has an example of each | 448, 449, 892, 915 |
 | The prompts `(Interface vlan 40)#` and `(Config-dhcp-pool)#` | 20 to 22 |
 | Layout of `show igmpsnooping <vlan>`, `show igmpsnooping fast-leave`, `show igmpsnooping group` (with its Timeout column) and `show port all`: the manual has an example of each | 781, 782, 783, 487 |
+| `speed auto`, `speed {10G, 1000, 100} full-duplex` | 485 |
+| `poe priority {crit, high, medium, low}`, default low, and the lower port number first | 1477 |
+| `poe usagethreshold`, default 90, M4250 form without a unit | 1479 |
+| `show poe`, `show poe port configuration` | 1480 to 1482 |
 
 ## 3. Output with no example in the manual
 
@@ -155,7 +165,7 @@ These are choices, not claims about the switch. Later missions rely on them.
 | Snooping per port | `set igmp interfacemode` is not in the game yet | none |
 | Two devices on one port | The unmanaged switch between them passes everything on and adds no delay or limit of its own | 304, 306 |
 | Tags and devices | A port that tags a VLAN does not work for a normal device in that VLAN | 201 to 205 |
-| PoE budget | Only the limit of each port counts, not the total of the switch. Voltage is always 54 V | 104, 105 |
+| PoE limit of a port | In 104 and 105, only the limit of each port counts, not the total of the switch. Voltage is always 54 V | 104, 105 |
 | LLDP | Only switches send it, and it is on. On a real port, sending is off by default (p. 819) | 105 |
 | MAC address table | A device is in the table as soon as it has a link, and never ages out. The switch's own address and addresses behind an uplink are not shown | 102, 105, 202 |
 | Overload | A port over its speed breaks up every stream on it | 303, 306 |
@@ -185,6 +195,13 @@ These are choices, not claims about the switch. Later missions rely on them.
 | Copy jobs | A copy takes all the room that is left at 940 Mbps, in one direction. It never slows down the sound that goes first | 702 to 706 |
 | AVB | A stream plays when every switch has 802.1AS and MSRP on, and both ports of the way too. The limit of 75% is not simulated, and the clock has no leader | 705 |
 | `sounds` | A command of the game. Real apps show the DSCP marks in their documentation, not in a list | 701 to 706 |
+| Speed of a link | The slower end counts. 1G ports cannot be set above 1000 | 801, 802, 806 |
+| `patch` | A command of the game. It moves one end of the cable between two switches, and brings the right SFP+ module | 801, 802, 804, 806 |
+| Too many streams | Every stream on a port above its speed breaks up at once. The headroom of about 25% in the texts is a planning rule, not a limit of the game | 801 to 806 |
+| PoE budget | Worked out again at once after every change: highest priority first, then the lower port number, until the threshold is reached. The other PoE missions (104, 105) have no budget | 805, 806 |
+| NDI: finding | mDNS works inside one VLAN, also when snooping is on. A source with a server does not answer mDNS. A receiver that loses its source loses the picture at once. On real devices, a running picture often continues | 803, 806 |
+| NDI: sending | One unicast copy for each receiver, at a fixed bit rate, or one multicast stream. The game does not simulate the return traffic, such as tally and control | 803, 804, 806 |
+| `ndi` and `setndi` | Commands of the game. On real devices, these settings are in the app or on the web page of the device | 803, 804, 806 |
 | Untagged frames from a device | They enter the port's PVID, but only if the port is a member of that VLAN | 202, 306 |
 
 ## 5. Wording that is the game's own
@@ -221,6 +238,14 @@ Not settled:
   - Latency of 1 ms by default, enough for up to 10 hops: [Audinate](https://dev.audinate.com/GA/dante-controller/userguide/webhelp/content/latency.htm).
   - AVB books up to 75% of a link: [Luminex](https://support.luminex.be/portal/en/kb/articles/avb-terms-and-definitions), and the default of 75 for class A in the manual (p. 914). Milan as rules on top of AVB: [Meyer Sound](https://docs.meyersound.com/products/en/avb-and-milan-overview.html).
   - Not confirmed by a source: that a switch without AVB on the way means no sound at all. It follows from how MSRP books on each switch.
+- **Video, NDI and PoE lectures.** Checked on the web in December 2026:
+  - NDI for 4K at 60 frames per second: up to about 250 Mbps, and each unicast receiver gets its own copy: [NDI](https://docs.ndi.video/all/developing-with-ndi/ndi-certified/certification-process/testing-methods/network-switch). Full HD at about 125 Mbps, and 250 to 300 for 4K: [NDI community](https://community.ndi.video/course/view.php?id=36). Other sources give 100 to 150 for Full HD.
+  - mDNS uses 224.0.0.251 and stays in the local network, and a source with a discovery server does not answer mDNS: [NDI, mDNS](https://docs.ndi.video/all/getting-started/white-paper/discovery-and-registration/mdns), [NDI, discovery](https://docs.ndi.video/all/getting-started/white-paper/discovery-and-registration/discovery-service).
+  - Multicast NDI needs IGMP snooping and a querier: [NDI, multicast](https://docs.ndi.video/all/getting-started/white-paper/multicast).
+  - 4K60 on 10G systems needs only light compression: [Christie](https://christiedigital.com:443/globalassets/help-center/whitepapers/documents/uncompromised-av-over-ip-experience.pdf). That 1G systems use between 400 and 700 Mbps for one stream is an example, not a value from a source.
+  - PoE standards, 15.4, 30, 60 and 90 W at the switch: [NETGEAR](https://kb.netgear.com/209/What-is-PoE-Power-over-Ethernet).
+  - The budgets of 110 W and 65 W in the missions are made up. They are not the values of a real model.
+  - Not from a source: planning a link to about three quarters. It is a common habit.
 - **Default type of a new LAG.** Page 683 says in its text that a new port-channel is static, and lists "Default: Disabled" for static mode right below. The lecture only says to check the type.
 - **General facts** (how STP, RSTP, LACP, OSPF, NAT, QoS and Wi-Fi work) come from general knowledge. STP timers, RSTP port states, one flow per LAG member, DSCP and CoS ranges, longest prefix match and the 2.4 GHz channels were also checked against vendor documentation. The rest was not.
 - **Recovery time of RSTP** ("often less than a second, up to a few seconds") depends on the network.

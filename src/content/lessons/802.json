@@ -1,0 +1,55 @@
+{
+  "mission": 802,
+  "title": "How fast is it really?",
+  "scenes": [
+    {
+      "say": "A port has a highest speed. But the speed right now can be lower. It depends on both ends, on the module, and on the settings.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "What decides the speed",
+          "items": [
+            { "term": "The port", "text": "what it can do" },
+            { "term": "The module or cable", "text": "what it can carry" },
+            { "term": "The other end", "text": "it must agree" },
+            { "term": "The setting", "text": "automatic, or fixed by hand" }
+          ]
+        }
+      }
+    },
+    {
+      "say": "Read two columns in the port list. Physical Mode is the setting. Physical Status is the result.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Port", "Physical Mode", "Physical Status"],
+          "rows": [{ "cells": ["0/11", "Auto", "10G Full"], "tone": "reply" }, { "cells": ["0/11", "1000 Full", "1000 Full"], "tone": "ask" }]
+        }
+      },
+      "try": "show port all"
+    },
+    {
+      "say": "With auto-negotiation, the ports choose the best speed that both can do. On an M4250, that is the default, and the command is speed auto.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "In Interface Config mode",
+          "items": [
+            { "term": "speed auto", "text": "the ports agree by themselves" },
+            { "term": "speed 10G full-duplex", "text": "fixed by hand, on both ends" }
+          ]
+        }
+      },
+      "try": "speed auto"
+    }
+  ],
+  "quiz": {
+    "q": "A 10-gigabit port shows \"1000 Full\" under Physical Status. What does it mean?",
+    "options": ["The port is broken", "The link runs at 1 Gbps now", "1000 devices are connected"],
+    "answer": 1,
+    "why": "The status is the speed right now. Look at the setting, the module and the other end to find out why."
+  }
+}

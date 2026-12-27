@@ -9,7 +9,8 @@ import { refreshTree, cableAt, activeMembers, roleOf } from './tree.js';
 import { snoops, spread } from './spread.js';
 import { groupsOf, timing } from './clock.js';
 import { copying, hearing } from './audio.js';
-import { endpointsAt, linkAt, portUp, hasLink, carries, vlanOf, reach, reachFrom } from './reach.js';
+import { ndiLoad, copiesOut, finds } from './video.js';
+import { endpointsAt, linkAt, portUp, hasLink, carries, vlanOf, reach, reachFrom, portRate } from './reach.js';
 import { leaseAll, forget, routerTalks, routerQueriers } from './routing.js';
 
 const DEFAULT_QUERY_INTERVAL = 60;
@@ -62,7 +63,7 @@ function settle(lab) {
   lab.memberships = lab.memberships.filter(m => m.expires > lab.now && snoops(lab.switches[m.sw], m.vlan) && carries(lab, m.sw, m.port, m.vlan));
   return caught;
 }
-const speedOf = (lab, sw, port) => port.startsWith('lag') ? activeMembers(lab, sw, port).reduce((sum, p) => sum + lab.switches[sw].ports[p].speed, 0) : lab.switches[sw].ports[port].speed;
+const speedOf = (lab, sw, port) => port.startsWith('lag') ? activeMembers(lab, sw, port).reduce((sum, p) => sum + lab.switches[sw].ports[p].speed, 0) : portRate(lab, sw, port);
 
 // Where every stream goes right now: load on each port, and the status each receiver sees.
 export function evaluate(lab) {
@@ -72,10 +73,11 @@ export function evaluate(lab) {
     for (const k of way.hops) load[k] = (load[k] || 0) + s.mbps;
     for (const [name, g] of Object.entries(way.got)) got[name + '|' + s.group] = g;
   }
+  const watching = ndiLoad(lab, load);
   // A storm fills every port that has a link.
   const storm = lab.tree ? lab.tree.storm : [];
   for (const sw of storm) for (const port of Object.keys(lab.switches[sw].ports)) if (portUp(lab, sw, port)) load[sw + '|' + port] = speedOf(lab, sw, port);
-  const full = key => { const [sw, port] = key.split('|'); return load[key] > lab.switches[sw].ports[port].speed; };
+  const full = key => { const [sw, port] = key.split('|'); return load[key] > (port.startsWith('lag') ? lab.switches[sw].ports[port].speed : portRate(lab, sw, port)); };
   const streams = lab.endpoints.filter(e => e.wants).map(ep => {
     const g = got[ep.name + '|' + ep.wants];
     let status = 'ok', reason = '';
@@ -86,8 +88,12 @@ export function evaluate(lab) {
     else if (g.flood) { status = 'flooding'; reason = 'snooping-off'; }
     return { receiver: ep.name, group: ep.wants, status, reason, ...(lab.tree && { route: g ? g.route : '' }) };
   });
+  for (const { viewer, src, way } of watching) {
+    const lost = !finds(lab, viewer), full1 = way && (copiesOut(lab, src) > portRate(lab, src.sw, src.port) || way.some(s => full(s.sw + '|' + s.to)));
+    streams.push({ receiver: viewer.name, group: src.name, status: !way ? 'none' : full1 ? 'degraded' : 'ok', reason: lost ? 'not-found' : !way ? 'not-forwarded' : full1 ? 'overload' : '' });
+  }
   // A laptop or touch panel only suffers from video that it never asked for.
-  const swamped = lab.endpoints.filter(e => !e.wants && !e.sends.length && load[e.sw + '|' + e.port] > 0).map(e => e.name);
+  const swamped = lab.endpoints.filter(e => !e.wants && !e.sends.length && !e.ndi && load[e.sw + '|' + e.port] > 0).map(e => e.name);
   const copies = copying(lab, load), clocks = timing(lab, load);
   return { streams, load, swamped, clocks, copies, sounds: [...clocks.filter(c => c.sound), ...hearing(lab, load)] };
 }
@@ -141,7 +147,7 @@ export function simulate(before, seconds = 0) {
 // What a port sends and receives right now, in Mbps. A port never moves more than its speed.
 export function rates(lab, sw, port) {
   const { load } = evaluate(lab), far = lab.tree && !port.startsWith('lag') ? cableAt(lab, sw, port) : linkAt(lab, sw, port), speed = speedOf(lab, sw, port);
-  const sent = endpointsAt(lab, sw, port).reduce((sum, e) => sum + e.sends.reduce((n, s) => n + s.mbps, 0), 0);
+  const sent = endpointsAt(lab, sw, port).reduce((sum, e) => sum + e.sends.reduce((n, s) => n + s.mbps, 0) + copiesOut(lab, e), 0);
   const cap = x => portUp(lab, sw, port) ? Math.min(x || 0, speed) : 0;
   return { tx: cap(load[sw + '|' + port]), rx: cap(far ? load[far[0] + '|' + far[1]] : sent) };
 }
@@ -198,5 +204,12 @@ export function moveEndpoint(lab, name, port) {
   if (ep.route) ep.route = '';
   if (ep.dhcp) forget(ep);                           // a new link: the device asks for an address again
   report(lab, ep);
+}
+// Somebody moves one end of a cable between two switches to another port. Everybody is asked again on the new link.
+export function repatch(lab, end, port) {
+  const [sw, old] = end, far = linkAt(lab, sw, old);
+  lab.memberships = lab.memberships.filter(m => !(m.sw === sw && m.port === old) && !(m.sw === far[0] && m.port === far[1]));
+  end[1] = port;
+  lab.endpoints.forEach(ep => report(lab, ep));
 }
 export function replugged(lab, sw, port) { endpointsAt(lab, sw, port).forEach(ep => report(lab, ep)); }

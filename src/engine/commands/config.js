@@ -2,6 +2,7 @@
 import { expandPorts, MAX_POE } from '../state.js';
 import { newQueues, QUEUES } from '../audio.js';
 import { replugged } from '../traffic.js';
+import { PRIORITIES, fed } from '../reach.js';
 import { newFace, newPool, sameNet, isHost } from '../ip.js';
 
 const mode = (m, ports = []) => ({ lab }) => { lab.console.mode = m; lab.console.ports = ports; return {}; };
@@ -25,6 +26,34 @@ const poePort = fn => (ctx, args) => {
   const err = fn && args.length && (args[0] < 3000 || args[0] > MAX_POE) && 'The limit goes from 3000 to ' + MAX_POE + ' milliwatts.';
   if (err) return { err };
   for (const p of ctx.lab.console.ports) { fn(ctx.sw.ports[p].poe, args[0]); replugged(ctx.lab, ctx.sw.name, p); }
+  return {};
+};
+// The PoE budget and the speed of a port: only where the mission has them.
+export const NO_BUDGET = { err: 'This mission does not simulate the PoE budget of the switch.' };
+// A device that gets power by this change starts, and asks for its video.
+const share = ({ lab, sw }, change) => {
+  const before = fed(lab, sw.name);
+  change();
+  for (const n of fed(lab, sw.name).filter(x => !before.includes(x))) replugged(lab, sw.name, lab.endpoints.find(e => e.name === n).port);
+  return {};
+};
+const priority = value => ctx => {
+  const { lab, sw } = ctx, { ports } = lab.console, bad = ports.find(p => !sw.ports[p].poe);
+  if (!sw.power) return NO_BUDGET;
+  if (bad) return { err: 'Port ' + bad + ' does not give power.' };
+  return share(ctx, () => ports.forEach(p => { sw.ports[p].poe.priority = value; }));
+};
+const usage = (ctx, [percent]) => {
+  if (!ctx.sw.power) return NO_BUDGET;
+  if (percent < 1 || percent > 100) return { err: 'The threshold goes from 1 to 100 percent.' };
+  return share(ctx, () => { ctx.sw.power.threshold = percent; });
+};
+const PORT_SPEEDS = { 100: 100, 1000: 1000, '10g': 10000 };
+const setSpeed = value => ctx => {
+  const { ports } = ctx.lab.console, slow = ports.find(p => value > ctx.sw.ports[p].speed);
+  if (ctx.sw.ports[ports[0]].fixed === undefined) return { err: 'This mission does not simulate the speed setting of a port.' };
+  if (slow) return { err: 'Port ' + slow + ' cannot do that. Its highest speed is ' + ctx.sw.ports[slow].speed + ' Mbps.' };
+  for (const p of ports) ctx.sw.ports[p].fixed = value;
   return {};
 };
 // Spanning tree and LAG commands: only where the mission has them.
@@ -230,6 +259,12 @@ export const CONFIG = [
   { modes: ['if'], words: 'poe power limit user-defined <mw>', about: 'The most power the port may give, in milliwatts: 15000 is 15 watts', run: poePort((p, mw) => { p.limitType = 'user'; p.limit = mw; }) },
   { modes: ['if'], words: 'poe power limit class-based', about: 'Let the class of the device decide the limit (the default)', run: poePort(p => { p.limitType = 'class'; p.limit = MAX_POE; }) },
   { modes: ['if'], words: 'no poe power limit', about: 'Back to the default limit', run: poePort(p => { p.limitType = 'class'; p.limit = MAX_POE; }) },
+  ...PRIORITIES.map(p => ({ modes: ['if'], words: 'poe priority ' + p, about: 'Who gets power when there is not enough for all: crit comes first, then high, medium and low', run: priority(p) })),
+  { modes: ['if'], words: 'no poe priority', about: 'Priority back to low, the default', run: priority('low') },
+  { modes: ['config'], words: 'poe usagethreshold <number>', about: 'How much of the PoE budget may be in use before the next device gets no power, in percent', run: usage },
+  { modes: ['config'], words: 'no poe usagethreshold', about: 'Threshold back to 90 percent', run: ctx => usage(ctx, [90]) },
+  { modes: ['if'], words: 'speed auto', about: 'Agree on the best speed with the other end (the default)', run: setSpeed(0) },
+  ...Object.keys(PORT_SPEEDS).map(s => ({ modes: ['if'], words: 'speed ' + s + ' full-duplex', about: 'Set the speed of the port by hand, without auto-negotiation', run: setSpeed(PORT_SPEEDS[s]) })),
   { modes: ['if'], words: 'shutdown', about: 'Turn the port off', run: eachPort(p => { p.admin = false; }) },
   { modes: ['if'], words: 'no shutdown', about: 'Turn the port on', run: eachPort((p, _, ctx, name) => { if (p.guarded) p.guarded = false; if (!p.admin) { p.admin = true; replugged(ctx.lab, ctx.sw.name, name); } }) }
 ];

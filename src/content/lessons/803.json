@@ -1,0 +1,80 @@
+{
+  "mission": 803,
+  "title": "How NDI finds a camera",
+  "scenes": [
+    {
+      "say": "NDI is a system for video on a normal network. Cameras, computers and screens find each other, and you pick a source from a list.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "c", "kind": "camera", "x": 130, "y": 110, "label": "NDI camera" },
+            { "id": "d", "kind": "camera", "x": 130, "y": 310, "label": "NDI camera" },
+            { "id": "s", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+            { "id": "p", "kind": "laptop", "x": 670, "y": 210, "label": "Vision mixer" }
+          ],
+          "links": [{ "a": "c", "b": "s" }, { "a": "d", "b": "s" }, { "a": "s", "b": "p" }],
+          "flows": [{ "path": ["c", "s", "p"], "text": "I am here" }, { "path": ["d", "s", "p"], "text": "I am here" }]
+        }
+      },
+      "try": "ndi"
+    },
+    {
+      "say": "For this list, NDI uses mDNS, multicast DNS. A device asks everybody in its VLAN: which sources are here? But this question never leaves the VLAN. A router does not pass it on.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "p", "kind": "laptop", "x": 110, "y": 210, "label": "Vision mixer", "sub": "VLAN 50" },
+            { "id": "r", "kind": "router", "x": 400, "y": 210, "label": "Router" },
+            { "id": "c", "kind": "camera", "x": 690, "y": 210, "label": "Camera", "sub": "VLAN 40" }
+          ],
+          "links": [{ "a": "p", "b": "r" }, { "a": "r", "b": "c" }],
+          "flows": [{ "path": ["p", "r"], "text": "who is here?", "tone": "ask" }],
+          "notes": [{ "x": 545, "y": 160, "text": "nothing arrives", "tone": "ask" }]
+        }
+      },
+      "try": "test MIX-1 CAM-1"
+    },
+    {
+      "say": "The answer is a discovery server. Every device gets its address. The camera says hello there, and the screens ask there. Now the VLAN does not matter.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "c", "kind": "camera", "x": 110, "y": 210, "label": "Camera" },
+            { "id": "d", "kind": "server", "x": 400, "y": 110, "label": "Discovery server" },
+            { "id": "p", "kind": "laptop", "x": 690, "y": 210, "label": "Vision mixer" }
+          ],
+          "links": [{ "a": "c", "b": "d" }, { "a": "d", "b": "p" }],
+          "flows": [{ "path": ["c", "d"], "text": "I am here" }, { "path": ["p", "d"], "text": "who is there?", "tone": "ask", "then": true }]
+        }
+      },
+      "try": "setndi CAM-1 server 10.50.0.5"
+    },
+    {
+      "say": "But be careful. A camera that uses the server does not answer mDNS any more. So give the server to all devices of the system.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Camera uses", "Screen uses", "Found?"],
+          "rows": [
+            { "cells": ["mDNS", "mDNS", "yes, in one VLAN"], "tone": "reply" },
+            { "cells": ["server", "server", "yes, in every VLAN"], "tone": "reply" },
+            { "cells": ["server", "mDNS", "no"], "tone": "ask" }
+          ]
+        }
+      }
+    }
+  ],
+  "quiz": {
+    "q": "A ping to the NDI camera works, but the camera is not in the list. What is a likely reason?",
+    "options": ["The camera has no power", "The cable is too long", "The camera is in another VLAN, and mDNS does not get there"],
+    "answer": 2,
+    "why": "To reach a device and to find it are two things. mDNS stays inside the VLAN."
+  }
+}

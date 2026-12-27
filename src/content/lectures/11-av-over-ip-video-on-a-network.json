@@ -4,9 +4,7 @@
   "part": "Part 3: From networks to ProAV",
   "title": "AV over IP: video on a network",
   "about": "Encoders, decoders, bandwidth, latency, jitter and packet loss.",
-  "before": [
-    303
-  ],
+  "before": [303, 801],
   "terms": [
     ["AV over IP", "Sending audio and video over a normal IP network."],
     ["Encoder", "Turns a video signal, such as HDMI, into network packets."],

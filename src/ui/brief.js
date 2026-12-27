@@ -30,7 +30,7 @@ function renderWall() {
       tile.append(mk('div', 'pic', ok ? '⇉' : '✕'), mk('b', '', e.screen), mk('span', '', e.name), mk('em', '', ok ? 'Copying' : 'Stopped'));
       return tile;
     }
-    if (!e.wants) {
+    if (!e.wants && !e.views) {
       const why = trouble(l, e), off = !hasLink(l, e) || !!why, slow = swamped.includes(e.name), tile = mk('div', 'disp panel' + (off || slow ? ' slow' : ''));
       tile.append(mk('div', 'pic', off ? '✕' : slow ? '…' : '✓'), mk('b', '', e.screen), mk('span', '', e.name), mk('em', '', !hasLink(l, e) ? 'No link' : why ? why[0].toUpperCase() + why.slice(1) : slow ? 'Crawling' : 'Working'));
       return tile;

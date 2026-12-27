@@ -1,0 +1,206 @@
+{
+  "id": 801,
+  "rev": 1,
+  "chapter": "video-wall",
+  "title": "Four pictures, one cable",
+  "xp": 100,
+  "story": [
+    "10:00. The Grand Meridian has a new video wall in the foyer: four big displays, and a different picture on each one.",
+    "With one display it looked perfect. With two, it was still perfect. Now all four are on, and all four break up into blocks.",
+    "\"So display number four is broken,\" says the installer. Before you send it back, do some simple maths."
+  ],
+  "facts": [
+    "FOH-SW1 and WALL-SW2 are joined by port 0/10, at both ends. It is a port of 1 Gbps, which is 1000 Mbps.",
+    "ENC-1 to ENC-4 are on FOH-SW1. Each one sends a stream of 400 Mbps.",
+    "Ports 0/11 and 0/12 of both switches are SFP+ ports of 10 Gbps. They are free, and already set up for the same VLANs.",
+    "`patch 0/10 0/11` moves the cable to the other switch from port 0/10 to port 0/11, at the switch you are on. The game brings the right SFP+ modules.",
+    "A link is only as fast as its slower end."
+  ],
+  "setup": {
+    "clock": "10:00",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/12",
+        "speed": 1000,
+        "vlans": { "10": "Office", "20": "AV-Video", "40": "NDI" },
+        "access": { "20": ["0/1-0/8"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            },
+            "40": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20, 40] }
+        },
+        "fast": ["0/11-0/12"],
+        "portConfig": {
+          "0/10": { "member": [1, 10, 20, 40], "tagged": [10, 20, 40] },
+          "0/11": { "member": [1, 10, 20, 40], "tagged": [10, 20, 40] },
+          "0/12": { "member": [1, 10, 20, 40], "tagged": [10, 20, 40] }
+        }
+      },
+      {
+        "name": "WALL-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/12",
+        "speed": 1000,
+        "vlans": { "10": "Office", "20": "AV-Video", "40": "NDI" },
+        "access": { "20": ["0/1-0/8"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            },
+            "40": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.20.0.2", "interval": 60, "vlans": [20, 40] }
+        },
+        "fast": ["0/11-0/12"],
+        "portConfig": {
+          "0/10": { "member": [1, 10, 20, 40], "tagged": [10, 20, 40] },
+          "0/11": { "member": [1, 10, 20, 40], "tagged": [10, 20, 40] },
+          "0/12": { "member": [1, 10, 20, 40], "tagged": [10, 20, 40] }
+        }
+      }
+    ],
+    "links": [{ "a": ["FOH-SW1", "0/10"], "b": ["WALL-SW2", "0/10"] }],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:80:00:00:20:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 400 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "WALL-SW2",
+        "port": "0/1",
+        "ip": "10.20.0.21",
+        "mac": "02:80:00:00:20:21",
+        "wants": "239.1.1.1",
+        "screen": "Wall, top left"
+      },
+      {
+        "name": "ENC-2",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/2",
+        "ip": "10.20.0.12",
+        "mac": "02:80:00:00:20:12",
+        "sends": [{ "group": "239.1.1.2", "mbps": 400 }]
+      },
+      {
+        "name": "DEC-2",
+        "kind": "decoder",
+        "sw": "WALL-SW2",
+        "port": "0/2",
+        "ip": "10.20.0.22",
+        "mac": "02:80:00:00:20:22",
+        "wants": "239.1.1.2",
+        "screen": "Wall, top right"
+      },
+      {
+        "name": "ENC-3",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/3",
+        "ip": "10.20.0.13",
+        "mac": "02:80:00:00:20:13",
+        "sends": [{ "group": "239.1.1.3", "mbps": 400 }]
+      },
+      {
+        "name": "DEC-3",
+        "kind": "decoder",
+        "sw": "WALL-SW2",
+        "port": "0/3",
+        "ip": "10.20.0.23",
+        "mac": "02:80:00:00:20:23",
+        "wants": "239.1.1.3",
+        "screen": "Wall, bottom left"
+      },
+      {
+        "name": "ENC-4",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/4",
+        "ip": "10.20.0.14",
+        "mac": "02:80:00:00:20:14",
+        "sends": [{ "group": "239.1.1.4", "mbps": 400 }]
+      },
+      {
+        "name": "DEC-4",
+        "kind": "decoder",
+        "sw": "WALL-SW2",
+        "port": "0/4",
+        "ip": "10.20.0.24",
+        "mac": "02:80:00:00:20:24",
+        "wants": "239.1.1.4",
+        "screen": "Wall, bottom right"
+      }
+    ]
+  },
+  "goals": [
+    { "type": "answer", "text": "Send how many Mbps the four streams need together", "value": "1600" },
+    { "type": "fastlink", "text": "The link between the two switches runs at 10 Gbps", "between": ["FOH-SW1", "WALL-SW2"], "speed": 10000 },
+    { "type": "held", "text": "All four displays play for 5 minutes without a break", "minutes": 5 }
+  ],
+  "commands": ["streams", "enable", "show interface 0/10", "show port all", "patch 0/10 0/11", "connect WALL-SW2", "wait 5m"],
+  "hints": [
+    "Four streams, 400 Mbps each. Add them up, and compare the result with the speed of port 0/10. Type submit and the sum.",
+    "The sum is 1600 Mbps, and port 0/10 can carry 1000. The free ports 0/11 and 0/12 can carry 10000. Move the cable at both ends.",
+    "`submit 1600`, `patch 0/10 0/11`, `connect WALL-SW2`, `patch 0/10 0/11`, `wait 5m`."
+  ],
+  "debrief": [
+    "Two streams need 800 Mbps, and they fit. Three need 1200, and they do not. The switch must drop packets, and it does not choose one stream: all of them lose some. So the display that \"broke\" the wall was the third one, and it was never broken.",
+    "A link of 10 Gbps carries all four and has a lot of room left. Look at the uplinks first. The ports of the devices carry one stream each, but an uplink carries the sum.",
+    "Do this maths before you buy the switches. Number of streams, times the size of one stream, plus some room for other traffic. Do not plan a link to be more than about three quarters full."
+  ],
+  "askCustomer": ["How many different streams must cross each uplink at the same time, and how big is one?", "Which ports join the switches, and how fast are they?"]
+}

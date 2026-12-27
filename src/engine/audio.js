@@ -1,6 +1,6 @@
 // Sound over the network: Dante and AES67, which need QoS, and AVB, which reserves its place. Also the big copy jobs
 // that compete with them. (Missions with PTP clocks use clock.js instead.) Simplifications are in docs/VERIFY.md.
-import { reachFrom, vlanOf, linkAt, hasLink, connected } from './reach.js';
+import { wayTo } from './reach.js';
 
 // The DSCP marks that each system gives to its packets: sound and clock.
 export const SYSTEMS = { dante: { label: 'Dante', sound: 46, clock: 56 }, aes67: { label: 'AES67', sound: 34, clock: 46 }, avb: { label: 'AVB' } };
@@ -8,19 +8,6 @@ export const QUEUES = 8, NORMAL_QUEUE = 1, FULL_LINK = 0.9;
 // The queue for each DSCP value on a new switch.
 export const newQueues = () => Array.from({ length: 64 }, (_, d) => d < 8 ? 1 : d < 24 ? 0 : d < 32 ? 1 : d < 48 ? 2 : 3);
 
-// The way from one device to another: each switch, with the port in and the port out. null if there is none.
-function wayTo(lab, a, b) {
-  if (!hasLink(lab, a) || !hasLink(lab, b) || !connected(lab, a, b)) return null;
-  const seen = reachFrom(lab, a), steps = [];
-  let at = seen.find(x => x.sw === b.sw && x.vlan === vlanOf(lab, b)), to = b.port;
-  for (;;) {
-    steps.unshift({ sw: at.sw, from: at.from, to });
-    if (at === seen[0]) return steps;
-    const [sw, port] = linkAt(lab, at.sw, at.from);
-    to = port;
-    at = seen.find(x => x.sw === sw);
-  }
-}
 // Only a port that trusts DSCP looks at the mark. All other packets go to the normal queue.
 const queueOf = (sw, port, dscp) => sw.ports[port].trust === 'ip-dscp' ? sw.qos.queues[dscp] : NORMAL_QUEUE;
 // Do sound and clock go before everything else at this switch?
