@@ -1,4 +1,5 @@
 // Finds mistakes in the content before it reaches the game. Returns a list of plain messages.
+import { checkUp, healthy } from '../src/engine/tickets.js';
 import { makeLab, expandPorts } from '../src/engine/state.js';
 import { simulate } from '../src/engine/traffic.js';
 import { GOALS, SCENE_TYPES } from '../src/engine/checks.js';
@@ -92,6 +93,20 @@ export function missionProblems(m, chapters) {
   return bad;
 }
 
+// A network for the lab. Its setup follows the rules of a mission, everything works, and every device has a place on the map.
+const EMPTY = { id: 1, rev: 1, title: 'x', xp: 1, chapter: 'x', story: ['x'], facts: ['x'], commands: ['x'], debrief: ['x'], hints: ['x', 'x', 'x'], askCustomer: ['x'], goals: [{ type: 'answer', text: 'x', value: 'x' }] };
+export function siteProblems(s, lectures) {
+  const bad = [], need = (ok, msg) => { if (!ok) bad.push(msg); };
+  need(/^[a-z]+$/.test(s.id || '') && Number.isInteger(s.rev) && Number.isInteger(s.order) && isText(s.title) && isText(s.about), 'a site needs id, rev, order, title and about');
+  need(isTextList(s.commands) && Array.isArray(s.learn) && s.learn.every(id => lectures.includes(id)), 'a site needs commands, and "learn" with lectures that exist');
+  bad.push(...missionProblems({ ...EMPTY, setup: s.setup }, [{ id: 'x' }]));
+  if (bad.length) return bad;
+  need(s.setup.switches.every(x => x.stp && x.files && x.mgmt) && !!s.setup.errors, 'every switch of the lab needs stp, files and mgmt, and the setup needs errors');
+  const places = [...s.setup.endpoints.map(e => e.name), ...s.setup.switches.flatMap(x => x.stack ? x.stack.units.map(u => x.name + '/' + u) : [x.name])];
+  for (const n of places) { const at = (s.map || {})[n]; need(Array.isArray(at) && at[0] >= 20 && at[0] <= 380 && at[1] >= 20 && at[1] <= 480, n + ' needs a place on the map'); }
+  if (!bad.length) { const r = checkUp(s, healthy(s)); need(r.ok, 'the network is not healthy: ' + r.lines.join(' ')); }
+  return bad;
+}
 export function lessonProblems(l) {
   const bad = [], need = (ok, msg) => { if (!ok) bad.push(msg); };
   need(isText(l.title), 'title is missing');

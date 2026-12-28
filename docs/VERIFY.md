@@ -67,6 +67,7 @@ Nothing here has been tried on a real switch. When you try something, write down
 | 56 | The unit with the lowest number becomes the next manager, and the old one comes back as a member (1005) | The manual has a priority and a standby that you can set (p. 30, 31). Which unit wins with the defaults is not there |
 | 57 | `cablestatus` says `Normal` for a cable that damages some frames (1002) | The manual lists the four results (p. 427), not how good the test is. That such a cable can pass comes from general experience |
 | 58 | The two stack ports of each unit, 0/9 and 0/10, and the speed in `show stack-port` (1004 to 1006) | Made up. The real ports and speeds depend on the model |
+| 59 | Where `no poe`, `green-mode eee`, `classofservice trust` and `cos-queue strict` stand in `show running-config` (Lab) | The commands are real. Their place and order in the output are a guess |
 
 Some settings are **on by default** on a real switch, and the missions say that they are off: IGMP Plus (p. 778), fast leave auto-assignment (p. 771), Auto-Trunk (p. 539), Auto-LAG (p. 669), proxy ARP (p. 920, mission 502), broadcast storm control (p. 655) and the PTP transparent clock (p. 594, missions 602, 603 and 606). With them on, several of these faults would not happen in the first place.
 
@@ -227,6 +228,9 @@ These are choices, not claims about the switch. Later missions rely on them.
 | Counters | Nobody has cleared them for 40 days at the start of a mission | 1002, 1006 |
 | Stack | Units find each other at once, and a unit that is turned on works at once. Real units need a few minutes. The stack cables are never full. Priority, `standby`, `member` and firmware are not simulated | 1004 to 1006 |
 | `unit`, `newcable`, and `pull`, `plug` and `patch` on a stack | Commands of the game | 1002, 1004 to 1006 |
+| The lab: tickets | Faults are made with commands of this simulator, and saved. The check looks ten minutes ahead. `check`, and `pull` and `plug` for the cable of a device, are commands of the game | Lab |
+| The lab: map | The map sees every link at once, and marks devices with a problem. A real network has no such map without a monitoring system. The lines that move show the way of one stream, not single packets | Lab |
+| The lab: a new cable or a repaired path | The picture returns at the next question of the querier, at most one minute later | Lab |
 
 ## 5. Wording that is the game's own
 

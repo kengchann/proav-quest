@@ -46,7 +46,7 @@ export function portUp(lab, sw, port) {
   if (lab.tree && cableAt(lab, sw, port)) return cableUp(lab, sw, port);
   const far = linkAt(lab, sw, port);
   if (far) return lab.switches[far[0]].ports[far[1]].admin && !booting(lab, far[0]);
-  return endpointsAt(lab, sw, port).some(ep => powered(lab, ep));
+  return endpointsAt(lab, sw, port).some(ep => !ep.out && powered(lab, ep));
 }
 export const hasLink = (lab, ep) => portUp(lab, ep.sw, ep.port);
 // A member of a LAG carries nothing by itself, and a port that spanning tree blocks carries no normal traffic.

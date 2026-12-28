@@ -1,0 +1,318 @@
+{
+ "id": "meeting",
+ "order": 1,
+ "rev": 1,
+ "title": "Meeting floor",
+ "about": "2 switches, 1 cable between them, 4 screens and a touch panel. A good start.",
+ "learn": [
+  10,
+  13,
+  4,
+  14
+ ],
+ "commands": [
+  "streams",
+  "connect RACK-SW1",
+  "connect ROOM-SW2",
+  "enable",
+  "show port all",
+  "show vlan port all",
+  "show igmpsnooping querier vlan 20",
+  "show poe port info all",
+  "show interface ethernet 0/1",
+  "write memory"
+ ],
+ "map": {
+  "RACK-SW1": [
+   200,
+   190
+  ],
+  "ROOM-SW2": [
+   200,
+   330
+  ],
+  "ENC-1": [
+   70,
+   72
+  ],
+  "ENC-2": [
+   200,
+   72
+  ],
+  "CTRL-1": [
+   330,
+   72
+  ],
+  "DEC-1": [
+   345,
+   190
+  ],
+  "DEC-2": [
+   50,
+   465
+  ],
+  "DEC-3": [
+   150,
+   465
+  ],
+  "DEC-4": [
+   250,
+   465
+  ],
+  "PANEL-1": [
+   350,
+   465
+  ]
+ },
+ "setup": {
+  "clock": "08:00",
+  "errors": {
+   "ROOM-SW2|0/2": 31
+  },
+  "switches": [
+   {
+    "name": "RACK-SW1",
+    "model": "M4250-style",
+    "ports": "0/1-0/10",
+    "speed": 1000,
+    "vlans": {
+     "10": "Control",
+     "20": "AV-Video"
+    },
+    "access": {
+     "10": [
+      "0/7-0/8"
+     ],
+     "20": [
+      "0/1-0/6"
+     ]
+    },
+    "mgmt": {
+     "vlan": 10,
+     "ip": "10.10.0.1"
+    },
+    "mac": "02:10:00:00:00:01",
+    "igmp": {
+     "global": true,
+     "vlans": {
+      "20": {
+       "snooping": true,
+       "fastLeave": true,
+       "membership": 260,
+       "maxResponse": 120,
+       "mrouterExpiry": 0,
+       "reportSuppression": false,
+       "reportFlood": false,
+       "excludeMrouter": false,
+       "plus": false
+      }
+     },
+     "querier": {
+      "global": true,
+      "address": "10.20.0.1",
+      "interval": 60,
+      "vlans": [
+       20
+      ]
+     }
+    },
+    "stp": {
+     "priority": 4096
+    },
+    "files": {
+     "startup": {}
+    },
+    "portConfig": {
+     "0/10": {
+      "member": [
+       1,
+       10,
+       20
+      ],
+      "tagged": [
+       10,
+       20
+      ]
+     }
+    }
+   },
+   {
+    "name": "ROOM-SW2",
+    "model": "M4250-style",
+    "ports": "0/1-0/10",
+    "speed": 1000,
+    "vlans": {
+     "10": "Control",
+     "20": "AV-Video"
+    },
+    "access": {
+     "10": [
+      "0/7-0/8"
+     ],
+     "20": [
+      "0/1-0/6"
+     ]
+    },
+    "mgmt": {
+     "vlan": 10,
+     "ip": "10.10.0.2"
+    },
+    "mac": "02:10:00:00:00:02",
+    "igmp": {
+     "global": true,
+     "vlans": {
+      "20": {
+       "snooping": true,
+       "fastLeave": true,
+       "membership": 260,
+       "maxResponse": 120,
+       "mrouterExpiry": 0,
+       "reportSuppression": false,
+       "reportFlood": false,
+       "excludeMrouter": false,
+       "plus": false
+      }
+     },
+     "querier": {
+      "global": false,
+      "address": "10.20.0.2",
+      "interval": 60,
+      "vlans": []
+     }
+    },
+    "stp": {},
+    "files": {
+     "startup": {}
+    },
+    "poe": true,
+    "portConfig": {
+     "0/10": {
+      "member": [
+       1,
+       10,
+       20
+      ],
+      "tagged": [
+       10,
+       20
+      ]
+     }
+    }
+   }
+  ],
+  "links": [
+   {
+    "a": [
+     "RACK-SW1",
+     "0/10"
+    ],
+    "b": [
+     "ROOM-SW2",
+     "0/10"
+    ]
+   }
+  ],
+  "endpoints": [
+   {
+    "name": "ENC-1",
+    "kind": "encoder",
+    "sw": "RACK-SW1",
+    "port": "0/1",
+    "ip": "10.20.0.11",
+    "mac": "02:A0:00:00:20:11",
+    "sends": [
+     {
+      "group": "239.1.1.1",
+      "mbps": 200
+     }
+    ]
+   },
+   {
+    "name": "ENC-2",
+    "kind": "encoder",
+    "sw": "RACK-SW1",
+    "port": "0/2",
+    "ip": "10.20.0.12",
+    "mac": "02:A0:00:00:20:12",
+    "sends": [
+     {
+      "group": "239.1.1.2",
+      "mbps": 200
+     }
+    ]
+   },
+   {
+    "name": "CTRL-1",
+    "kind": "server",
+    "sw": "RACK-SW1",
+    "port": "0/7",
+    "ip": "10.10.0.50",
+    "mask": "255.255.255.0",
+    "mac": "02:A0:00:00:10:50"
+   },
+   {
+    "name": "DEC-1",
+    "kind": "decoder",
+    "sw": "RACK-SW1",
+    "port": "0/5",
+    "ip": "10.20.0.21",
+    "mac": "02:A0:00:00:20:21",
+    "wants": "239.1.1.1",
+    "screen": "Lobby"
+   },
+   {
+    "name": "DEC-2",
+    "kind": "decoder",
+    "sw": "ROOM-SW2",
+    "port": "0/1",
+    "ip": "10.20.0.22",
+    "mac": "02:A0:00:00:20:22",
+    "wants": "239.1.1.1",
+    "screen": "Room A",
+    "power": {
+     "mw": 9000
+    }
+   },
+   {
+    "name": "DEC-3",
+    "kind": "decoder",
+    "sw": "ROOM-SW2",
+    "port": "0/2",
+    "ip": "10.20.0.23",
+    "mac": "02:A0:00:00:20:23",
+    "wants": "239.1.1.2",
+    "screen": "Room B",
+    "power": {
+     "mw": 9000
+    }
+   },
+   {
+    "name": "DEC-4",
+    "kind": "decoder",
+    "sw": "ROOM-SW2",
+    "port": "0/3",
+    "ip": "10.20.0.24",
+    "mac": "02:A0:00:00:20:24",
+    "wants": "239.1.1.2",
+    "screen": "Room C",
+    "power": {
+     "mw": 9000
+    }
+   },
+   {
+    "name": "PANEL-1",
+    "kind": "phone",
+    "sw": "ROOM-SW2",
+    "port": "0/7",
+    "ip": "10.10.0.60",
+    "mask": "255.255.255.0",
+    "mac": "02:A0:00:00:10:60",
+    "partner": "CTRL-1",
+    "screen": "Touch panel",
+    "power": {
+     "mw": 6000
+    }
+   }
+  ]
+ }
+}

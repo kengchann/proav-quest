@@ -12,7 +12,7 @@ const wait = (el, x, line) => { if ((x.at || 1) > line) el.classList.add('later'
 const gone = (x, line) => line > (x.to ?? Infinity);
 
 // Simple line drawings, each about 76 by 52 around the middle.
-const ICONS = {
+export const ICONS = {
   laptop: 'M-26-24H26V12H-26ZM-38 20H38L32 26H-32Z', phone: 'M-14-28H14V28H-14ZM-4 21H4', server: 'M-26-28H26V28H-26ZM-26-9H26M-26 10H26M-16-18H-8M-16 1H-8M-16 19H-8',
   switch: 'M-42-18H42V18H-42ZM-32 2H-22V10H-32ZM-14 2H-4V10H-14ZM4 2H14V10H4ZM22 2H32V10H22ZM-32-9H-14', router: 'M0-28A28 28 0 1 0 0 28A28 28 0 1 0 0-28M-16 0H16M9-7L16 0L9 7M0-16V-6M0 6V16',
   ap: 'M-26 8H26V24H-26ZM-10-2A14 14 0 0 1 10-2M-19-11A27 27 0 0 1 19-11M-28-20A40 40 0 0 1 28-20', cloud: 'M-26 20A15 15 0 0 1-28-9A20 20 0 0 1 8-19A17 17 0 0 1 32-3A12 12 0 0 1 28 20Z',

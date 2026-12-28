@@ -23,6 +23,7 @@ export function configBlocks(c) {
 const portLines = x => [...(x.admin ? [] : ['shutdown']), ...(x.desc ? ['description ' + quoted(x.desc)] : []), ...(x.pvid !== 1 ? ['vlan pvid ' + x.pvid] : []),
   ...(x.member.includes(1) ? [] : ['vlan participation exclude 1']), ...x.member.filter(v => v !== 1).sort((a, b) => a - b).map(v => 'vlan participation include ' + v),
   ...[...x.tagged].sort((a, b) => a - b).map(v => 'vlan tagging ' + v), ...(x.fastLeave ? ['set igmp fast-leave'] : []),
+  ...(x.poe && !x.poe.on ? ['no poe'] : []), ...(x.eee ? ['green-mode eee'] : []), ...(x.trust === 'ip-dscp' ? ['classofservice trust ip-dscp'] : []), ...(x.strict?.length ? ['cos-queue strict ' + x.strict.join(' ')] : []),
   ...(x.lag ? ['addport ' + x.lag] : []), ...(x.edge ? ['spanning-tree edgeport'] : []), ...(x.static ? ['port-channel static'] : [])];
 export function configText(c, model) {
   const [first, ...rest] = configBlocks(c), out = ['!Current Configuration:', '!', '!System Description ' + quoted(model + ' simulated switch'), '!'];

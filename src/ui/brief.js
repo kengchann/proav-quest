@@ -1,6 +1,6 @@
 // The header, the displays in the room and the mission panel.
 import { $, mk, rich } from './dom.js';
-import { S, saveWorks, mission, chapter, lab, goalStates, heldMinutes, rank, streak, missionList, chapterList } from './game.js';
+import { S, inLab, saveWorks, mission, chapter, lab, goalStates, heldMinutes, rank, streak, missionList, chapterList } from './game.js';
 import { clockText } from '../engine/state.js';
 import { looks } from '../engine/commands/game.js';
 import { evaluate } from '../engine/traffic.js';
@@ -87,4 +87,4 @@ function renderMission() {
   $('debrief').hidden = !done;
   if (done) $('debrief').replaceChildren(mk('h3', '', 'What happened'), ...debriefNodes(m));
 }
-export function renderAll() { renderHeader(); renderWall(); renderMission(); }
+export function renderAll() { renderHeader(); if (inLab()) return; renderWall(); renderMission(); }

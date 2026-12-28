@@ -1,0 +1,516 @@
+{
+ "id": "theatre",
+ "order": 2,
+ "rev": 1,
+ "title": "Theatre",
+ "about": "3 switches in a ring with spanning tree, video, and Dante sound.",
+ "learn": [
+  15,
+  16,
+  13,
+  31,
+  32,
+  14
+ ],
+ "commands": [
+  "streams",
+  "sounds",
+  "connect CORE-SW1",
+  "connect STAGE-SW2",
+  "connect FOH-SW3",
+  "enable",
+  "show port all",
+  "show vlan port all",
+  "show spanning-tree mst port summary 0 all",
+  "show igmpsnooping querier vlan 20",
+  "show green-mode",
+  "show interface ethernet 0/1",
+  "write memory"
+ ],
+ "map": {
+  "CORE-SW1": [
+   200,
+   175
+  ],
+  "STAGE-SW2": [
+   100,
+   325
+  ],
+  "FOH-SW3": [
+   300,
+   325
+  ],
+  "ENC-1": [
+   60,
+   72
+  ],
+  "CAM-2": [
+   155,
+   72
+  ],
+  "CTRL-1": [
+   250,
+   72
+  ],
+  "AMP-1": [
+   345,
+   72
+  ],
+  "DEC-1": [
+   35,
+   465
+  ],
+  "DEC-2": [
+   103,
+   465
+  ],
+  "AMP-2": [
+   170,
+   465
+  ],
+  "DEC-3": [
+   236,
+   465
+  ],
+  "MIXER-1": [
+   302,
+   465
+  ],
+  "PANEL-1": [
+   366,
+   465
+  ]
+ },
+ "setup": {
+  "clock": "16:00",
+  "errors": {
+   "FOH-SW3|0/2": 12,
+   "CORE-SW1|0/9": 57
+  },
+  "switches": [
+   {
+    "name": "CORE-SW1",
+    "model": "M4250-style",
+    "ports": "0/1-0/10",
+    "speed": 1000,
+    "vlans": {
+     "10": "Control",
+     "20": "AV-Video",
+     "30": "Audio"
+    },
+    "access": {
+     "10": [
+      "0/6"
+     ],
+     "20": [
+      "0/1-0/5"
+     ],
+     "30": [
+      "0/7-0/8"
+     ]
+    },
+    "mgmt": {
+     "vlan": 10,
+     "ip": "10.10.0.1"
+    },
+    "mac": "02:10:00:00:00:01",
+    "igmp": {
+     "global": true,
+     "vlans": {
+      "20": {
+       "snooping": true,
+       "fastLeave": true,
+       "membership": 260,
+       "maxResponse": 120,
+       "mrouterExpiry": 0,
+       "reportSuppression": false,
+       "reportFlood": false,
+       "excludeMrouter": false,
+       "plus": false
+      }
+     },
+     "querier": {
+      "global": true,
+      "address": "10.20.0.1",
+      "interval": 60,
+      "vlans": [
+       20
+      ]
+     }
+    },
+    "stp": {
+     "priority": 4096
+    },
+    "files": {
+     "startup": {}
+    },
+    "qos": {
+     "queues": {
+      "46": 5,
+      "48": 5,
+      "56": 6
+     },
+     "ready": [
+      "0/1-0/10"
+     ]
+    },
+    "portConfig": {
+     "0/9": {
+      "member": [
+       1,
+       10,
+       20,
+       30
+      ],
+      "tagged": [
+       10,
+       20,
+       30
+      ]
+     },
+     "0/10": {
+      "member": [
+       1,
+       10,
+       20,
+       30
+      ],
+      "tagged": [
+       10,
+       20,
+       30
+      ]
+     }
+    },
+    "poe": true
+   },
+   {
+    "name": "STAGE-SW2",
+    "model": "M4250-style",
+    "ports": "0/1-0/10",
+    "speed": 1000,
+    "vlans": {
+     "10": "Control",
+     "20": "AV-Video",
+     "30": "Audio"
+    },
+    "access": {
+     "10": [
+      "0/6"
+     ],
+     "20": [
+      "0/1-0/5"
+     ],
+     "30": [
+      "0/7-0/8"
+     ]
+    },
+    "mgmt": {
+     "vlan": 10,
+     "ip": "10.10.0.2"
+    },
+    "mac": "02:10:00:00:00:02",
+    "igmp": {
+     "global": true,
+     "vlans": {
+      "20": {
+       "snooping": true,
+       "fastLeave": true,
+       "membership": 260,
+       "maxResponse": 120,
+       "mrouterExpiry": 0,
+       "reportSuppression": false,
+       "reportFlood": false,
+       "excludeMrouter": false,
+       "plus": false
+      }
+     },
+     "querier": {
+      "global": false,
+      "address": "10.20.0.2",
+      "interval": 60,
+      "vlans": []
+     }
+    },
+    "stp": {},
+    "files": {
+     "startup": {}
+    },
+    "qos": {
+     "queues": {
+      "46": 5,
+      "48": 5,
+      "56": 6
+     },
+     "ready": [
+      "0/1-0/10"
+     ]
+    },
+    "portConfig": {
+     "0/9": {
+      "member": [
+       1,
+       10,
+       20,
+       30
+      ],
+      "tagged": [
+       10,
+       20,
+       30
+      ]
+     },
+     "0/10": {
+      "member": [
+       1,
+       10,
+       20,
+       30
+      ],
+      "tagged": [
+       10,
+       20,
+       30
+      ]
+     }
+    }
+   },
+   {
+    "name": "FOH-SW3",
+    "model": "M4250-style",
+    "ports": "0/1-0/10",
+    "speed": 1000,
+    "vlans": {
+     "10": "Control",
+     "20": "AV-Video",
+     "30": "Audio"
+    },
+    "access": {
+     "10": [
+      "0/6"
+     ],
+     "20": [
+      "0/1-0/5"
+     ],
+     "30": [
+      "0/7-0/8"
+     ]
+    },
+    "mgmt": {
+     "vlan": 10,
+     "ip": "10.10.0.3"
+    },
+    "mac": "02:10:00:00:00:03",
+    "igmp": {
+     "global": true,
+     "vlans": {
+      "20": {
+       "snooping": true,
+       "fastLeave": true,
+       "membership": 260,
+       "maxResponse": 120,
+       "mrouterExpiry": 0,
+       "reportSuppression": false,
+       "reportFlood": false,
+       "excludeMrouter": false,
+       "plus": false
+      }
+     },
+     "querier": {
+      "global": false,
+      "address": "10.20.0.3",
+      "interval": 60,
+      "vlans": []
+     }
+    },
+    "stp": {},
+    "files": {
+     "startup": {}
+    },
+    "qos": {
+     "queues": {
+      "46": 5,
+      "48": 5,
+      "56": 6
+     },
+     "ready": [
+      "0/1-0/10"
+     ]
+    },
+    "portConfig": {
+     "0/9": {
+      "member": [
+       1,
+       10,
+       20,
+       30
+      ],
+      "tagged": [
+       10,
+       20,
+       30
+      ]
+     },
+     "0/10": {
+      "member": [
+       1,
+       10,
+       20,
+       30
+      ],
+      "tagged": [
+       10,
+       20,
+       30
+      ]
+     }
+    }
+   }
+  ],
+  "links": [
+   {
+    "a": [
+     "CORE-SW1",
+     "0/9"
+    ],
+    "b": [
+     "STAGE-SW2",
+     "0/9"
+    ]
+   },
+   {
+    "a": [
+     "CORE-SW1",
+     "0/10"
+    ],
+    "b": [
+     "FOH-SW3",
+     "0/9"
+    ]
+   },
+   {
+    "a": [
+     "STAGE-SW2",
+     "0/10"
+    ],
+    "b": [
+     "FOH-SW3",
+     "0/10"
+    ]
+   }
+  ],
+  "endpoints": [
+   {
+    "name": "ENC-1",
+    "kind": "encoder",
+    "sw": "CORE-SW1",
+    "port": "0/1",
+    "ip": "10.20.0.11",
+    "mac": "02:A0:00:00:20:11",
+    "sends": [
+     {
+      "group": "239.1.1.1",
+      "mbps": 200
+     }
+    ]
+   },
+   {
+    "name": "CAM-2",
+    "kind": "camera",
+    "sw": "CORE-SW1",
+    "port": "0/2",
+    "ip": "10.20.0.12",
+    "mac": "02:A0:00:00:20:12",
+    "sends": [
+     {
+      "group": "239.1.1.2",
+      "mbps": 200
+     }
+    ],
+    "power": {
+     "mw": 9000
+    }
+   },
+   {
+    "name": "CTRL-1",
+    "kind": "server",
+    "sw": "CORE-SW1",
+    "port": "0/6",
+    "ip": "10.10.0.50",
+    "mask": "255.255.255.0",
+    "mac": "02:A0:00:00:10:50"
+   },
+   {
+    "name": "AMP-1",
+    "kind": "speaker",
+    "sw": "CORE-SW1",
+    "port": "0/7",
+    "ip": "10.30.0.21",
+    "mac": "02:A0:00:00:30:21",
+    "plays": "MIXER-1",
+    "system": "dante",
+    "screen": "Foyer sound"
+   },
+   {
+    "name": "DEC-1",
+    "kind": "decoder",
+    "sw": "STAGE-SW2",
+    "port": "0/1",
+    "ip": "10.20.0.21",
+    "mac": "02:A0:00:00:20:21",
+    "wants": "239.1.1.1",
+    "screen": "Stage left"
+   },
+   {
+    "name": "DEC-2",
+    "kind": "decoder",
+    "sw": "STAGE-SW2",
+    "port": "0/2",
+    "ip": "10.20.0.22",
+    "mac": "02:A0:00:00:20:22",
+    "wants": "239.1.1.1",
+    "screen": "Stage right"
+   },
+   {
+    "name": "AMP-2",
+    "kind": "speaker",
+    "sw": "STAGE-SW2",
+    "port": "0/7",
+    "ip": "10.30.0.22",
+    "mac": "02:A0:00:00:30:22",
+    "plays": "MIXER-1",
+    "system": "dante",
+    "screen": "Stage sound"
+   },
+   {
+    "name": "DEC-3",
+    "kind": "decoder",
+    "sw": "FOH-SW3",
+    "port": "0/1",
+    "ip": "10.20.0.23",
+    "mac": "02:A0:00:00:20:23",
+    "wants": "239.1.1.2",
+    "screen": "Mixing desk"
+   },
+   {
+    "name": "MIXER-1",
+    "kind": "mixer",
+    "sw": "FOH-SW3",
+    "port": "0/7",
+    "ip": "10.30.0.11",
+    "mac": "02:A0:00:00:30:11"
+   },
+   {
+    "name": "PANEL-1",
+    "kind": "phone",
+    "sw": "FOH-SW3",
+    "port": "0/6",
+    "ip": "10.10.0.60",
+    "mask": "255.255.255.0",
+    "mac": "02:A0:00:00:10:60",
+    "partner": "CTRL-1",
+    "screen": "Light panel"
+   }
+  ]
+ }
+}

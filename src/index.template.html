@@ -16,6 +16,7 @@
   <nav class="pages" id="pages" aria-label="Pages">
     <button type="button" data-page="learn">Lectures</button>
     <button type="button" data-page="play">Missions</button>
+    <button type="button" data-page="lab">Lab</button>
   </nav>
   <div class="stats">
     <div class="rank"><b id="rank"></b><div class="xpbar"><i id="xpfill"></i></div><small id="xptext"></small></div>
@@ -62,6 +63,38 @@
       <button class="btn main" id="boardbtn" type="button" hidden>Open the control page</button>
     </div>
     <button class="btn main phone-only" id="gototerm" type="button">Open the terminal</button>
+  </section>
+
+  <section class="bench" id="bench" aria-label="Lab">
+    <h2>Lab</h2>
+    <p class="dim" id="labintro"></p>
+    <form class="pickers" id="labnew">
+      <label>Network <select id="labsite"></select></label>
+      <label>Level <select id="lablevel"></select></label>
+      <button class="btn main" type="submit">Start</button>
+    </form>
+    <p class="dim" id="lababout"></p>
+    <div class="ticket" id="labticket"></div>
+    <figure class="netmap"><div id="labmap"></div>
+      <figcaption><span class="up">● link up</span><span class="down">✕ no link</span><span class="spare">■ waiting</span></figcaption></figure>
+    <div class="mapinfo" id="labinfo" aria-live="polite"></div>
+    <div class="row">
+      <button class="btn main" id="labcheck" type="button">Check my repair</button>
+      <button class="btn" id="labhint" type="button">Hint</button>
+      <button class="btn" type="button" data-wait="1m">Wait 1 minute</button>
+      <button class="btn" type="button" data-wait="10m">Wait 10 minutes</button>
+      <button class="btn" id="labanswer" type="button">Show the answer</button>
+      <button class="btn" id="labreset" type="button">Start again</button>
+      <button class="btn" id="labtimer" type="button"></button>
+    </div>
+    <div class="said" id="labsaid" role="status"></div>
+    <div class="hints" id="labhints"></div>
+    <div class="debrief" id="labreport" hidden></div>
+    <details id="labplanbox"><summary>The plan: how it should be</summary><div id="labplan"></div></details>
+    <h3>Commands to try (tap one to put it in the terminal)</h3>
+    <div class="chips" id="labchips"></div>
+    <h3>Lectures for this network</h3>
+    <div class="chips lect" id="lablearn"></div>
   </section>
 
   <section class="term" aria-label="Switch console">

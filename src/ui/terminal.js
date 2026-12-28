@@ -1,6 +1,6 @@
 // The console: input, output, history and Tab.
 import { $, mk, toast, isPhone } from './dom.js';
-import { S, lab, mission, run, nextMission } from './game.js';
+import { S, lab, mission, run, nextMission, inLab, bench, benchSite } from './game.js';
 import { debriefNodes } from './brief.js';
 import { clockText } from '../engine/state.js';
 import { promptOf, complete } from '../engine/cli.js';
@@ -41,7 +41,7 @@ export function setInput(text) {
   input.focus({ preventScroll: true });
   input.setSelectionRange(text.length, text.length);
 }
-const said = { none: 'froze', ok: 'picture is back', degraded: 'is breaking up', flooding: 'picture is back', off: 'lost its link', on: 'is back on', guarded: 'was turned off by BPDU guard', clean: 'sound is clear again', clicks: 'sound clicks', silent: 'no sound' };
+const EVENT = { none: 'froze', ok: 'picture is back', degraded: 'is breaking up', flooding: 'picture is back', off: 'lost its link', on: 'is back on', guarded: 'was turned off by BPDU guard', clean: 'sound is clear again', clicks: 'sound clicks', silent: 'no sound' };
 
 export function submitLine() {
   const line = input.value;
@@ -49,16 +49,17 @@ export function submitLine() {
   typeLine(line);
 }
 export function typeLine(line) {
+  let said = null;
   echo(line);
   if (line.trim()) {
     S.hist.push(line); if (S.hist.length > 200) S.hist.shift();
-    const r = run(line);
+    const r = said = run(line);
     print(r.out);
     print(r.err, 'e');
     const l = lab(), times = [...new Set(r.events.map(e => e.at))];
     for (const at of times) for (const to of new Set(r.events.filter(e => e.at === at).map(e => e.to))) {
       if (to === 'note') { for (const e of r.events.filter(x => x.at === at && x.to === to)) print(clockText(l, at) + '  ' + e.receiver, 's'); continue; }
-      print(clockText(l, at) + '  Radio: ' + r.events.filter(e => e.at === at && e.to === to).map(e => e.receiver).join(', ') + ': ' + said[to] + '.', 's');
+      print(clockText(l, at) + '  Radio: ' + r.events.filter(e => e.at === at && e.to === to).map(e => e.receiver).join(', ') + ': ' + EVENT[to] + '.', 's');
     }
     if (r.waited) print(duration(r.waited) + ' went by. It is now ' + clockText(l) + '.');
     for (const g of r.met) { print('✓ Goal done: ' + g.text, 'ok'); if (!r.won) toast('Goal done: ' + g.text); }
@@ -66,6 +67,7 @@ export function typeLine(line) {
   }
   renderPrompt();
   out.scrollTop = out.scrollHeight;
+  return said;
 }
 function finish(xp) {
   for (const d of document.querySelectorAll('dialog[open]')) d.close();   // the control page can finish a mission too
@@ -90,8 +92,13 @@ export function history(step) {
   input.value = histAt < 0 ? '' : S.hist[histAt];
 }
 export function welcome() {
-  const m = mission();
   out.replaceChildren();
+  if (inLab()) {
+    const b = bench();
+    print('Lab, ' + benchSite().title + '. ' + (b.level ? 'Ticket ' + b.seed + '. Find the ' + (b.level > 1 ? 'faults' : 'fault') + ', repair and save, then type check.' : 'Free practice: nothing is broken yet.') + '\nType help for the basics, ? for switch commands, hint if you are stuck.\n', 's');
+    return renderPrompt();
+  }
+  const m = mission();
   print('Grand Meridian, network console. Type help for the basics, ? for switch commands, hint if you are stuck.', 's');
   print('Mission ' + m.id + ': ' + m.title + '\n');
   renderPrompt();

@@ -34,6 +34,13 @@ const cable = (lab, port, out) => {
     return { out: 'The stack cable from ' + port + ' to ' + own.far + ' is ' + (out ? 'out. Put it back with: plug ' + port : 'in.') };
   }
   const link = lab.links.find(l => [l.a, l.b].some(e => e[0] === sw && e[1] === port) && (l.from === undefined || lab.now >= l.from));
+  const dev = lab.bench && lab.endpoints.find(e => e.sw === sw && e.port === port);      // in the lab, also the cables of the devices
+  if (dev) {
+    if (!!dev.out === out) return { err: 'That cable is already ' + (out ? 'out.' : 'in.') };
+    dev.out = out;
+    if (!out) replugged(lab, sw, port);
+    return { out: 'The cable from ' + port + ' to ' + dev.name + ' is ' + (out ? 'out. Put it back with: plug ' + port : 'in again.') };
+  }
   if (!link) return { err: 'No cable to another switch on port ' + port + ' of ' + sw + '.' };
   if (!!link.out === out) return { err: 'That cable is already ' + (out ? 'out.' : 'in.') };
   const far = link.a[0] === sw && link.a[1] === port ? link.b : link.a, { lag } = lab.switches[sw].ports[port];
@@ -173,7 +180,7 @@ export const GAME = [
     for (const x of ports) replugged(lab, sw.name, x);
     return { out: sw.name + ': ' + ports.join(', ') + (ports.length > 1 ? ' now have' : ' now has') + ' the profile ' + p.name + ' (VLAN ' + p.vlan + ').' + (unsaved(sw) ? ' This is not saved yet.' : '') };
   } },
-  { words: 'pull <port>', about: 'Unplug a cable between two switches, at the switch you are on', run: ({ lab }, [p]) => cable(lab, p, true) },
+  { words: 'pull <port>', about: 'Unplug a cable between two switches, at the switch you are on. In the lab, any cable', run: ({ lab }, [p]) => cable(lab, p, true) },
   { words: 'plug <port>', about: 'Put that cable back', run: ({ lab }, [p]) => cable(lab, p, false) },
   { words: 'unit <name> <number>', usage: 'unit <off or on> <number>', about: 'Turn one switch of a stack off or on: unit off 2', run: ({ lab, sw }, [what, n]) => {
     const on = what.toLowerCase() === 'on';
@@ -199,6 +206,7 @@ export const GAME = [
     return { out: 'Port ' + port + ' of ' + sw.name + ' has a new cable, to ' + (dev ? dev.name : (link.a[0] === sw.name ? link.b : link.a).join(' port ')) + '.' };
   } },
   { words: 'submit <text>', about: 'Answer a goal that asks for one', run: ({ game }, [a]) => game.submit(a) },
+  { words: 'check', about: 'In the lab: is everything repaired?', run: ({ game }) => game.check ? game.check() : { err: 'Only the lab has a check. In a mission, look at your goals.' } },
   { words: 'hint', about: 'Show the next hint', run: ({ game }) => game.hint() },
   { words: 'lesson', about: 'Watch the lesson again', run: ({ game }) => game.lesson() }
 ];

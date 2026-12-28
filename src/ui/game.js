@@ -3,12 +3,13 @@ import { makeLab, usableLab, noChange } from '../engine/state.js';
 import { simulate } from '../engine/traffic.js';
 import { runLine } from '../engine/cli.js';
 import { goalMet } from '../engine/checks.js';
+import { makeTicket, checkUp, stillThere, faultHint, faultName, HINTS_EACH, LEVELS } from '../engine/tickets.js';
 
 const KEY = 'proav-quest-v1';
 const RANKS = [[0, 'Cable Runner'], [150, 'Patch Tech'], [400, 'Stream Tech'], [800, 'Show Engineer'], [1300, 'Signal Lead'], [2000, 'AV Architect']];
 
 const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
-const fresh = () => ({ xp: 0, done: {}, answers: {}, cur: DATA.missions[0].id, days: [], hint: {}, seen: {}, quiz: {}, sound: true, hist: [], labs: {}, page: 'learn', watched: {}, place: {}, voice: true, rate: 1 });
+const fresh = () => ({ xp: 0, done: {}, answers: {}, cur: DATA.missions[0].id, days: [], hint: {}, seen: {}, quiz: {}, sound: true, hist: [], labs: {}, page: 'learn', watched: {}, place: {}, voice: true, rate: 1, bench: {}, fixed: {}, timed: false });
 // Missions open in order. One that was started before stays open, whatever comes in front of it later.
 function isOpen(s, id) {
   const list = DATA.missions.filter(m => m.chapter === DATA.missions.find(x => x.id === id).chapter), i = list.findIndex(m => m.id === id);
@@ -28,7 +29,8 @@ function clean(saved) {
     if (!isObj(s.answers[m.id])) delete s.answers[m.id];
   }
   for (const l of DATA.lectures) if (!(Number.isFinite(s.place[l.id]) && s.place[l.id] >= 0)) delete s.place[l.id];
-  if (!['learn', 'play'].includes(s.page)) s.page = 'learn';
+  if (!['learn', 'play', 'lab'].includes(s.page)) s.page = 'learn';
+  for (const k of Object.keys(s.fixed)) if (!(Number.isInteger(s.fixed[k]) && s.fixed[k] > 0)) delete s.fixed[k];
   if (![0.75, 1, 1.25, 1.5].includes(s.rate)) s.rate = 1;
   if (!DATA.missions.some(m => m.id === s.cur) || !isOpen(s, s.cur)) s.cur = DATA.missions[0].id;
   return s;
@@ -47,8 +49,71 @@ export const mission = () => DATA.missions.find(m => m.id === S.cur);
 export const chapter = () => DATA.chapters.find(c => c.id === mission().chapter);
 export const lessonOf = id => DATA.lessons[id];
 
+// ---- the lab: free practice and trouble tickets
+export const inLab = () => S.page === 'lab';
+let made = null;
+// The ticket as it was at the start. It is worked out from its number, so only the number is saved.
+export function ticket() {
+  const b = S.bench;
+  if (!made || made.site !== b.site || made.level !== b.level || made.seed !== b.seed) made = makeTicket(benchSite(), b.level, b.seed);
+  return made;
+}
+export const benchSite = () => DATA.sites.find(s => s.id === S.bench.site);
+let benchOk = null;                                 // the lab we already looked at
+const isTexts = x => Array.isArray(x) && x.every(t => typeof t === 'string');
+export function bench() {
+  const b = S.bench;
+  if (benchOk && benchOk === b.lab) return b;
+  const site = benchSite(), right = !!site && !!LEVELS[b.level] && Number.isInteger(b.seed) && b.seed >= 0 && b.seed <= 9999 && b.rev === site.rev && isObj(b.hints) && Object.values(b.hints).every(Number.isInteger) && isTexts(b.notes) && isTexts(b.said) &&
+    Number.isFinite(b.typed) && Number.isFinite(b.spent) && Number.isFinite(b.won) && ['open', 'shown', 'done'].includes(b.state);
+  let good = false;
+  try { good = right && isObj(b.lab) && b.lab.bench === true && usableLab(b.lab, ticket().lab); } catch { /* a damaged lab: start a new one */ }
+  if (!good) startBench(site ? b.site : DATA.sites[0].id, right ? b.level : 0, right ? b.seed : 1000);
+  benchOk = S.bench.lab;
+  return S.bench;
+}
+function startBench(site, level, seed) {
+  S.bench = { site, level, seed, rev: DATA.sites.find(s => s.id === site).rev, lab: null, hints: {}, notes: [], said: [], typed: 0, spent: 0, won: 0, state: 'open' };
+  S.bench.lab = benchOk = ticket().lab;
+}
+export function newTicket(site, level, seed = 1000 + Math.floor(Math.random() * 9000)) { startBench(site, level, seed); changed(); }
+export function resetBench() { const { site, level, seed, state } = S.bench; startBench(site, level, seed); if (state !== 'open') S.bench.state = 'shown'; changed(); }   // the answer is known: no XP the second time
+export const faultsLeft = () => ticket().faults.filter(f => stillThere(bench().lab, f));
+const NO_FAULTS = 'There is nothing to repair in free practice. Choose a level, and start a ticket.';
+export function labHint() {
+  const b = bench(), all = ticket().faults, f = faultsLeft().find(x => (b.hints[faultName(x)] || 0) < HINTS_EACH);
+  if (!all.length) return NO_FAULTS;
+  if (!f) return faultsLeft().length ? 'You have all hints. Read them again below the map.' : 'You have repaired every fault. Type check.';
+  const n = b.hints[faultName(f)] || 0, text = 'Hint ' + (b.notes.length + 1) + ': ' + faultHint(f, n);
+  b.hints[faultName(f)] = n + 1; b.notes.push(text); changed();
+  return text;
+}
+export const HINT_COST = 10;
+export function labCheck() {
+  const b = bench(), site = benchSite(), r = checkUp(site, b.lab, ticket().faults);
+  b.said = r.lines;
+  if (r.ok && b.level && b.state !== 'done') {
+    if (b.state === 'open') { b.won = Math.max(10, LEVELS[b.level].xp - HINT_COST * b.notes.length); S.xp += b.won; S.fixed[b.level] = (S.fixed[b.level] || 0) + 1; markDay(); }
+    b.state = 'done'; fanfare();
+  } else if (r.ok) chime(); else buzz();
+  changed();
+  return { ok: r.ok, out: r.lines.join('\n') };
+}
+export function giveUp() { const b = bench(); if (b.state === 'open') b.state = 'shown'; changed(); }
+const labHooks = { submit: () => ({ err: 'The lab asks no questions. When everything works, type check.' }), hint: () => ({ out: labHint().replaceAll('`', '') }), lesson: () => ({ err: 'The lab has no lesson. Look at the lectures.' }), check: () => { const { ok, out } = labCheck(); return ok ? { out } : { err: out }; } };
+function runInLab(line) {
+  const b = bench();
+  b.said = [];                                      // the last check is old news now
+  const r = runLine(b.lab, line, labHooks);
+  b.lab = benchOk = r.lab;
+  if (b.state !== 'done') b.typed++;
+  changed();
+  return { ...r, met: [], won: 0 };
+}
+
 let checked = null;   // the lab we made or already looked at, so a saved one is checked only once
 export function lab() {
+  if (inLab()) return bench().lab;
   const m = mission(), l = S.labs[m.id];
   if (l && l === checked) return l;
   if (isObj(l) && l.change === undefined) l.change = noChange();   // saved before source changes existed
@@ -160,6 +225,7 @@ const gameHooks = {
 
 // Runs a line and works out which goals it finished. "won" is the XP, once, when the mission is done.
 export function run(line) {
+  if (inLab()) return runInLab(line);
   const m = mission(), before = goalStates();
   const r = runLine(lab(), line, gameHooks);
   S.labs[m.id] = checked = r.lab;

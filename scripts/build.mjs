@@ -3,7 +3,7 @@ import { cpSync, existsSync, readFileSync, readdirSync, mkdirSync, rmSync, write
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import vm from 'node:vm';
-import { missionProblems, lessonProblems, lectureProblems } from './validate.mjs';
+import { missionProblems, lessonProblems, lectureProblems, siteProblems } from './validate.mjs';
 import { textMark } from '../src/engine/lecture.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..'), SRC = join(ROOT, 'src');
@@ -14,7 +14,7 @@ export function loadContent(dir = join(SRC, 'content')) {
   const problems = [];
   const json = p => { try { return JSON.parse(read(p)); } catch (e) { problems.push(short(p) + ': not valid JSON (' + e.message + ')'); return null; } };
   const folder = name => (existsSync(join(dir, name)) ? readdirSync(join(dir, name)) : []).filter(f => f.endsWith('.json')).sort().map(f => [join(dir, name, f), json(join(dir, name, f))]).filter(x => x[1]);
-  const chapters = json(join(dir, 'chapters.json')) || [], missions = folder('missions'), lessons = folder('lessons'), lectures = folder('lectures');
+  const chapters = json(join(dir, 'chapters.json')) || [], missions = folder('missions'), lessons = folder('lessons'), lectures = folder('lectures'), sites = folder('sites');
   const voices = existsSync(join(dir, 'voices.json')) ? json(join(dir, 'voices.json')) || {} : {};
   for (const [p, m] of missions) {
     for (const msg of missionProblems(m, chapters)) problems.push(short(p) + ': ' + msg);
@@ -30,9 +30,10 @@ export function loadContent(dir = join(SRC, 'content')) {
     if (lectures.some(([p2, l2]) => p2 !== p && l2.id === l.id)) problems.push(short(p) + ': another lecture also has id ' + l.id);
     if (lectures.some(([p2, l2]) => p2 !== p && l2.order === l.order)) problems.push(short(p) + ': another lecture also has order ' + l.order);
   }
+  for (const [p, x] of sites) for (const msg of siteProblems(x, lectures.map(([, l]) => l.id))) problems.push(short(p) + ': ' + msg);
   // A recording of an older text would say something else than the screen, so it is left out. A test finds it.
   const voiceOf = l => { try { return voices[l.id] && voices[l.id].text === textMark(l) ? { voice: { secs: voices[l.id].secs, cues: voices[l.id].cues } } : {}; } catch { return {}; } };
-  return { problems, data: { chapters, // Saved progress uses the id, which never changes. The number people see is the place in the course.
+  return { problems, data: { chapters, sites: sites.map(x => x[1]).sort((a, b) => a.order - b.order), // Saved progress uses the id, which never changes. The number people see is the place in the course.
     lectures: lectures.map(x => x[1]).sort((a, b) => a.order - b.order).map((l, i) => ({ ...l, number: i + 1, ...voiceOf(l) })), missions: missions.map(x => x[1]).sort((a, b) => a.id - b.id), lessons: Object.fromEntries(lessons.map(([, l]) => [l.mission, l])) } };
 }
 

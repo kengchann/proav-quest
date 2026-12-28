@@ -20,7 +20,7 @@ export function setView(view) {
   document.querySelector('main').dataset.view = view;
   document.querySelectorAll('#tabbar button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
   if (!isPhone()) return;
-  document.querySelector(view === 'term' ? '.term' : '.house').scrollIntoView({ block: 'start' });
+  document.querySelector(view === 'term' ? '.term' : document.body.dataset.page === 'lab' ? '#bench' : '.house').scrollIntoView({ block: 'start' });
   $('out').scrollTop = $('out').scrollHeight;
 }
 export function useCommand(text) { if (isPhone()) setView('term'); setInput(text); }
