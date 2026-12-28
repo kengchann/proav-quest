@@ -2,13 +2,13 @@
 // Names, fields and layouts follow NETGEAR's M4250/M4350 CLI manual (202-12843-05). docs/VERIFY.md lists
 // what the manual leaves open and the fields this simulator leaves out.
 import { table } from './table.js';
-import { portUp, vlanOf, powered, poeDraw, reachFrom } from '../reach.js';
+import { portUp, vlanOf, powered, poeDraw, reachFrom, portRate, thresholdOf } from '../reach.js';
 import { queries, subscribers, rates, answers, heardQuerier, neighbour, stpState } from '../traffic.js';
 import { faces, faceUp, pimWorks, igmpWorks, routedTo } from '../routing.js';
 import { maskBits, rangeOf, ipText } from '../ip.js';
 import { corrects } from '../clock.js';
 import { QUEUES } from '../audio.js';
-import { NO_PTP, NO_QOS, NO_AVB } from './config.js';
+import { NO_PTP, NO_QOS, NO_AVB, NO_BUDGET } from './config.js';
 import { bridgeId, portId, rootSeen, activeMembers } from '../tree.js';
 
 const row = (label, value) => label.padEnd(47, '.') + ' ' + value;
@@ -27,9 +27,13 @@ const poeInfo = (lab, sw, ports) => {
     ports.map(p => {
       const { poe, admin } = sw.ports[p], ep = lab.endpoints.find(e => e.sw === sw.name && e.port === p && e.power), ok = ep && powered(lab, ep), over = ep && poe.on && !ok;
       const mw = ok ? poeDraw(lab, ep) : 0;
-      return [p, 'Yes', poe.limit, ok ? ep.power.class : 'Unknown', mw, Math.round(mw / 54), ok ? 54 : 0, !poe.on ? 'Disabled' : ok ? 'Delivering Power' : over ? 'Other Fault' : 'Searching', over ? 'Overload' : 'No Error'];
+      return [p, 'Yes', poe.limit, ok ? ep.power.class : 'Unknown', mw, Math.round(mw / 54), ok ? 54 : 0, !poe.on ? 'Disabled' : ok ? 'Delivering Power' : over ? 'Other Fault' : 'Searching', !over ? 'No Error' : poeDraw(lab, ep) > poe.limit ? 'Overload' : 'Power Denied'];
     })) };
 };
+const PRIORITY_NAMES = { crit: 'Critical', high: 'High', medium: 'Medium', low: 'Low' };
+const poeSetup = (sw, ports) => !sw.power ? NO_BUDGET : { out: table([['', 'Admin', '', 'Power', 'Power Limit', 'High Power'], ['Intf', 'Mode', 'Priority', 'Limit (mW)', 'Type', 'Mode']],
+  ports.filter(p => sw.ports[p].poe).map(p => { const { poe } = sw.ports[p]; return [p, onOff(poe.on), PRIORITY_NAMES[poe.priority], poe.limitType === 'user' ? poe.limit : 'N/A', poe.limitType === 'user' ? 'User Defined' : 'Class Based', 'Dot3at']; })) };
+const speedText = n => (n === 10000 ? '10G' : n) + ' Full';
 // Routing commands: only on a switch that routes in this mission.
 const l3Show = fn => ctx => ctx.sw.l3 ? { out: fn(ctx) } : { err: 'In this mission, ' + ctx.sw.name + ' does not route between VLANs.' };
 const face = v => 'vlan ' + v, facesOf = sw => Object.keys(sw.l3.vlans).filter(v => sw.l3.vlans[v].on);
@@ -122,7 +126,7 @@ export const SHOW = [
 
   { modes, words: 'show port all', about: 'Link and speed of every port', run: ({ lab, sw }) => ({ out: table(
     [['', '', 'Admin', 'Physical', 'Physical', 'Link', 'Link', 'LACP', 'Actor'], ['Intf', 'Type', 'Mode', 'Mode', 'Status', 'Status', 'Trap', 'Mode', 'Timeout']],
-    Object.entries(sw.ports).map(([p, x]) => { const up = portUp(lab, sw.name, p); return [p, x.lag ? 'PC Mbr' : '', onOff(x.admin), p.startsWith('lag') ? '' : 'Auto', up && !p.startsWith('lag') ? x.speed + ' Full' : '', up ? 'Up' : 'Down', 'Enable', 'Enable', 'long']; })) }) },
+    Object.entries(sw.ports).map(([p, x]) => { const up = portUp(lab, sw.name, p); return [p, x.lag ? 'PC Mbr' : '', onOff(x.admin), p.startsWith('lag') ? '' : x.fixed ? speedText(x.fixed) : 'Auto', up && !p.startsWith('lag') ? speedText(portRate(lab, sw.name, p)) : '', up ? 'Up' : 'Down', 'Enable', 'Enable', 'long']; })) }) },
 
   { modes, words: 'show version', about: 'What kind of switch this is, and the version of its software', run: ({ sw }) => ({ out: [
     row('System Description', sw.model + ' simulated switch'), row('Machine Model', sw.model), row('Software Version', sw.version || '1.0.0.0')
@@ -130,8 +134,16 @@ export const SHOW = [
   { modes, words: 'show port description <port>', about: 'The label that somebody gave to one port', run: ({ sw }, [p]) => sw.ports[p] ? { out: [
     row('Interface', p), row('ifIndex', Object.keys(sw.ports).indexOf(p) + 1), row('Description', sw.ports[p].desc)
   ].join('\n') } : noPort(sw, p) },
-  { modes: anyMode, words: 'show poe port info all', about: 'The power that each port gives', run: ({ lab, sw }) => poeInfo(lab, sw, Object.keys(sw.ports)) },
+  { modes: anyMode, words: 'show poe port info all', about: 'The power that each port gives', run: ({ lab, sw }) => poeInfo(lab, sw, Object.keys(sw.ports).filter((p, i) => !i || sw.ports[p].poe)) },
   { modes: anyMode, words: 'show poe port info <port>', about: 'The same, for one port', run: ({ lab, sw }, [p]) => sw.ports[p] ? poeInfo(lab, sw, [p]) : noPort(sw, p) },
+  { modes: anyMode, words: 'show poe', about: 'The PoE budget of the switch, and how much of it is in use', run: ({ lab, sw }) => {
+    if (!sw.power) return NO_BUDGET;
+    const watts = mw => (mw / 1000).toFixed(1) + ' Watts', used = lab.endpoints.filter(e => e.sw === sw.name && e.power && powered(lab, e)).reduce((sum, e) => sum + poeDraw(lab, e), 0);
+    return { out: [row('PSE Main Operational Status', used ? 'ON' : 'OFF'), row('Total Power Available', watts(sw.power.budget)), row('Threshold Power', watts(thresholdOf(sw))), row('Total Power Consumed', watts(used)),
+      row('Usage Threshold', sw.power.threshold), row('Power Management Mode', 'Dynamic'), row('Traps', 'Enable')].join('\n') };
+  } },
+  { modes: anyMode, words: 'show poe port configuration all', about: 'The PoE settings of each port, with its priority', run: ({ sw }) => poeSetup(sw, Object.keys(sw.ports)) },
+  { modes: anyMode, words: 'show poe port configuration <port>', about: 'The same, for one port', run: ({ sw }, [p]) => !sw.ports[p] ? noPort(sw, p) : sw.power && !sw.ports[p].poe ? { err: 'Port ' + p + ' does not give power.' } : poeSetup(sw, [p]) },
   { modes, words: 'show lldp remote-device all', about: 'The neighbours that say who they are, with LLDP', run: ({ lab, sw }) => ({ out: 'LLDP Remote Device Summary\n\n' +
     table([['Local', '', '', '', ''], ['Interface', 'RemID', 'Chassis ID', 'Port ID', 'System Name']], Object.keys(sw.ports).map(p => {
       const far = neighbour(lab, sw.name, p), it = far && lab.switches[far[0]];

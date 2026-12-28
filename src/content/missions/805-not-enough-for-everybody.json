@@ -1,0 +1,160 @@
+{
+  "id": 805,
+  "rev": 1,
+  "chapter": "video-wall",
+  "title": "Not enough for everybody",
+  "xp": 100,
+  "story": [
+    "19:30. Open-air show tonight. Last night at eight, two cameras went dark, just when the first act began.",
+    "\"The limit of each port is fine,\" says your colleague. \"We checked that. We know mission 104 by heart.\"",
+    "Every port may give enough. But all ports drink from the same bottle."
+  ],
+  "facts": [
+    "Everything gets its power from RACK-SW1, over PoE. The PoE budget of this switch is 110 W for all ports together.",
+    "At 20:00 it gets cold and dark. The cameras turn on heaters and infrared lights, and more guests use the Wi-Fi.",
+    "After 20:00: each panel needs 12 W, each access point 20 W, and each camera 25 W. There are two panels, two access points and three cameras.",
+    "When there is not enough, ports with a higher priority come first. With the same priority, the lower port number comes first.",
+    "CAM-1, CAM-2, CAM-3 and AP-1, for the crew, must work. The others may go dark."
+  ],
+  "setup": {
+    "clock": "19:30",
+    "switches": [
+      {
+        "name": "RACK-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/8",
+        "speed": 1000,
+        "vlans": { "10": "Office", "20": "AV-Video", "40": "NDI" },
+        "access": { "40": ["0/1-0/8"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            },
+            "40": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20, 40] }
+        },
+        "poe": { "budget": 110000 }
+      }
+    ],
+    "endpoints": [
+      {
+        "name": "PANEL-1",
+        "kind": "panel",
+        "sw": "RACK-SW1",
+        "port": "0/1",
+        "ip": "10.40.0.41",
+        "mac": "02:80:00:00:40:41",
+        "screen": "Ticket panel",
+        "power": { "mw": 12000, "later": 12000, "at": 1800, "class": 4 }
+      },
+      {
+        "name": "PANEL-2",
+        "kind": "panel",
+        "sw": "RACK-SW1",
+        "port": "0/2",
+        "ip": "10.40.0.42",
+        "mac": "02:80:00:00:40:42",
+        "screen": "Bar panel",
+        "power": { "mw": 12000, "later": 12000, "at": 1800, "class": 4 }
+      },
+      {
+        "name": "AP-1",
+        "kind": "ap",
+        "sw": "RACK-SW1",
+        "port": "0/3",
+        "ip": "10.40.0.51",
+        "mac": "02:80:00:00:40:51",
+        "screen": "Wi-Fi for the crew",
+        "power": { "mw": 15000, "later": 20000, "at": 1800, "class": 4 }
+      },
+      {
+        "name": "AP-2",
+        "kind": "ap",
+        "sw": "RACK-SW1",
+        "port": "0/4",
+        "ip": "10.40.0.52",
+        "mac": "02:80:00:00:40:52",
+        "screen": "Wi-Fi for guests",
+        "power": { "mw": 15000, "later": 20000, "at": 1800, "class": 4 }
+      },
+      {
+        "name": "CAM-1",
+        "kind": "camera",
+        "sw": "RACK-SW1",
+        "port": "0/5",
+        "ip": "10.40.0.61",
+        "mac": "02:80:00:00:40:61",
+        "screen": "Camera left",
+        "power": { "mw": 14000, "later": 25000, "at": 1800, "class": 4 }
+      },
+      {
+        "name": "CAM-2",
+        "kind": "camera",
+        "sw": "RACK-SW1",
+        "port": "0/6",
+        "ip": "10.40.0.62",
+        "mac": "02:80:00:00:40:62",
+        "screen": "Camera right",
+        "power": { "mw": 14000, "later": 25000, "at": 1800, "class": 4 }
+      },
+      {
+        "name": "CAM-3",
+        "kind": "camera",
+        "sw": "RACK-SW1",
+        "port": "0/7",
+        "ip": "10.40.0.63",
+        "mac": "02:80:00:00:40:63",
+        "screen": "Camera behind",
+        "power": { "mw": 14000, "later": 25000, "at": 1800, "class": 4 }
+      }
+    ]
+  },
+  "goals": [
+    { "type": "answer", "text": "Send how many watts all devices need together after 20:00", "value": "139" },
+    { "type": "poweredup", "text": "After 20:00, the three cameras and AP-1 have power", "names": ["CAM-1", "CAM-2", "CAM-3", "AP-1"] }
+  ],
+  "commands": [
+    "streams",
+    "enable",
+    "show poe",
+    "show poe port info all",
+    "show poe port configuration all",
+    "configure",
+    "interface 0/5-0/7",
+    "poe priority crit",
+    "wait 30m"
+  ],
+  "hints": [
+    "Two panels of 12 W, two access points of 20 W, three cameras of 25 W. Add them up, and compare the sum with \"Total Power Available\" in `show poe`.",
+    "The sum is 139 W, and the switch has 110 W. Somebody goes dark. You decide who, with a PoE priority on the ports. Do not forget AP-1 on port 0/3.",
+    "`submit 139`, `enable`, `configure`, `interface 0/5-0/7`, `poe priority crit`, `exit`, `interface 0/3`, `poe priority high`, `wait 30m`."
+  ],
+  "debrief": [
+    "Before 20:00, all devices together needed 96 W, and that was enough. After 20:00, they needed 139 W. All ports had the same priority, so the cameras on the highest port numbers lost.",
+    "Priority does not make more power. It only decides who goes dark first. The guests now have no Wi-Fi, and that is a decision for the customer, not for the port numbers.",
+    "The real answer is a plan. Add up the highest need of every device, not what it uses on a warm afternoon, and choose a switch with some power to spare."
+  ],
+  "askCustomer": ["How much power does each device need at its worst moment, with heaters and lights on?", "If the power is not enough, which devices must stay on?"]
+}

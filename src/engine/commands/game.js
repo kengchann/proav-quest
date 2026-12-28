@@ -7,7 +7,8 @@ import { routed, trouble, talks, faces, forget } from '../routing.js';
 import { isHost } from '../ip.js';
 import { timed, TIME_LIMIT } from '../clock.js';
 import { listeners, SYSTEMS } from '../audio.js';
-import { evaluate, moveEndpoint, changeSource } from '../traffic.js';
+import { viewers, finds, setMode } from '../video.js';
+import { evaluate, moveEndpoint, changeSource, repatch } from '../traffic.js';
 
 const LOOKS = { ok: 'playing', degraded: 'breaking up', flooding: 'playing' };
 export const looks = (status, had) => LOOKS[status] || (had ? 'FROZEN' : 'no picture');
@@ -38,13 +39,15 @@ const settings = ep => [ep.name + (ep.dhcp ? ', address from DHCP' + (ep.server 
 const HEARD = { clean: 'clear sound', clicks: 'CLICKING', silent: 'no sound' };
 const NO_CLOCKS = { err: 'This mission has no PTP clocks.' };
 const SETTINGS = { priority: ['p1', 255], domain: ['domain', 127] };
+const NO_NDI = { err: 'This mission has no NDI video.' };
+const NDI_GROUP = '239.255.0.';
 const MAX_WAIT = 4 * 3600;
 
 export const GAME = [
   { words: 'wait <time>', about: 'Let time pass, for example: wait 10m', run: (ctx, [sec]) =>
     sec < 1 || sec > MAX_WAIT ? { err: 'Wait between 1 second and 4 hours, for example: wait 10m' } : { wait: sec } },
   { words: 'streams', about: 'What the audience sees and hears', run: ({ lab }) => {
-    const { streams, swamped, sounds, copies } = evaluate(lab), others = lab.endpoints.filter(e => e.screen && !e.wants && !e.plays && !e.copies);
+    const { streams, swamped, sounds, copies } = evaluate(lab), others = lab.endpoints.filter(e => e.screen && !e.wants && !e.plays && !e.copies && !e.views);
     return { out: ['Time ' + clockText(lab),
       ...streams.map(s => { const e = lab.endpoints.find(x => x.name === s.receiver); return s.receiver.padEnd(12) + s.group.padEnd(13) + looks(s.status, e.had); }),
       ...sounds.map(c => c.name.padEnd(12) + lab.endpoints.find(e => e.name === c.name).plays.padEnd(13) + HEARD[c.sound]),
@@ -110,6 +113,38 @@ export const GAME = [
     const all = listeners(lab), { sounds } = evaluate(lab);
     if (!all.length) return { err: 'This mission has no Dante, AES67 or AVB sound.' };
     return { out: table([['Device', 'Sound', 'From', 'System', 'DSCP sound', 'DSCP clock']], all.map(e => { const s = SYSTEMS[e.system]; return [e.name, HEARD[sounds.find(x => x.name === e.name).sound], e.plays, s.label, s.sound ?? 'none', s.clock ?? 'none']; })) };
+  } },
+  { words: 'ndi', about: 'NDI video: who watches which source, does it find the source, and one copy for each or multicast', run: ({ lab }) => {
+    const all = viewers(lab), { streams } = evaluate(lab);
+    if (!all.length) return NO_NDI;
+    const sources = lab.endpoints.filter(e => e.ndi && !e.views), found = e => finds(lab, e) ? 'yes' : 'NO', copies = s => s.ndi.group ? 1 : streams.filter(x => x.group === s.name && x.status !== 'none').length;
+    return { out: table([['Source', 'Mbps', 'Copies', 'Mode', 'Server']], sources.map(s => [s.name, s.ndi.mbps, copies(s), s.ndi.group ? 'multicast' : 'unicast', s.ndi.server || 'mDNS'])) + '\n\n' +
+      table([['Receiver', 'Watches', 'Finds it', 'Picture', 'Server']], all.map(e => [e.name, e.views, found(e), looks(streams.find(s => s.receiver === e.name).status, e.had), e.ndi.server || 'mDNS'])) };
+  } },
+  { words: 'setndi <name> <name> <name>', usage: 'setndi <source> mode <unicast or multicast>, or setndi <device> server <address or none>', about: 'Change the NDI settings of a device, as you would in its own app', run: ({ lab }, [name, what, value]) => {
+    if (!viewers(lab).length) return NO_NDI;
+    const ep = lab.endpoints.find(e => e.ndi && e.name.toLowerCase() === name.toLowerCase()), key = what.toLowerCase(), v = value.toLowerCase();
+    if (!ep) return { err: 'No NDI device called ' + name + '. Here: ' + lab.endpoints.filter(e => e.ndi).map(e => e.name).join(', ') };
+    if (key === 'server') {
+      if (v !== 'none' && !/^\d{1,3}(\.\d{1,3}){3}$/.test(v)) return { err: 'Give the IP address of the discovery server, or none.' };
+      ep.ndi.server = v === 'none' ? '' : v;
+      return { out: ep.name + (ep.ndi.server ? ' now uses the discovery server ' + v + '.' : ' now uses mDNS.') };
+    }
+    if (key !== 'mode' || !['unicast', 'multicast'].includes(v)) return { err: 'Use it like this: setndi CAM-1 mode multicast, or setndi CAM-1 server 10.40.0.5' };
+    if (ep.views) return { err: ep.name + ' is a receiver. The mode belongs to the source, ' + ep.views + '.' };
+    setMode(lab, ep, v === 'multicast' ? NDI_GROUP + ep.ip.split('.')[3] : '');
+    for (const e of lab.endpoints.filter(x => x.views === ep.name && x.wants)) changeSource(lab, e.name, e.wants);
+    return { out: ep.name + ' now sends ' + (ep.ndi.group ? 'one multicast stream, to ' + ep.ndi.group + '.' : 'one unicast copy to each receiver.') };
+  } },
+  { words: 'patch <port> <port>', about: 'Move the cable to another switch from one port to another, at the switch you are on: patch 0/10 0/11', run: ({ lab }, [from, to]) => {
+    const { sw } = lab.console, { ports } = lab.switches[sw];
+    if (lab.tree || ports[from]?.fixed === undefined) return { err: lab.tree || ports[from] ? 'In this mission, the cables between the switches stay where they are.' : 'There is no port ' + from + ' on ' + sw + '.' };
+    const end = lab.links.flatMap(l => [l.a, l.b]).find(e => e[0] === sw && e[1] === from);
+    if (!end) return { err: 'No cable to another switch on port ' + from + ' of ' + sw + '.' };
+    if (!ports[to]) return { err: 'There is no port ' + to + ' on ' + sw + '.' };
+    if (lab.endpoints.some(e => e.sw === sw && e.port === to) || lab.links.some(l => [l.a, l.b].some(e => e[0] === sw && e[1] === to))) return { err: 'Port ' + to + ' is already in use.' };
+    repatch(lab, end, to);
+    return { out: 'At ' + sw + ', the cable is now in port ' + to + '.' };
   } },
   { words: 'pull <port>', about: 'Unplug a cable between two switches, at the switch you are on', run: ({ lab }, [p]) => cable(lab, p, true) },
   { words: 'plug <port>', about: 'Put that cable back', run: ({ lab }, [p]) => cable(lab, p, false) },

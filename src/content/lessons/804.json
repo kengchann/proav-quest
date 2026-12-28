@@ -1,0 +1,93 @@
+{
+  "mission": 804,
+  "title": "One copy, or five?",
+  "scenes": [
+    {
+      "say": "By default, NDI is unicast. If three rooms watch the camera, the camera sends the same picture three times.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "c", "kind": "camera", "x": 100, "y": 210, "label": "Camera", "sub": "3 copies" },
+            { "id": "s", "kind": "switch", "x": 370, "y": 210, "label": "Switch" },
+            { "id": "x", "kind": "display", "x": 660, "y": 80, "label": "Room 1" },
+            { "id": "y", "kind": "display", "x": 660, "y": 210, "label": "Room 2" },
+            { "id": "z", "kind": "display", "x": 660, "y": 340, "label": "Room 3" }
+          ],
+          "links": [{ "a": "c", "b": "s" }, { "a": "s", "b": "x" }, { "a": "s", "b": "y" }, { "a": "s", "b": "z" }],
+          "flows": [
+            { "path": ["c", "s", "x"], "text": "copy 1" },
+            { "path": ["c", "s", "y"], "text": "copy 2" },
+            { "path": ["c", "s", "z"], "text": "copy 3" }
+          ]
+        }
+      },
+      "try": "ndi"
+    },
+    {
+      "say": "All copies go through one small port, the one where the camera is. That is where it gets too full. A faster uplink does not help.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "bars",
+          "max": 1500,
+          "unit": "Mbps",
+          "note": "The port of the camera carries 1000 Mbps",
+          "items": [
+            { "label": "1 room", "value": 250, "tone": "reply" },
+            { "label": "3 rooms", "value": 750, "tone": "reply" },
+            { "label": "5 rooms", "value": 1250, "tone": "ask" }
+          ]
+        }
+      },
+      "try": "show interface 0/1"
+    },
+    {
+      "say": "With multicast, the camera sends one stream. The switches make the copies, for the ports that asked.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "c", "kind": "camera", "x": 100, "y": 210, "label": "Camera", "sub": "1 stream" },
+            { "id": "s", "kind": "switch", "x": 370, "y": 210, "label": "Switch" },
+            { "id": "x", "kind": "display", "x": 660, "y": 80, "label": "Room 1" },
+            { "id": "y", "kind": "display", "x": 660, "y": 210, "label": "Room 2" },
+            { "id": "z", "kind": "display", "x": 660, "y": 340, "label": "Room 3" }
+          ],
+          "links": [{ "a": "c", "b": "s" }, { "a": "s", "b": "x" }, { "a": "s", "b": "y" }, { "a": "s", "b": "z" }],
+          "flows": [
+            { "path": ["c", "s"], "text": "one stream" },
+            { "path": ["s", "x"], "text": "copy", "then": true, "tone": "reply" },
+            { "path": ["s", "y"], "text": "copy", "then": true, "tone": "reply" },
+            { "path": ["s", "z"], "text": "copy", "then": true, "tone": "reply" }
+          ]
+        }
+      },
+      "try": "setndi CAM-1 mode multicast"
+    },
+    {
+      "say": "But multicast has its own rules. Snooping must be on, and a querier must ask regularly who still wants the stream. If not, the pictures freeze after some minutes.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "Before you choose multicast",
+          "items": [
+            { "term": "Snooping", "text": "on, in the NDI VLAN, on every switch" },
+            { "term": "Querier", "text": "one, for the same VLAN" },
+            { "term": "Test", "text": "wait ten minutes, not one" }
+          ]
+        }
+      },
+      "try": "show igmpsnooping querier"
+    }
+  ],
+  "quiz": {
+    "q": "An NDI camera sends unicast to five rooms. Which port gets full first?",
+    "options": ["The console port", "The port of the camera", "The ports of the rooms"],
+    "answer": 1,
+    "why": "All five copies leave the camera through one port. Each room gets only one copy."
+  }
+}

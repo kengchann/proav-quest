@@ -1,0 +1,160 @@
+{
+  "id": 803,
+  "rev": 1,
+  "chapter": "video-wall",
+  "title": "The camera nobody can find",
+  "xp": 100,
+  "story": [
+    "09:45. The new NDI cameras are in a VLAN of their own. Very tidy. But in the production room, the list of cameras is empty.",
+    "\"I can ping the camera!\" says the operator. \"Look! It answers! So why is it not in my list?\"",
+    "The monitor next to the cameras shows its picture without any problem. It is in the same VLAN."
+  ],
+  "facts": [
+    "CORE-SW1 routes between VLAN 40, the NDI cameras, and VLAN 50, the production room. Every device must stay in its VLAN.",
+    "By default, NDI devices find each other with mDNS. It works only inside one VLAN.",
+    "DISC-1, 10.50.0.5, is a discovery server for NDI. It is running, but nobody uses it yet.",
+    "`ndi` shows who watches which source, and if it can find it. `setndi CAM-1 server 10.50.0.5` sets the discovery server of a device.",
+    "A camera that uses the discovery server does not answer mDNS any more."
+  ],
+  "setup": {
+    "clock": "09:45",
+    "switches": [
+      {
+        "name": "CORE-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/12",
+        "speed": 1000,
+        "vlans": { "40": "NDI", "50": "Production" },
+        "access": { "40": ["0/1-0/5"], "50": ["0/6-0/10"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "40": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            },
+            "50": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.40.0.1", "interval": 60, "vlans": [40, 50] }
+        },
+        "l3": {
+          "routing": true,
+          "vlans": { "40": { "on": true, "ip": "10.40.0.1", "mask": "255.255.255.0" }, "50": { "on": true, "ip": "10.50.0.1", "mask": "255.255.255.0" } }
+        }
+      }
+    ],
+    "endpoints": [
+      {
+        "name": "CAM-1",
+        "kind": "camera",
+        "sw": "CORE-SW1",
+        "port": "0/1",
+        "ip": "10.40.0.11",
+        "mac": "02:80:00:00:40:11",
+        "ndi": { "mbps": 125, "group": "", "server": "" },
+        "mask": "255.255.255.0",
+        "gw": "10.40.0.1"
+      },
+      {
+        "name": "CAM-2",
+        "kind": "camera",
+        "sw": "CORE-SW1",
+        "port": "0/2",
+        "ip": "10.40.0.12",
+        "mac": "02:80:00:00:40:12",
+        "ndi": { "mbps": 125, "group": "", "server": "" },
+        "mask": "255.255.255.0",
+        "gw": "10.40.0.1"
+      },
+      {
+        "name": "MON-1",
+        "kind": "display",
+        "sw": "CORE-SW1",
+        "port": "0/3",
+        "ip": "10.40.0.21",
+        "mac": "02:80:00:00:40:21",
+        "views": "CAM-1",
+        "ndi": { "server": "" },
+        "screen": "Camera monitor",
+        "mask": "255.255.255.0",
+        "gw": "10.40.0.1"
+      },
+      {
+        "name": "MIX-1",
+        "kind": "display",
+        "sw": "CORE-SW1",
+        "port": "0/6",
+        "ip": "10.50.0.31",
+        "mac": "02:80:00:00:50:31",
+        "views": "CAM-1",
+        "ndi": { "server": "" },
+        "screen": "Production, camera 1",
+        "mask": "255.255.255.0",
+        "gw": "10.50.0.1"
+      },
+      {
+        "name": "MIX-2",
+        "kind": "display",
+        "sw": "CORE-SW1",
+        "port": "0/7",
+        "ip": "10.50.0.32",
+        "mac": "02:80:00:00:50:32",
+        "views": "CAM-2",
+        "ndi": { "server": "" },
+        "screen": "Production, camera 2",
+        "mask": "255.255.255.0",
+        "gw": "10.50.0.1"
+      },
+      {
+        "name": "DISC-1",
+        "kind": "server",
+        "sw": "CORE-SW1",
+        "port": "0/8",
+        "ip": "10.50.0.5",
+        "mac": "02:80:00:00:50:05",
+        "discovery": true,
+        "mask": "255.255.255.0",
+        "gw": "10.50.0.1"
+      }
+    ]
+  },
+  "goals": [
+    {
+      "type": "viewing",
+      "text": "All three screens show their camera, and every device is still in its own VLAN",
+      "names": ["MON-1", "MIX-1", "MIX-2"],
+      "homes": { "CAM-1": 40, "CAM-2": 40, "MON-1": 40, "MIX-1": 50, "MIX-2": 50 }
+    },
+    { "type": "held", "text": "All pictures play for 5 minutes without a break", "minutes": 5 }
+  ],
+  "commands": ["streams", "ndi", "test MIX-1 CAM-1", "setndi CAM-1 server 10.50.0.5", "setndi MIX-1 server 10.50.0.5", "wait 5m"],
+  "hints": [
+    "Type `ndi` and look at the column \"Finds it\". Then `test MIX-1 CAM-1`. The way is fine, only the search does not get through.",
+    "mDNS stays in its VLAN, and a router does not pass it on. The discovery server can be reached from everywhere. The source and the receiver must both use it.",
+    "Use the server on all five devices: `setndi CAM-1 server 10.50.0.5`, and the same for CAM-2, MIX-1, MIX-2 and MON-1. Then `wait 5m`."
+  ],
+  "debrief": [
+    "Two different things: to reach a device, and to find it. The ping worked, so routing worked. But the list of cameras comes from mDNS. It is multicast to 224.0.0.251, and that address never leaves the VLAN.",
+    "With a discovery server, every device tells one known address: I am here. The server can be in another VLAN, because this is normal unicast traffic.",
+    "Did MON-1 go dark for a moment? CAM-1 stopped answering mDNS when it got the server, so MON-1 needed the server too. Change all devices of a system together."
+  ],
+  "askCustomer": ["Are the NDI sources and the receivers in the same VLAN?", "Does the system use a discovery server, and is it set on every device?"]
+}

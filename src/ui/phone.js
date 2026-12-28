@@ -7,7 +7,7 @@ const field = () => $('cmd');
 const word = w => [w, () => insert(w, true)], sign = s => [s, () => insert(s, false)];
 const KEYS = [
   ['Tab', tab], ['?', () => { insert('?', false); submitLine(); }], ['↑', () => history(-1)], sign('/'),
-  ...['show', 'wait', 'streams', 'tune', 'clocks', 'sounds', 'enable', 'configure', 'interface', 'vlan', 'igmpsnooping', 'querier', 'exit', '| include'].map(word),
+  ...['show', 'wait', 'streams', 'tune', 'clocks', 'sounds', 'ndi', 'enable', 'configure', 'interface', 'vlan', 'igmpsnooping', 'querier', 'exit', '| include'].map(word),
   ['Clear', () => setInput('')], ['Run', submitLine]
 ];
 function insert(text, isWord) {

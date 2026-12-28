@@ -1,0 +1,163 @@
+{
+  "id": 36,
+  "order": 35,
+  "part": "Part 3: From networks to ProAV",
+  "title": "Planning PoE power",
+  "about": "Watts for each port, watts for the whole switch, and who goes dark first.",
+  "before": [805, 806],
+  "terms": [
+    ["PoE", "Power over Ethernet: power and data on the same cable."],
+    ["PSE and PD", "Power sourcing equipment is the switch. The powered device is, for example, the camera."],
+    ["802.3af, at, bt", "The standards for PoE: up to 15.4, 30, and 60 or 90 watts at the port of the switch."],
+    ["PoE class", "What the device tells the switch about its highest need."],
+    ["PoE budget", "The power that the switch has for all ports together."],
+    ["PoE priority", "Decides which ports get power when there is not enough for all."]
+  ],
+  "scenes": [
+    {
+      "say": [
+        "One cable for data and power. No power supply behind the camera, no socket in the ceiling.",
+        "PoE is wonderful, until somebody connects one device too many."
+      ],
+      "see": { "type": "title", "big": "Planning PoE power", "small": "Watts are a budget too" }
+    },
+    {
+      "say": [
+        "There are several standards, and each one gives more power.",
+        "802.3af gives up to 15.4 watts at the port of the switch. 802.3at, also called PoE plus, gives up to 30.",
+        "802.3bt goes up to 60 or 90 watts.",
+        "A part of it gets lost as heat in the cable. So the device gets a little less."
+      ],
+      "see": {
+        "type": "bars",
+        "max": 90,
+        "unit": "watts at the switch port",
+        "items": [
+          { "at": 2, "label": "802.3af, PoE", "value": 15.4, "tone": "reply" },
+          { "at": 2, "label": "802.3at, PoE+", "value": 30, "tone": "reply" },
+          { "at": 3, "label": "802.3bt, type 3", "value": 60, "tone": "data" },
+          { "at": 3, "label": "802.3bt, type 4", "value": 90, "tone": "ask" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "In data sheets, the switch is called the PSE, and the device is the PD.",
+        "When you plug in a device, the switch first checks if it is made for PoE. A normal laptop gets no power, and no damage.",
+        "Then the device can tell its class: how much power it may need.",
+        "A port that gives less than the class asks for is not enough, even if the device starts."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Before the power comes",
+        "items": [
+          { "at": 2, "term": "Check", "text": "Is this a PoE device?" },
+          { "at": 3, "term": "Class", "text": "How much may it need?" },
+          { "at": 3, "term": "Power", "text": "Then the switch turns it on" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "The limit of the port is the first limit. The second one is easy to forget: the budget of the whole switch.",
+        "A switch with 24 ports of 30 watts would need 720 watts. Many switches have much less.",
+        "So you can use every port, but not every port at full power."
+      ],
+      "see": {
+        "type": "bars",
+        "max": 720,
+        "unit": "watts",
+        "note": "An example with 24 ports",
+        "items": [
+          { "at": 2, "label": "All ports at 30 W", "value": 720, "tone": "ask" },
+          { "at": 2, "label": "Budget of the switch", "value": 300, "tone": "data" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Devices do not always need the same power.",
+        "A camera needs more with its infrared lights and its heater. An access point needs more when many guests use it.",
+        "So never plan with the value from a quiet afternoon. Use the highest value from the data sheet."
+      ],
+      "see": {
+        "type": "table",
+        "title": "The same camera",
+        "head": ["When", "Power"],
+        "rows": [
+          { "at": 2, "cells": ["Day", "9 W"], "tone": "reply" },
+          { "at": 2, "cells": ["Night, with infrared lights", "19 W"], "tone": "data" },
+          { "at": 2, "cells": ["Cold night, with heater", "25 W"], "tone": "ask" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "What if it is not enough? An M4250 looks at the priority of the ports.",
+        "There are four levels: critical, high, medium and low. Low is the default for every port.",
+        "With the same priority, the lower port number comes first.",
+        "So without a plan, the last device on the switch goes dark first, and that may be your main camera."
+      ],
+      "see": {
+        "type": "table",
+        "title": "poe priority",
+        "head": ["Level", "Example"],
+        "rows": [
+          { "at": 2, "cells": ["crit", "the main camera"], "tone": "ask" },
+          { "at": 2, "cells": ["high", "Wi-Fi for the crew"], "tone": "data" },
+          { "at": 2, "cells": ["medium", "a touch panel"] },
+          { "at": 2, "cells": ["low", "an advertising screen"] }
+        ]
+      }
+    },
+    {
+      "say": [
+        "The switch also keeps a reserve. By default, an M4250 stops at 90 percent of its budget.",
+        "When this threshold is reached, no other device gets power.",
+        "That is a good habit for your plan too. Leave some watts free."
+      ],
+      "see": {
+        "type": "bars",
+        "max": 100,
+        "unit": "percent of the budget",
+        "items": [{ "at": 1, "label": "Usage threshold", "value": 90, "tone": "data" }, { "at": 3, "label": "Reserve", "value": 10, "tone": "reply" }]
+      }
+    },
+    {
+      "say": [
+        "So make a list. Every device, its highest need, and its priority.",
+        "Add up the watts for each switch, and compare the sum with the budget.",
+        "If it is too much, move some devices to another switch, or give them a power supply of their own."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Your PoE list",
+        "items": [
+          { "at": 1, "term": "Device", "text": "With its highest need in watts" },
+          { "at": 1, "term": "Priority", "text": "Who must stay on?" },
+          { "at": 2, "term": "Sum", "text": "Smaller than the budget, with a reserve" }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "What is the PoE budget?",
+      "options": ["The power for one port", "The price of the switch", "The power that the switch has for all ports together"],
+      "answer": 2,
+      "why": "Each port has its own limit too. Both must be enough."
+    },
+    {
+      "q": "Which value of a camera do you use for the plan?",
+      "options": ["The highest one, with heater and lights", "The one that it uses at noon", "The average"],
+      "answer": 0,
+      "why": "It must work at its worst moment too."
+    },
+    {
+      "q": "The budget is too small, and all ports have the default priority. Who gets power first?",
+      "options": ["The biggest device", "The lower port numbers", "The newest device"],
+      "answer": 1,
+      "why": "So set the priority yourself, and do not leave it to the port number."
+    }
+  ]
+}

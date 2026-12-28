@@ -1,0 +1,81 @@
+{
+  "mission": 801,
+  "title": "Add it up",
+  "scenes": [
+    {
+      "say": "The link between two switches is called an uplink. All pictures for the other side must go through it, at the same time.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "e", "kind": "encoder", "x": 90, "y": 110, "label": "Encoder 1" },
+            { "id": "f", "kind": "encoder", "x": 90, "y": 310, "label": "Encoder 2" },
+            { "id": "a", "kind": "switch", "x": 290, "y": 210, "label": "Switch 1" },
+            { "id": "b", "kind": "switch", "x": 510, "y": 210, "label": "Switch 2" },
+            { "id": "x", "kind": "display", "x": 700, "y": 110, "label": "Display 1" },
+            { "id": "y", "kind": "display", "x": 700, "y": 310, "label": "Display 2" }
+          ],
+          "links": [{ "a": "e", "b": "a" }, { "a": "f", "b": "a" }, { "a": "a", "b": "b" }, { "a": "b", "b": "x" }, { "a": "b", "b": "y" }],
+          "flows": [{ "path": ["e", "a", "b", "x"], "text": "400" }, { "path": ["f", "a", "b", "y"], "text": "400" }],
+          "notes": [{ "x": 400, "y": 160, "text": "uplink", "tone": "data" }]
+        }
+      },
+      "try": "streams"
+    },
+    {
+      "say": "So add up the streams. On a port of one gigabit, two streams of 400 megabits fit. Three do not.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "bars",
+          "max": 1600,
+          "unit": "Mbps",
+          "note": "A port of 1 Gbps carries 1000 Mbps",
+          "items": [
+            { "label": "2 streams", "value": 800, "tone": "reply" },
+            { "label": "3 streams", "value": 1200, "tone": "ask" },
+            { "label": "4 streams", "value": 1600, "tone": "ask" }
+          ]
+        }
+      },
+      "try": "show interface 0/10"
+    },
+    {
+      "say": "When the link is too full, the switch drops packets. It does not know which picture is important. So all pictures break up, not only the last one.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Streams", "On 1 Gbps", "What you see"],
+          "rows": [
+            { "cells": ["2", "fits", "all pictures are fine"], "tone": "reply" },
+            { "cells": ["3", "too much", "all pictures break up"], "tone": "ask" }
+          ]
+        }
+      }
+    },
+    {
+      "say": "Many switches have some faster ports for the uplink, called SFP plus. They run at 10 gigabit. Use them between the switches, at both ends.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "Ports for the uplink",
+          "items": [
+            { "term": "RJ45", "text": "usually 1 Gbps, for devices" },
+            { "term": "SFP+", "text": "10 Gbps, for the link to the next switch" },
+            { "term": "Both ends", "text": "the slower end decides the speed" }
+          ]
+        }
+      },
+      "try": "patch 0/10 0/11"
+    }
+  ],
+  "quiz": {
+    "q": "Three streams of 400 Mbps share an uplink of 1 Gbps. What happens?",
+    "options": ["All three pictures break up", "Only the third picture breaks up", "The switch makes the streams smaller"],
+    "answer": 0,
+    "why": "1200 Mbps do not fit into 1000. The switch drops packets of every stream."
+  }
+}

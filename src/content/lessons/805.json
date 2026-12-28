@@ -1,0 +1,75 @@
+{
+  "mission": 805,
+  "title": "The PoE budget",
+  "scenes": [
+    {
+      "say": "A switch has two limits for power. One for each port, and one for all ports together. The second one is the PoE budget.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "Two limits",
+          "items": [{ "term": "For each port", "text": "for example 30 W" }, { "term": "For the switch", "text": "for example 110 W, for all ports together" }]
+        }
+      },
+      "try": "show poe"
+    },
+    {
+      "say": "Devices do not always need the same. A camera with a heater needs much more on a cold night. So add up the highest values.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "bars",
+          "max": 140,
+          "unit": "watts",
+          "note": "Seven devices on one switch",
+          "items": [
+            { "label": "Afternoon", "value": 96, "tone": "reply" },
+            { "label": "Night", "value": 139, "tone": "ask" },
+            { "label": "Budget", "value": 110, "tone": "data" }
+          ]
+        }
+      },
+      "try": "show poe port info all"
+    },
+    {
+      "say": "If there is not enough, some devices go dark. The priority of the port decides which ones. There are four levels: critical, high, medium and low. The default is low.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Priority", "Good for"],
+          "rows": [
+            { "cells": ["crit", "what must never go dark"], "tone": "ask" },
+            { "cells": ["high", "important"], "tone": "data" },
+            { "cells": ["medium", "less important"] },
+            { "cells": ["low", "the default"] }
+          ]
+        }
+      },
+      "try": "show poe port configuration all"
+    },
+    {
+      "say": "And if two ports have the same priority? Then the lower port number wins. That is an accident, not a plan. So set the priority yourself.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "In Interface Config mode",
+          "items": [
+            { "term": "poe priority crit", "text": "for the ports that matter most" },
+            { "term": "poe priority high", "text": "for the next ones" },
+            { "term": "no poe priority", "text": "back to low" }
+          ]
+        }
+      },
+      "try": "poe priority crit"
+    }
+  ],
+  "quiz": {
+    "q": "All ports have the default PoE priority, and the budget is too small. Which device goes dark first?",
+    "options": ["The one that needs the least power", "The oldest one", "One on a high port number"],
+    "answer": 2,
+    "why": "With the same priority, the lower port numbers come first."
+  }
+}

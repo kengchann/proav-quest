@@ -10,12 +10,32 @@ export const linkAt = (lab, sw, port) => {
   }
   return null;
 };
+// The speed of a link: the slower end counts. "fixed" is a speed that somebody set by hand.
+const rateOf = p => p.fixed || p.speed;
+export function portRate(lab, sw, port) {
+  const far = lab.tree ? cableAt(lab, sw, port) : linkAt(lab, sw, port), own = rateOf(lab.switches[sw].ports[port]);
+  return far ? Math.min(own, rateOf(lab.switches[far[0]].ports[far[1]])) : own;
+}
 // What a device draws over PoE right now, in milliwatts. "later" is what it needs from second "at" on.
 export const poeDraw = (lab, ep) => !ep.power ? 0 : ep.power.later && lab.now >= ep.power.at ? ep.power.later : ep.power.mw;
 export function powered(lab, ep) {
   if (!ep.power) return true;                       // it has its own power supply
   const { poe } = lab.switches[ep.sw].ports[ep.port];
-  return !!poe && poe.on && poeDraw(lab, ep) <= poe.limit;
+  return !!poe && poe.on && poeDraw(lab, ep) <= poe.limit && (!lab.switches[ep.sw].power || fed(lab, ep.sw).includes(ep.name));
+}
+// The PoE budget of a switch. The most important ports come first, then the lower port numbers. The next device gets
+// power while less than the threshold is in use, and only if the total stays enough.
+export const PRIORITIES = ['crit', 'high', 'medium', 'low'];
+export const thresholdOf = ({ power }) => power.budget * power.threshold / 100;
+export function fed(lab, name) {
+  const sw = lab.switches[name], all = Object.keys(sw.ports), on = [];
+  const rank = e => PRIORITIES.indexOf(sw.ports[e.port].poe.priority) * 1000 + all.indexOf(e.port);
+  let used = 0;
+  for (const e of lab.endpoints.filter(x => x.sw === name && x.power && sw.ports[x.port].poe.on && poeDraw(lab, x) <= sw.ports[x.port].poe.limit).sort((a, b) => rank(a) - rank(b))) {
+    if (used >= thresholdOf(sw) || used + poeDraw(lab, e) > sw.power.budget) continue;
+    used += poeDraw(lab, e); on.push(e.name);
+  }
+  return on;
 }
 export function portUp(lab, sw, port) {
   const { admin, guarded } = lab.switches[sw].ports[port];
@@ -63,4 +83,17 @@ export const reachFrom = (lab, ep) => { const vlan = vlanOf(lab, ep); return vla
 export function connected(lab, a, b) {
   const one = (x, y) => { const v = vlanOf(lab, y); return v !== null && (reachFrom(lab, x).some(at => at.sw === y.sw && at.vlan === v)); };
   return one(a, b) && one(b, a);
+}
+// The way from one device to another: each switch, with the port in and the port out. null if there is none.
+export function wayTo(lab, a, b) {
+  if (!hasLink(lab, a) || !hasLink(lab, b) || !connected(lab, a, b)) return null;
+  const seen = reachFrom(lab, a), steps = [];
+  let at = seen.find(x => x.sw === b.sw && x.vlan === vlanOf(lab, b)), to = b.port;
+  for (;;) {
+    steps.unshift({ sw: at.sw, from: at.from, to });
+    if (at === seen[0]) return steps;
+    const [sw, port] = linkAt(lab, at.sw, at.from);
+    to = port;
+    at = seen.find(x => x.sw === sw);
+  }
 }

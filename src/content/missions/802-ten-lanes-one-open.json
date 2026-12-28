@@ -1,0 +1,178 @@
+{
+  "id": 802,
+  "rev": 1,
+  "chapter": "video-wall",
+  "title": "Ten lanes, one open",
+  "xp": 100,
+  "story": [
+    "13:20. The hall next door has a wall too. \"We paid for 10 gigabit,\" says the owner. \"Your colleague showed me the port. It has a light, and it says SFP+.\"",
+    "The wall breaks up all the same, as soon as three pictures are on it.",
+    "The port can do 10 gigabit. That does not mean that it does."
+  ],
+  "facts": [
+    "FOH-SW1 and WALL-SW2 are joined by port 0/11, at both ends. It is an SFP+ port of 10 Gbps, with modules of 10 Gbps.",
+    "Three streams of 700 Mbps cross this link.",
+    "Last year, the link had old modules of 1 Gbps. Somebody set the speed by hand.",
+    "`show port all` has two columns: Physical Mode is the setting, Physical Status is the speed right now.",
+    "The command for the speed is in Interface Config mode. Read the lesson to see it."
+  ],
+  "setup": {
+    "clock": "13:20",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/12",
+        "speed": 1000,
+        "vlans": { "10": "Office", "20": "AV-Video", "40": "NDI" },
+        "access": { "20": ["0/1-0/8"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            },
+            "40": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20, 40] }
+        },
+        "fast": ["0/11-0/12"],
+        "portConfig": { "0/11": { "member": [1, 10, 20, 40], "tagged": [10, 20, 40], "fixed": 1000 } }
+      },
+      {
+        "name": "WALL-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/12",
+        "speed": 1000,
+        "vlans": { "10": "Office", "20": "AV-Video", "40": "NDI" },
+        "access": { "20": ["0/1-0/8"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            },
+            "40": {
+              "snooping": true,
+              "fastLeave": false,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.20.0.2", "interval": 60, "vlans": [20, 40] }
+        },
+        "fast": ["0/11-0/12"],
+        "portConfig": { "0/11": { "member": [1, 10, 20, 40], "tagged": [10, 20, 40], "fixed": 1000 } }
+      }
+    ],
+    "links": [{ "a": ["FOH-SW1", "0/11"], "b": ["WALL-SW2", "0/11"] }],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:80:00:00:20:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 700 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "WALL-SW2",
+        "port": "0/1",
+        "ip": "10.20.0.21",
+        "mac": "02:80:00:00:20:21",
+        "wants": "239.1.1.1",
+        "screen": "Wall, left"
+      },
+      {
+        "name": "ENC-2",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/2",
+        "ip": "10.20.0.12",
+        "mac": "02:80:00:00:20:12",
+        "sends": [{ "group": "239.1.1.2", "mbps": 700 }]
+      },
+      {
+        "name": "DEC-2",
+        "kind": "decoder",
+        "sw": "WALL-SW2",
+        "port": "0/2",
+        "ip": "10.20.0.22",
+        "mac": "02:80:00:00:20:22",
+        "wants": "239.1.1.2",
+        "screen": "Wall, middle"
+      },
+      {
+        "name": "ENC-3",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/3",
+        "ip": "10.20.0.13",
+        "mac": "02:80:00:00:20:13",
+        "sends": [{ "group": "239.1.1.3", "mbps": 700 }]
+      },
+      {
+        "name": "DEC-3",
+        "kind": "decoder",
+        "sw": "WALL-SW2",
+        "port": "0/3",
+        "ip": "10.20.0.23",
+        "mac": "02:80:00:00:20:23",
+        "wants": "239.1.1.3",
+        "screen": "Wall, right"
+      }
+    ]
+  },
+  "goals": [
+    { "type": "fastlink", "text": "The link between the two switches runs at 10 Gbps", "between": ["FOH-SW1", "WALL-SW2"], "speed": 10000 },
+    { "type": "held", "text": "All three displays play for 5 minutes without a break", "minutes": 5 }
+  ],
+  "commands": ["streams", "enable", "show port all", "show interface 0/11", "configure", "interface 0/11", "speed auto", "connect WALL-SW2", "wait 5m"],
+  "hints": [
+    "Type `enable`, then `show port all`. Compare port 0/11 with the others, in the columns Physical Mode and Physical Status.",
+    "Port 0/11 is set to 1000 Mbps by hand, at both ends. Give the choice back to the ports, with auto-negotiation.",
+    "On FOH-SW1: `enable`, `configure`, `interface 0/11`, `speed auto`. Then `connect WALL-SW2`, the same four commands, and `wait 5m`."
+  ],
+  "debrief": [
+    "The hardware was fine. An old setting held both ports at 1 Gbps, and 2100 Mbps of video do not fit there.",
+    "A light only says that there is a link. It does not say how fast the link is. So always read the real speed, at both ends.",
+    "Leave ports on auto-negotiation, unless a device really needs a fixed speed. And if you must set a speed by hand, set it at both ends, and write it into the description of the port. On a real link, two ends with different settings often have no link at all."
+  ],
+  "askCustomer": ["What speed does the switch show for the uplink right now, at both ends?", "Were the modules or cables of this link ever replaced?"]
+}

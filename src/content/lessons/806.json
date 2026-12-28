@@ -1,0 +1,81 @@
+{
+  "mission": 806,
+  "title": "Four sums on one sheet",
+  "scenes": [
+    {
+      "say": "A video wall is not magic. It is a few simple sums. If they work out, the wall works.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "The sheet",
+          "items": [
+            { "term": "1", "text": "the size of one stream" },
+            { "term": "2", "text": "streams on each uplink" },
+            { "term": "3", "text": "copies at each source" },
+            { "term": "4", "text": "watts for each switch" }
+          ]
+        }
+      },
+      "try": "streams"
+    },
+    {
+      "say": "Start with what you see. Black, blocks, or not in the list: each one points to another place.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["What you see", "Look at"],
+          "rows": [
+            { "cells": ["Black", "power, link, VLAN"], "tone": "ask" },
+            { "cells": ["Blocks", "a port that is too full"], "tone": "data" },
+            { "cells": ["Not in the list", "VLAN, mDNS, discovery server"], "tone": "data" }
+          ]
+        }
+      }
+    },
+    {
+      "say": "If there are blocks, find the full port. Follow the picture from the source to the screen, and compare the sum with the speed at every step.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "e", "kind": "encoder", "x": 90, "y": 110, "label": "Encoder 1" },
+            { "id": "f", "kind": "encoder", "x": 90, "y": 310, "label": "Encoder 2" },
+            { "id": "a", "kind": "switch", "x": 290, "y": 210, "label": "Switch 1" },
+            { "id": "b", "kind": "switch", "x": 510, "y": 210, "label": "Switch 2" },
+            { "id": "x", "kind": "display", "x": 700, "y": 110, "label": "Display 1" },
+            { "id": "y", "kind": "display", "x": 700, "y": 310, "label": "Display 2" }
+          ],
+          "links": [{ "a": "e", "b": "a" }, { "a": "f", "b": "a" }, { "a": "a", "b": "b" }, { "a": "b", "b": "x" }, { "a": "b", "b": "y" }],
+          "flows": [{ "path": ["e", "a", "b", "x"], "text": "picture" }],
+          "notes": [{ "x": 190, "y": 90, "text": "copies?", "tone": "data" }, { "x": 400, "y": 160, "text": "speed? sum?", "tone": "data" }]
+        }
+      },
+      "try": "show port all"
+    },
+    {
+      "say": "Repair one thing, then look again. One repair can show the next fault.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "After each repair",
+          "items": [
+            { "term": "streams", "text": "what does the audience see now?" },
+            { "term": "ndi", "text": "does every room find its source?" },
+            { "term": "show poe", "text": "who has power?" }
+          ]
+        }
+      },
+      "try": "show poe"
+    }
+  ],
+  "quiz": {
+    "q": "One quarter of the wall is black, the others show blocks. What is the best way to start?",
+    "options": ["Replace all four displays", "Treat them as two faults, and check power for the black one first", "Restart everything at once"],
+    "answer": 1,
+    "why": "Black and blocks have different reasons. Take them one at a time."
+  }
+}

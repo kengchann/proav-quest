@@ -47,6 +47,9 @@ export function missionProblems(m, chapters) {
   const ptp = s.endpoints.filter(e => e.ptp).map(e => e.name);
   if (ptp.length) for (const x of s.switches) need(!!x.ptp && (x.ptp.off || []).every(p => has(x.name, p)), x.name + ': with PTP devices, every switch needs "ptp", and its "off" ports must exist');
   for (const e of s.endpoints.filter(x => x.ptp)) need([e.ptp.domain, e.ptp.p1, e.ptp.class].every(Number.isInteger) && typeof e.ptp.lead === 'boolean' && isText(e.mac) && (!e.plays || ptp.includes(e.plays)), e.name + ': ptp needs lead, domain, p1 and class, and "plays" must name a PTP device');
+  // NDI: a receiver names its source, and both have NDI settings. PoE with a budget, and 10G ports that exist.
+  for (const e of s.endpoints.filter(x => x.views)) need(s.endpoints.some(x => x.name === e.views && x.ndi && x.ndi.mbps > 0) && !!e.ndi, e.name + ': "views" must name an NDI source, and both need "ndi"');
+  for (const x of s.switches) need((x.fast || []).flatMap(expandPorts).every(p => has(x.name, p)) && (x.poe?.budget === undefined || x.poe.budget > 0), x.name + ': "fast" must list ports that exist, and poe.budget must be above 0');
   // Sound without PTP clocks: Dante and AES67 need switches with "qos", AVB needs switches with "avb".
   for (const e of s.endpoints.filter(x => x.plays && !x.ptp)) need(names.includes(e.plays) && Object.hasOwn(SYSTEMS, e.system) && s.switches.every(x => e.system === 'avb' ? x.avb : x.qos), e.name + ': "plays" must name a device, "system" must be ' + Object.keys(SYSTEMS).join(', ') + ', and every switch needs "qos" or "avb"');
   for (const e of s.endpoints) need(!e.copies || (names.includes(e.copies.to) && e.copies.mbps > 0), e.name + ': "copies" needs "to", a device, and "mbps"');
@@ -101,7 +104,7 @@ function pictureProblems(see, lines, at, need) {
   need(new Set(ids).size === ids.length, at + 'two devices share an id');
   for (const n of see.nodes || []) need(DEVICES.includes(n.kind) && n.x >= 60 && n.x <= 740 && n.y >= 50 && n.y <= 390, at + n.id + ' has an unknown kind or is off the picture');
   for (const k of see.links || []) need(ids.includes(k.a) && ids.includes(k.b), at + 'a link uses a device that does not exist');
-  for (const f of see.flows || []) need(f.path.length > 1 && f.path.every(p => ids.includes(p)), at + 'a flow uses a device that does not exist');
+  for (const f of see.flows || []) need(f.path.length > 1 && f.path.every(p => ids.includes(p)) && isText(f.text), at + 'a flow uses a device that does not exist, or has no text');
 }
 export function lectureProblems(l, missions) {
   const bad = [], need = (ok, msg) => { if (!ok) bad.push(msg); };

@@ -1,0 +1,146 @@
+{
+  "id": 34,
+  "order": 33,
+  "part": "Part 3: From networks to ProAV",
+  "title": "How much video fits? 1G, 10G and uplinks",
+  "about": "Stream sizes, sums, and why the uplink fills up first.",
+  "before": [801, 802, 806],
+  "terms": [
+    ["Bandwidth", "How much data a link can carry each second."],
+    ["Uplink", "The link from one switch to another. It carries the sum of many streams."],
+    ["Compression", "Making the picture data smaller before it is sent."],
+    ["SFP+", "A socket for a module, usually for links of 10 Gbps."],
+    ["Oversubscription", "The devices could send more than the uplink can carry."],
+    ["Headroom", "The part of a link that you leave free on purpose."]
+  ],
+  "scenes": [
+    {
+      "say": [
+        "Will it fit? This is the most important question for every video network.",
+        "You can answer it with a sheet of paper. You only add up numbers."
+      ],
+      "see": { "type": "title", "big": "Will it fit?", "small": "Sums that save the show" }
+    },
+    {
+      "say": [
+        "First, the bandwidth of one stream. It depends on the picture, and on the compression.",
+        "A 4K picture at 60 frames per second, without any compression, needs about twelve gigabits per second.",
+        "So every system makes it smaller. Some only a little, for links of 10 gigabit. Others much more, for links of 1 gigabit."
+      ],
+      "see": {
+        "type": "table",
+        "title": "Two families of AV over IP",
+        "head": ["Family", "Compression", "Port of the device"],
+        "rows": [
+          { "at": 3, "cells": ["10G systems", "very light", "10 Gbps"], "tone": "data" },
+          { "at": 3, "cells": ["1G systems", "stronger", "1 Gbps"], "tone": "reply" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Which one is better? That depends on the job.",
+        "More compression can cost some quality, and some delay. Less compression costs faster switches and better cables.",
+        "The number that you need is in the data sheet: the highest bit rate of one stream."
+      ],
+      "see": {
+        "type": "points",
+        "title": "In the data sheet, look for",
+        "items": [
+          { "at": 3, "term": "Bit rate", "text": "The highest value for one stream, in Mbps" },
+          { "at": 2, "term": "Latency", "text": "The delay from input to output" },
+          { "at": 2, "term": "Port speed", "text": "1 Gbps or 10 Gbps" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Now the sum. The port of an encoder carries only its own stream.",
+        "But the uplink between two switches carries every stream that must go to the other side.",
+        "Four streams of 400 megabits are 1600. An uplink of one gigabit is too small."
+      ],
+      "see": {
+        "type": "bars",
+        "max": 1600,
+        "unit": "Mbps",
+        "note": "An uplink of 1 Gbps carries 1000 Mbps",
+        "items": [{ "at": 1, "label": "Port of one encoder", "value": 400, "tone": "reply" }, { "at": 3, "label": "The uplink", "value": 1600, "tone": "ask" }]
+      }
+    },
+    {
+      "say": [
+        "With multicast, you count each stream once for each link, not once for each display.",
+        "If ten displays on the other switch show the same source, the uplink carries it one time.",
+        "If they show ten different sources, it carries ten."
+      ],
+      "see": {
+        "type": "table",
+        "title": "Ten displays behind one uplink",
+        "head": ["They show", "Streams on the uplink"],
+        "rows": [{ "at": 2, "cells": ["the same source", "1"], "tone": "reply" }, { "at": 3, "cells": ["ten different sources", "10"], "tone": "ask" }]
+      }
+    },
+    {
+      "say": [
+        "What if it does not fit? You have some choices.",
+        "Use the 10-gigabit ports for the uplink. They are often SFP plus sockets, and need the right modules.",
+        "Or build a LAG from several cables. But remember, one stream stays on one cable, so the streams may not share it evenly."
+      ],
+      "see": {
+        "type": "points",
+        "title": "More room for the uplink",
+        "items": [
+          { "at": 2, "term": "10G uplink", "text": "The SFP+ ports: one fast link, simple to plan" },
+          { "at": 3, "term": "LAG", "text": "Several cables, each stream uses only one" },
+          { "at": 1, "term": "Plan", "text": "Put source and display on the same switch" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Leave some headroom. Do not fill a link to the last megabit.",
+        "A good habit is to stop at about three quarters. Then there is room for control, sound and surprises.",
+        "Many devices on a small uplink is called oversubscription. In an office that is normal. With video, it goes wrong, because all streams run at the same time."
+      ],
+      "see": {
+        "type": "bars",
+        "max": 100,
+        "unit": "percent of the link",
+        "items": [{ "at": 2, "label": "Planned video", "value": 75, "tone": "reply" }, { "at": 2, "label": "Headroom", "value": 25, "tone": "data" }]
+      }
+    },
+    {
+      "say": [
+        "And at the end, check the real speed. A 10-gigabit port can run at one gigabit.",
+        "Maybe the module is old. Maybe the other end is slower. Maybe somebody set the speed by hand.",
+        "The switch tells you. Read it at both ends, before the audience does."
+      ],
+      "see": {
+        "type": "table",
+        "title": "Trust the status, not the label",
+        "head": ["The label says", "The switch says"],
+        "rows": [{ "at": 1, "cells": ["10G", "1000 Full"], "tone": "ask" }, { "at": 3, "cells": ["10G", "10G Full"], "tone": "reply" }]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "Six different streams of 300 Mbps must cross one uplink. How much is that?",
+      "options": ["300 Mbps", "1800 Mbps", "600 Mbps"],
+      "answer": 1,
+      "why": "Six times 300 is 1800. A link of 1 Gbps is too small."
+    },
+    {
+      "q": "Eight displays behind an uplink all show the same multicast source. How many streams are on the uplink?",
+      "options": ["One", "Eight", "None"],
+      "answer": 0,
+      "why": "With multicast and snooping, the switches make the copies as late as possible."
+    },
+    {
+      "q": "Why is oversubscription a bigger problem for video than for an office?",
+      "options": ["Video cables are longer", "Video uses other switches", "The streams all run at the same time, without a break"],
+      "answer": 2,
+      "why": "Office traffic comes and goes. Video is constant."
+    }
+  ]
+}
