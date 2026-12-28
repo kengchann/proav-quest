@@ -4,3 +4,4 @@ dist/
 # private planning notes
 PROAV-QUEST-BRIEF.md
 .claude/
+__pycache__/
