@@ -16,8 +16,9 @@
   "scenes": [
     {
       "say": [
-        "Will it fit? This is the most important question for every video network.",
-        "You can answer it with a sheet of paper. You only add up numbers."
+        "King: Will it fit? They ask me that before every project, and I say: sure! And then I pray.",
+        "It is the most important question for every video network.",
+        "And you can answer it with a sheet of paper. You only add up numbers."
       ],
       "see": { "type": "title", "big": "Will it fit?", "small": "Sums that save the show" }
     },
@@ -39,7 +40,8 @@
     },
     {
       "say": [
-        "Which one is better? That depends on the job.",
+        "King: Which one is better?",
+        "That depends on the job.",
         "More compression can cost some quality, and some delay. Less compression costs faster switches and better cables.",
         "The number that you need is in the data sheet: the highest bit rate of one stream."
       ],
@@ -47,9 +49,9 @@
         "type": "points",
         "title": "In the data sheet, look for",
         "items": [
-          { "at": 3, "term": "Bit rate", "text": "The highest value for one stream, in Mbps" },
-          { "at": 2, "term": "Latency", "text": "The delay from input to output" },
-          { "at": 2, "term": "Port speed", "text": "1 Gbps or 10 Gbps" }
+          { "at": 4, "term": "Bit rate", "text": "The highest value for one stream, in Mbps" },
+          { "at": 3, "term": "Latency", "text": "The delay from input to output" },
+          { "at": 3, "term": "Port speed", "text": "1 Gbps or 10 Gbps" }
         ]
       }
     },
@@ -57,32 +59,35 @@
       "say": [
         "Now the sum. The port of an encoder carries only its own stream.",
         "But the uplink between two switches carries every stream that must go to the other side.",
-        "Four streams of 400 megabits are 1600. An uplink of one gigabit is too small."
+        "King: Four streams of 400 megabits. That makes 1600.",
+        "And an uplink of one gigabit is too small. You see? Only numbers."
       ],
       "see": {
         "type": "bars",
         "max": 1600,
         "unit": "Mbps",
         "note": "An uplink of 1 Gbps carries 1000 Mbps",
-        "items": [{ "at": 1, "label": "Port of one encoder", "value": 400, "tone": "reply" }, { "at": 3, "label": "The uplink", "value": 1600, "tone": "ask" }]
+        "items": [{ "at": 1, "label": "Port of one encoder", "value": 400, "tone": "reply" }, { "at": 4, "label": "The uplink", "value": 1600, "tone": "ask" }]
       }
     },
     {
       "say": [
         "With multicast, you count each stream once for each link, not once for each display.",
-        "If ten displays on the other switch show the same source, the uplink carries it one time.",
+        "King: So ten screens with the same picture count as one?",
+        "Yes. If ten displays on the other switch show the same source, the uplink carries it one time.",
         "If they show ten different sources, it carries ten."
       ],
       "see": {
         "type": "table",
         "title": "Ten displays behind one uplink",
         "head": ["They show", "Streams on the uplink"],
-        "rows": [{ "at": 2, "cells": ["the same source", "1"], "tone": "reply" }, { "at": 3, "cells": ["ten different sources", "10"], "tone": "ask" }]
+        "rows": [{ "at": 3, "cells": ["the same source", "1"], "tone": "reply" }, { "at": 4, "cells": ["ten different sources", "10"], "tone": "ask" }]
       }
     },
     {
       "say": [
-        "What if it does not fit? You have some choices.",
+        "King: And if it does not fit?",
+        "You have some choices.",
         "Use the 10-gigabit ports for the uplink. They are often SFP plus sockets, and need the right modules.",
         "Or build a LAG from several cables. But remember, one stream stays on one cable, so the streams may not share it evenly."
       ],
@@ -90,8 +95,8 @@
         "type": "points",
         "title": "More room for the uplink",
         "items": [
-          { "at": 2, "term": "10G uplink", "text": "The SFP+ ports: one fast link, simple to plan" },
-          { "at": 3, "term": "LAG", "text": "Several cables, each stream uses only one" },
+          { "at": 3, "term": "10G uplink", "text": "The SFP+ ports: one fast link, simple to plan" },
+          { "at": 4, "term": "LAG", "text": "Several cables, each stream uses only one" },
           { "at": 1, "term": "Plan", "text": "Put source and display on the same switch" }
         ]
       }
@@ -100,6 +105,7 @@
       "say": [
         "Leave some headroom. Do not fill a link to the last megabit.",
         "A good habit is to stop at about three quarters. Then there is room for control, sound and surprises.",
+        "King: There are always surprises.",
         "Many devices on a small uplink is called oversubscription. In an office that is normal. With video, it goes wrong, because all streams run at the same time."
       ],
       "see": {
@@ -112,6 +118,7 @@
     {
       "say": [
         "And at the end, check the real speed. A 10-gigabit port can run at one gigabit.",
+        "King: But it says ten on the box!",
         "Maybe the module is old. Maybe the other end is slower. Maybe somebody set the speed by hand.",
         "The switch tells you. Read it at both ends, before the audience does."
       ],
@@ -119,7 +126,7 @@
         "type": "table",
         "title": "Trust the status, not the label",
         "head": ["The label says", "The switch says"],
-        "rows": [{ "at": 1, "cells": ["10G", "1000 Full"], "tone": "ask" }, { "at": 3, "cells": ["10G", "10G Full"], "tone": "reply" }]
+        "rows": [{ "at": 1, "cells": ["10G", "1000 Full"], "tone": "ask" }, { "at": 4, "cells": ["10G", "10G Full"], "tone": "reply" }]
       }
     }
   ],

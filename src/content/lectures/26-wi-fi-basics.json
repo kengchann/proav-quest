@@ -4,9 +4,7 @@
   "part": "Part 2: Building real networks",
   "title": "Wi-Fi basics",
   "about": "SSIDs, channels, and why live video belongs on a cable.",
-  "before": [
-
-  ],
+  "before": [],
   "terms": [
     ["SSID", "The name of a wireless network."],
     ["Access point, AP", "Joins wireless hosts to the wired network."],
@@ -18,14 +16,19 @@
   ],
   "scenes": [
     {
-      "say": ["Tablets, phones and touch panels often use Wi-Fi.", "It feels like a cable without the cable. It is not."],
+      "say": [
+        "Tablets, phones and touch panels often use Wi-Fi.",
+        "King: It's like a cable, only without the cable!",
+        "It feels like that. It is not."
+      ],
       "see": { "type": "title", "big": "Wi-Fi basics", "small": "Air is shared" }
     },
     {
       "say": [
         "An access point, or AP, joins wireless hosts to the wired network.",
         "The network name that you see on your phone is the SSID.",
-        "One access point can offer several SSIDs, and each one can lead to a different VLAN."
+        "King: So for staff and guests, I need two access points?",
+        "No, one can offer several SSIDs, and each one can lead to a different VLAN."
       ],
       "see": {
         "type": "net",
@@ -36,13 +39,14 @@
           { "id": "sw", "kind": "switch", "x": 660, "y": 210, "label": "Switch" }
         ],
         "links": [{ "a": "p", "b": "ap", "radio": true }, { "a": "l", "b": "ap", "radio": true }, { "a": "ap", "b": "sw" }],
-        "flows": [{ "path": ["p", "ap", "sw"], "text": "VLAN 40", "at": 3 }, { "path": ["l", "ap", "sw"], "text": "VLAN 30", "at": 3, "tone": "reply" }]
+        "flows": [{ "path": ["p", "ap", "sw"], "text": "VLAN 40", "at": 4 }, { "path": ["l", "ap", "sw"], "text": "VLAN 30", "at": 4, "tone": "reply" }]
       }
     },
     {
       "say": [
         "On a cable, both sides send at the same time. In the air, only one device on a channel can send at a time.",
-        "So all devices share the airtime. More devices means less for each one."
+        "King: One microphone for the whole room. Everybody must wait.",
+        "Exactly. All devices share the airtime. More devices means less for each one."
       ],
       "see": {
         "type": "net",
@@ -53,14 +57,15 @@
           { "id": "c", "kind": "phone", "x": 650, "y": 310, "label": "Waits" }
         ],
         "links": [{ "a": "ap", "b": "a", "radio": true }, { "a": "ap", "b": "b", "radio": true }, { "a": "ap", "b": "c", "radio": true }],
-        "flows": [{ "path": ["a", "ap"], "text": "data", "at": 1, "to": 2 }]
+        "flows": [{ "path": ["a", "ap"], "text": "data", "at": 1, "to": 3 }]
       }
     },
     {
       "say": [
         "Wi-Fi uses three radio bands. 2.4 gigahertz reaches far, but it is crowded and slow.",
         "5 gigahertz has more channels, and is faster. 6 gigahertz has even more, but only newer devices can use it.",
-        "The higher the band, the shorter the range, and the harder it is to get through walls."
+        "King: So I always take the highest one?",
+        "Not always. The higher the band, the shorter the range, and the harder it is to get through walls."
       ],
       "see": {
         "type": "table",
@@ -77,7 +82,7 @@
       "say": [
         "Neighbouring access points should use different channels. Otherwise they disturb each other. That is interference.",
         "At 2.4 gigahertz, only channels 1, 6 and 11 do not overlap.",
-        "When you walk through the building, your device moves from one access point to the next. That is roaming."
+        "And when you walk through the building, your device moves from one access point to the next. That is roaming."
       ],
       "see": {
         "type": "net",
@@ -92,22 +97,27 @@
       }
     },
     {
-      "say": ["Use WPA2 or WPA3 to protect the network, with a strong password.", "And keep guests away from the control network, with an SSID and a VLAN of their own."],
+      "say": [
+        "Use WPA2 or WPA3 to protect the network, with a strong password.",
+        "King: So not the name of the hotel, plus one two three.",
+        "Please, no. And keep guests away from the control network, with an SSID and a VLAN of their own."
+      ],
       "see": {
         "type": "points",
         "title": "Security",
         "items": [
           { "at": 1, "term": "WPA3", "text": "Best, if all devices support it" },
           { "at": 1, "term": "WPA2", "text": "Still common and fine" },
-          { "at": 2, "term": "Guests", "text": "Own SSID, own VLAN" }
+          { "at": 3, "term": "Guests", "text": "Own SSID, own VLAN" }
         ]
       }
     },
     {
       "say": [
         "For live video, sound and clock signals, use a cable whenever you can.",
-        "In a room full of people, hundreds of phones use the same air as you. What worked in rehearsal may fail in the show.",
-        "Wi-Fi is fine for a control tablet. Have a wired backup."
+        "King: But in the rehearsal, everything ran on Wi-Fi, and it was perfect.",
+        "And in the show, a room full of people brings hundreds of phones. They all use the same air as you.",
+        "Wi-Fi is fine for a control tablet. But have a wired backup."
       ],
       "see": {
         "type": "table",
@@ -116,7 +126,7 @@
         "rows": [
           { "at": 1, "cells": ["Live video and sound", "Cable"], "tone": "reply" },
           { "at": 1, "cells": ["Clock signals", "Cable"], "tone": "reply" },
-          { "at": 3, "cells": ["Control tablet", "Wi-Fi, with a wired backup"], "tone": "data" }
+          { "at": 4, "cells": ["Control tablet", "Wi-Fi, with a wired backup"], "tone": "data" }
         ]
       }
     }

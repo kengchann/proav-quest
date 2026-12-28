@@ -17,19 +17,26 @@
   ],
   "scenes": [
     {
-      "say": ["A packet arrives at a router.", "Where should it go next? The router looks in its routing table."],
+      "say": [
+        "King: A packet arrives at a router. And then?",
+        "Then the router asks: where should it go next? It looks in its routing table."
+      ],
       "see": { "type": "title", "big": "The routing table", "small": "How a router chooses the way" }
     },
     {
-      "say": ["Each line is a route. It says: this network, that way.", "The way is either a connected network, or the address of the next router. That address is the next hop."],
+      "say": [
+        "Each line is a route. It says: this network, that way.",
+        "King: Like the signs at a crossroads.",
+        "Yes. The way is either a connected network, or the address of the next router. That address is the next hop."
+      ],
       "see": {
         "type": "table",
         "title": "Routing table",
         "head": ["Network", "Type", "Way"],
         "rows": [
-          { "at": 2, "cells": ["10.20.0.0/24", "Connected", "VLAN 20"], "tone": "reply" },
-          { "at": 2, "cells": ["10.30.0.0/24", "Connected", "VLAN 30"], "tone": "reply" },
-          { "at": 2, "cells": ["10.50.0.0/16", "Static", "10.20.0.254"] }
+          { "at": 3, "cells": ["10.20.0.0/24", "Connected", "VLAN 20"], "tone": "reply" },
+          { "at": 3, "cells": ["10.30.0.0/24", "Connected", "VLAN 30"], "tone": "reply" },
+          { "at": 3, "cells": ["10.50.0.0/16", "Static", "10.20.0.254"] }
         ]
       }
     },
@@ -37,7 +44,8 @@
       "say": [
         "A connected route appears by itself, when the router has an address in that network.",
         "A static route is typed in by a person. It is simple, and it stays until somebody changes it.",
-        "The default route is the line for everything else. It is written as 0.0.0.0/0, and it usually leads to the internet."
+        "King: And for everything else? Nobody can type the whole internet.",
+        "For that there is the default route. It is written as 0.0.0.0/0, and it usually leads to the internet."
       ],
       "see": {
         "type": "points",
@@ -45,14 +53,15 @@
         "items": [
           { "at": 1, "term": "Connected", "text": "Appears by itself" },
           { "at": 2, "term": "Static", "text": "Typed in by a person" },
-          { "at": 3, "term": "Default", "text": "0.0.0.0/0, for everything else" }
+          { "at": 4, "term": "Default", "text": "0.0.0.0/0, for everything else" }
         ]
       }
     },
     {
       "say": [
         "Sometimes several lines fit the same packet.",
-        "Then the most specific route wins. That is the longest prefix match.",
+        "King: Then the first one wins?",
+        "No, the most specific route wins. That is the longest prefix match.",
         "A packet to 10.50.7.9 fits all three lines here. The slash twenty-four is the most specific, so the router takes it."
       ],
       "see": {
@@ -62,16 +71,17 @@
         "rows": [
           { "at": 1, "cells": ["0.0.0.0/0", "10.20.0.1"] },
           { "at": 1, "cells": ["10.50.0.0/16", "10.20.0.253"] },
-          { "at": 1, "to": 2, "cells": ["10.50.7.0/24", "10.20.0.254"] },
-          { "at": 3, "cells": ["10.50.7.0/24", "10.20.0.254"], "tone": "reply" }
+          { "at": 1, "to": 3, "cells": ["10.50.7.0/24", "10.20.0.254"] },
+          { "at": 4, "cells": ["10.50.7.0/24", "10.20.0.254"], "tone": "reply" }
         ]
       }
     },
     {
       "say": [
-        "Do not forget the way back. The answer needs a route too.",
+        "And do not forget the way back. The answer needs a route too.",
         "If the other side does not know your network, your packets arrive, but the replies are lost.",
-        "It looks like a dead device, but it is only a missing route."
+        "King: So I wait and wait, and I think the device is dead.",
+        "It looks exactly like that. But it is only a missing route."
       ],
       "see": {
         "type": "net",
@@ -82,7 +92,7 @@
           { "id": "b", "kind": "server", "x": 710, "y": 210, "label": "Server" }
         ],
         "links": [{ "a": "a", "b": "r" }, { "a": "r", "b": "s" }, { "a": "s", "b": "b" }],
-        "flows": [{ "path": ["a", "r", "s", "b"], "text": "ping", "at": 1 }, { "path": ["b", "s"], "text": "reply", "at": 2, "to": 3, "tone": "ask" }],
+        "flows": [{ "path": ["a", "r", "s", "b"], "text": "ping", "at": 1 }, { "path": ["b", "s"], "text": "reply", "at": 2, "to": 4, "tone": "ask" }],
         "notes": [{ "x": 510, "y": 130, "text": "no way back", "at": 2, "tone": "ask" }]
       }
     },
@@ -90,7 +100,8 @@
       "say": [
         "With many routers, typing every route is slow, and easy to get wrong.",
         "With dynamic routing, routers tell each other which networks they know.",
-        "OSPF is a common protocol for this inside a company. If a link fails, the routers find another way by themselves."
+        "OSPF is a common protocol for this inside a company. If a link fails, the routers find another way by themselves.",
+        "King: So they gossip. Useful gossip."
       ],
       "see": {
         "type": "net",
@@ -100,19 +111,26 @@
           { "id": "c", "kind": "router", "x": 630, "y": 300, "label": "Router 3" }
         ],
         "links": [{ "a": "a", "b": "b" }, { "a": "b", "b": "c" }, { "a": "a", "b": "c" }],
-        "flows": [{ "path": ["a", "b"], "text": "I know .20", "at": 2, "to": 3 }, { "path": ["b", "c"], "text": "I know .30", "at": 2, "to": 3, "tone": "reply" }]
+        "flows": [
+          { "path": ["a", "b"], "text": "I know .20", "at": 2, "to": 4 },
+          { "path": ["b", "c"], "text": "I know .30", "at": 2, "to": 4, "tone": "reply" }
+        ]
       }
     },
     {
       "say": [
-        "Two tools help you here. Look at the table with show ip route.",
+        "King: How do I check all this?",
+        "Look at the table, with show ip route.",
         "And use traceroute, which lists every router on the way.",
-        "Small AV systems often need only connected routes and one default route."
+        "Don't worry too much: small AV systems often need only connected routes and one default route."
       ],
       "see": {
         "type": "points",
         "title": "Tools",
-        "items": [{ "at": 1, "term": "show ip route", "text": "What does this router know?" }, { "at": 2, "term": "traceroute", "text": "Which way does the packet take?" }]
+        "items": [
+          { "at": 1, "term": "show ip route", "text": "What does this router know?" },
+          { "at": 3, "term": "traceroute", "text": "Which way does the packet take?" }
+        ]
       }
     }
   ],

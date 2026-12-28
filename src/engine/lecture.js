@@ -3,14 +3,25 @@
 const WORDS_PER_SECOND = 2.5, BREATH = 0.6;
 export const sayTime = text => Math.max(2, text.trim().split(/\s+/).length / WORDS_PER_SECOND + BREATH);
 
-// [{ scene, line, text, start, secs }], one for every sentence. "line" counts from 1, like "at" in the content.
+// King says the lines that start with "King: ". Carol says all others.
+const sayer = line => (line.startsWith('King: ') ? { who: 'King', text: line.slice(6) } : { who: 'Carol', text: line });
+// Belongs a recording to this text? scripts/record.py stores the same number.
+export function textMark(lecture) {
+  let h = 5381;
+  for (const c of lecture.scenes.flatMap(s => s.say).join('\n')) for (let i = 0; i < c.length; i++) h = (h * 33 + (c.charCodeAt(i) & 255)) % 4294967296;
+  return h;
+}
+// [{ scene, line, who, text, start, secs, from, talk, mouth }], one for every sentence. "line" counts from 1, like "at" in the content.
+// "from" is when the voice begins, "talk" how long it speaks. Without a recording they are a good guess.
 export function cuesOf(lecture) {
+  const v = lecture.voice, lines = lecture.scenes.flatMap((s, scene) => s.say.map((line, i) => ({ scene, line: i + 1, ...sayer(line) })));
   let start = 0;
-  return lecture.scenes.flatMap((s, scene) => s.say.map((text, i) => {
-    const secs = sayTime(text), cue = { scene, line: i + 1, text, start, secs };
-    start += secs;
+  return lines.map((c, i) => {
+    const rec = v && v.cues[i], end = !v ? start + sayTime(c.text) : i + 1 < lines.length ? v.cues[i + 1][0] : v.secs;
+    const cue = { ...c, start, secs: end - start, from: rec ? rec[0] : start, talk: rec ? rec[1] : end - start - BREATH, mouth: rec ? rec[2] : '' };
+    start = end;
     return cue;
-  }));
+  });
 }
 export const lectureTime = lecture => cuesOf(lecture).reduce((sum, c) => sum + c.secs, 0);
 export const cueAt = (cues, sec) => Math.max(0, cues.findLastIndex(c => c.start <= sec));

@@ -4,9 +4,7 @@
   "part": "Part 2: Building real networks",
   "title": "NAT, firewalls and the internet",
   "about": "How private addresses reach the internet, and who may come in.",
-  "before": [
-
-  ],
+  "before": [],
   "terms": [
     ["Public address", "An address that is unique on the whole internet."],
     ["Private address", "An address for use inside your own network, such as 10.x.x.x or 192.168.x.x."],
@@ -18,7 +16,12 @@
   ],
   "scenes": [
     {
-      "say": ["Your laptop has the address 10.20.0.42.", "Thousands of other laptops in the world have the same one.", "So how can they all use the internet?"],
+      "say": [
+        "Your laptop has the address 10.20.0.42.",
+        "King: Yes. Mine alone!",
+        "Not really. Thousands of other laptops in the world have the same one.",
+        "King: What? So how can we all use the internet?"
+      ],
       "see": { "type": "title", "big": "NAT and firewalls", "small": "The door to the internet" }
     },
     {
@@ -42,7 +45,8 @@
       "say": [
         "The router at the edge translates. That is NAT, network address translation.",
         "It replaces your private address with the public one, and remembers who asked.",
-        "When the answer comes back, it sends it to the right host. Port numbers help it to keep the conversations apart."
+        "King: Like a big office with one street address. And the front desk knows who ordered the pizza.",
+        "Yes! When the answer comes back, it sends it to the right host. Port numbers help it to keep the conversations apart."
       ],
       "see": {
         "type": "net",
@@ -54,9 +58,9 @@
         "links": [{ "a": "a", "b": "r" }, { "a": "r", "b": "w" }],
         "notes": [{ "x": 390, "y": 130, "text": "203.0.113.5", "at": 2, "tone": "reply" }],
         "flows": [
-          { "path": ["a", "r"], "text": "from .42", "at": 1, "to": 2 },
-          { "path": ["r", "w"], "text": "from public", "at": 2, "then": true },
-          { "path": ["w", "r", "a"], "text": "answer", "at": 3, "tone": "reply" }
+          { "path": ["a", "r"], "text": "from .42", "at": 1, "to": 3 },
+          { "path": ["r", "w"], "text": "from public", "at": 2, "then": true, "to": 3 },
+          { "path": ["w", "r", "a"], "text": "answer", "at": 4, "tone": "reply" }
         ]
       }
     },
@@ -64,6 +68,7 @@
       "say": [
         "NAT is about addresses. A firewall is about permission.",
         "It compares traffic with a list of rules, and blocks what is not allowed.",
+        "King: But then how do the answers come in?",
         "Most firewalls remember conversations. If you asked, the answer may come in. If a stranger starts, the door stays closed."
       ],
       "see": {
@@ -75,22 +80,26 @@
         ],
         "links": [{ "a": "a", "b": "r" }, { "a": "r", "b": "w" }],
         "flows": [
-          { "path": ["a", "r", "w"], "text": "question", "at": 3, "tone": "data" },
-          { "path": ["w", "r", "a"], "text": "answer", "at": 3, "then": true, "tone": "reply" },
-          { "path": ["w", "r"], "text": "stranger", "at": 3, "then": true, "tone": "ask" }
+          { "path": ["a", "r", "w"], "text": "question", "at": 4, "tone": "data" },
+          { "path": ["w", "r", "a"], "text": "answer", "at": 4, "then": true, "tone": "reply" },
+          { "path": ["w", "r"], "text": "stranger", "at": 4, "then": true, "tone": "ask" }
         ]
       }
     },
     {
       "say": [
         "Sometimes you need to reach a device from outside, for example for remote support.",
-        "Port forwarding opens a door to it from the whole internet. Avoid that for AV devices and switches.",
+        "King: I know a trick for that. Port forwarding!",
+        "Please don't. It opens a door to the device from the whole internet. Avoid that for AV devices and switches.",
         "A VPN is much safer. It is an encrypted tunnel, and only people who sign in can use it."
       ],
       "see": {
         "type": "points",
         "title": "Access from outside",
-        "items": [{ "at": 2, "term": "Port forwarding", "text": "Open to the whole internet: avoid it" }, { "at": 3, "term": "VPN", "text": "Encrypted, and only after sign-in" }]
+        "items": [
+          { "at": 3, "term": "Port forwarding", "text": "Open to the whole internet: avoid it" },
+          { "at": 4, "term": "VPN", "text": "Encrypted, and only after sign-in" }
+        ]
       }
     },
     {
@@ -114,17 +123,18 @@
     {
       "say": [
         "In AV projects the firewall usually belongs to the IT team.",
-        "Tell them early what you need: from which device, to which address, on which port, with TCP or UDP.",
+        "King: And they always look at me as if I want to break something.",
+        "So make it easy for them. Tell them early what you need: from which device, to which address, on which port, with TCP or UDP.",
         "With that list, they can help you quickly."
       ],
       "see": {
         "type": "points",
         "title": "Ask IT with four facts",
         "items": [
-          { "at": 2, "term": "From", "text": "Which device?" },
-          { "at": 2, "term": "To", "text": "Which address?" },
-          { "at": 2, "term": "Port", "text": "Which number?" },
-          { "at": 2, "term": "Protocol", "text": "TCP or UDP?" }
+          { "at": 3, "term": "From", "text": "Which device?" },
+          { "at": 3, "term": "To", "text": "Which address?" },
+          { "at": 3, "term": "Port", "text": "Which number?" },
+          { "at": 3, "term": "Protocol", "text": "TCP or UDP?" }
         ]
       }
     }

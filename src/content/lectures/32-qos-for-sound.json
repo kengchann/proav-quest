@@ -17,7 +17,8 @@
     {
       "say": [
         "Sound is small, but it cannot wait. A backup is huge, and it can wait.",
-        "When both share one cable, somebody must decide who goes first. That is QoS, quality of service."
+        "King: And on one cable, they fight.",
+        "Unless somebody decides who goes first. That is QoS, quality of service."
       ],
       "see": { "type": "title", "big": "QoS for sound", "small": "Small, but in a hurry" }
     },
@@ -26,6 +27,7 @@
         "It begins in the audio device. It puts a mark on every packet, the DSCP value.",
         "Dante devices mark the clock with 56, and the sound with 46.",
         "AES67 recommends 46 for the clock, and 34 for the sound. So the same number can mean different things.",
+        "King: Of course. Why make it easy?",
         "Many switches also use names for these numbers. EF is 46, and AF41 is 34."
       ],
       "see": {
@@ -39,7 +41,8 @@
       "say": [
         "The first question at the switch is trust. Does the port believe the mark?",
         "By default, an M4250 port trusts the CoS value in the VLAN tag, and not DSCP.",
-        "So the best mark from the device does nothing, until you change the trust setting."
+        "So the best mark from the device does nothing, until you change the trust setting.",
+        "King: It wears a badge, and nobody looks at it."
       ],
       "see": {
         "type": "points",
@@ -91,6 +94,7 @@
     },
     {
       "say": [
+        "King: That is a lot of typing for one microphone.",
         "M4250 switches have a short way for Dante.",
         "The command dante sets the table for 46 and 56. It also lets the querier ask every 30 seconds.",
         "The command dante vlan, with a number, sets trust and strict priority on all ports of that VLAN.",
@@ -100,9 +104,9 @@
         "type": "points",
         "title": "The short way",
         "items": [
-          { "at": 2, "term": "dante", "text": "The table, and the query interval" },
-          { "at": 3, "term": "dante vlan 30", "text": "Trust and strict priority on the ports" },
-          { "at": 4, "term": "For AES67", "text": "classofservice ip-dscp-mapping 34 5" }
+          { "at": 3, "term": "dante", "text": "The table, and the query interval" },
+          { "at": 4, "term": "dante vlan 30", "text": "Trust and strict priority on the ports" },
+          { "at": 5, "term": "For AES67", "text": "classofservice ip-dscp-mapping 34 5" }
         ]
       }
     },
@@ -110,7 +114,8 @@
       "say": [
         "QoS works at each switch by itself. No switch tells the next one what to do.",
         "So one forgotten port is enough. And you hear it only when the cable is full.",
-        "That is why you should test with heavy traffic, before the audience arrives."
+        "King: So, exactly when the audience is there.",
+        "That is why you should test with heavy traffic, before they arrive."
       ],
       "see": {
         "type": "net",

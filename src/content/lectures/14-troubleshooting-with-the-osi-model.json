@@ -15,9 +15,9 @@
   "scenes": [
     {
       "say": [
-        "A screen is black, and the doors open in thirty minutes.",
+        "King: Carol! A screen is black, and the doors open in thirty minutes!",
         "Do not guess. The black screen is only the symptom. You are looking for the root cause.",
-        "You already have a method for that: the OSI model, from the bottom up."
+        "And you already have a method for that: the OSI model, from the bottom up."
       ],
       "see": { "type": "title", "big": "Troubleshooting", "small": "Start at the bottom" }
     },
@@ -25,7 +25,8 @@
       "say": [
         "Before you touch anything, ask three questions.",
         "What exactly do you see? Who is affected? And when does it happen?",
-        "One screen, or all of them? That is the scope of the fault. Always, or only after ten minutes? The answers save you a lot of time."
+        "King: One screen. Only this one. And always.",
+        "See? That is the scope of the fault: one or all, always, or only after ten minutes. The answers save you a lot of time."
       ],
       "see": {
         "type": "points",
@@ -40,24 +41,38 @@
     {
       "say": [
         "Now work bottom-up. Start at layer one.",
-        "Is there a link light? Does the device have power? On the command line of the switch, the CLI, you can see if the port is switched on."
+        "Is there a link light? Does the device have power? On the command line of the switch, the CLI, you can see if the port is switched on.",
+        "King: Light is on. Power is on. Port is on. Next!"
       ],
       "see": {
         "type": "layers",
         "hot": [{ "at": 1, "layers": [1] }],
-        "side": [{ "at": 1, "title": "Layer 1: Physical", "text": "Link, cable, power, port state" }, { "at": 2, "title": "Command", "text": "show port all" }]
+        "side": [
+          { "at": 1, "title": "Layer 1: Physical", "text": "Link, cable, power, port state" },
+          { "at": 2, "title": "Command", "text": "show port all" }
+        ]
       }
     },
     {
-      "say": ["Next, layer two.", "Is the device in the MAC address table, on the port you expect? Is the port in the right VLAN? Does the trunk carry that VLAN?"],
+      "say": [
+        "Next, layer two.",
+        "Is the device in the MAC address table, on the port you expect? Is the port in the right VLAN? Does the trunk carry that VLAN?"
+      ],
       "see": {
         "type": "layers",
         "hot": [{ "at": 1, "layers": [2] }],
-        "side": [{ "at": 1, "title": "Layer 2: Data Link", "text": "MAC table, VLAN, PVID, trunk" }, { "at": 2, "title": "Commands", "text": "show mac-addr-table, show vlan 20" }]
+        "side": [
+          { "at": 1, "title": "Layer 2: Data Link", "text": "MAC table, VLAN, PVID, trunk" },
+          { "at": 2, "title": "Commands", "text": "show mac-addr-table, show vlan 20" }
+        ]
       }
     },
     {
-      "say": ["Then layer three.", "Are the IP address and the mask right? Can you ping the other side?", "If an ordinary ping fails, fix that before you look at multicast."],
+      "say": [
+        "Then layer three.",
+        "Are the IP address and the mask right? Can you ping the other side?",
+        "If an ordinary ping fails, fix that before you look at multicast."
+      ],
       "see": {
         "type": "layers",
         "hot": [{ "at": 1, "layers": [3] }],
@@ -71,16 +86,25 @@
     {
       "say": [
         "Now multicast. Is snooping on? Is there a querier? Which ports have joined?",
-        "And above that: is the decoder tuned to the right source? Is the encoder really sending?"
+        "And above that: is the decoder tuned to the right source? Is the encoder really sending?",
+        "King: Um. The encoder. Somebody turned it off.",
+        "Found it! With time to spare."
       ],
       "see": {
         "type": "layers",
         "hot": [{ "at": 1, "layers": [2, 3] }, { "at": 2, "layers": [4, 5, 6, 7] }],
-        "side": [{ "at": 1, "title": "Multicast", "text": "show igmpsnooping group" }, { "at": 2, "title": "Layers 4 to 7", "text": "The encoder, the decoder and their settings" }]
+        "side": [
+          { "at": 1, "title": "Multicast", "text": "show igmpsnooping group" },
+          { "at": 2, "title": "Layers 4 to 7", "text": "The encoder, the decoder and their settings" }
+        ]
       }
     },
     {
-      "say": ["Change one thing at a time, and test after every change.", "If it did not help, put it back.", "And write down what you did. The next person will thank you."],
+      "say": [
+        "Change one thing at a time, and test after every change.",
+        "If it did not help, put it back.",
+        "And write down what you did. The next person will thank you."
+      ],
       "see": {
         "type": "points",
         "title": "Good habits",
@@ -92,7 +116,11 @@
       }
     },
     {
-      "say": ["That is the whole foundation: from a cable to a multicast stream.", "The missions are your practice ground. You cannot break anything there, so try things."],
+      "say": [
+        "That is the whole foundation: from a cable to a multicast stream.",
+        "King: I started with zero, remember?",
+        "And look at you now! The missions are your practice ground. You cannot break anything there, so try things."
+      ],
       "see": { "type": "title", "big": "You have the foundation", "small": "Now go and practise" }
     }
   ],

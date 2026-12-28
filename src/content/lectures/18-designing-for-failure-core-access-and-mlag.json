@@ -17,14 +17,19 @@
   ],
   "scenes": [
     {
-      "say": ["You know STP, and you know LAG.", "Now let us use them to design a network that survives a fault."],
+      "say": [
+        "King: I know STP, and I know LAG. Am I an engineer now?",
+        "Almost! Now let us use them, to design a network that survives a fault."
+      ],
       "see": { "type": "title", "big": "Designing for failure", "small": "What happens when it breaks?" }
     },
     {
       "say": [
         "Small systems often grow like this: one switch is connected to the next, and that one to the next.",
+        "King: That is how I do it at every event.",
         "This is a daisy chain.",
-        "If a switch in the middle fails, everything behind it is offline. And the first link must carry the traffic of all the others."
+        "And if a switch in the middle fails, everything behind it is offline. The first link must also carry the traffic of all the others.",
+        "King: Oh. That explains last summer."
       ],
       "see": {
         "type": "net",
@@ -34,8 +39,8 @@
           { "id": "c", "kind": "switch", "x": 500, "y": 210, "label": "Switch 3" },
           { "id": "d", "kind": "switch", "x": 700, "y": 210, "label": "Switch 4" }
         ],
-        "links": [{ "a": "a", "b": "b" }, { "a": "b", "b": "c", "to": 2 }, { "a": "b", "b": "c", "at": 3, "off": true }, { "a": "c", "b": "d" }],
-        "notes": [{ "x": 300, "y": 140, "text": "fails", "at": 3, "tone": "ask" }, { "x": 600, "y": 320, "text": "offline", "at": 3, "tone": "ask" }]
+        "links": [{ "a": "a", "b": "b" }, { "a": "b", "b": "c", "to": 3 }, { "a": "b", "b": "c", "at": 4, "off": true }, { "a": "c", "b": "d" }],
+        "notes": [{ "x": 300, "y": 140, "text": "fails", "at": 4, "tone": "ask" }, { "x": 600, "y": 320, "text": "offline", "at": 4, "tone": "ask" }]
       }
     },
     {
@@ -57,7 +62,11 @@
       }
     },
     {
-      "say": ["But look at the core. If it fails, everything stops.", "That is a single point of failure. Look for them in every design: one switch, one cable, one power supply."],
+      "say": [
+        "King: But now everything hangs on that one switch in the middle!",
+        "Well spotted. If the core fails, everything stops.",
+        "That is a single point of failure. Look for them in every design: one switch, one cable, one power supply."
+      ],
       "see": {
         "type": "net",
         "nodes": [
@@ -67,11 +76,12 @@
           { "id": "c", "kind": "switch", "x": 660, "y": 310, "label": "Access 3" }
         ],
         "links": [{ "a": "m", "b": "a", "off": true }, { "a": "m", "b": "b", "off": true }, { "a": "m", "b": "c", "off": true }],
-        "notes": [{ "x": 400, "y": 35, "text": "single point of failure", "at": 1, "tone": "ask" }]
+        "notes": [{ "x": 400, "y": 35, "text": "single point of failure", "at": 2, "tone": "ask" }]
       }
     },
     {
       "say": [
+        "King: So how do I get rid of it?",
         "One answer is stacking: several switches that work and are managed as one.",
         "Another one is MLAG, multi-chassis link aggregation.",
         "Two core switches act as partners. An access switch builds one LAG, with one cable to each of them.",
@@ -84,17 +94,20 @@
           { "id": "y", "kind": "switch", "x": 570, "y": 90, "label": "Core 2" },
           { "id": "a", "kind": "switch", "x": 400, "y": 310, "label": "Access" }
         ],
-        "links": [{ "a": "x", "b": "y" }, { "a": "a", "b": "x", "to": 3 }, { "a": "a", "b": "x", "at": 4, "off": true }, { "a": "a", "b": "y" }],
+        "links": [{ "a": "x", "b": "y" }, { "a": "a", "b": "x", "to": 4 }, { "a": "a", "b": "x", "at": 5, "off": true }, { "a": "a", "b": "y" }],
         "notes": [
-          { "x": 400, "y": 60, "text": "partners", "at": 3 },
-          { "x": 400, "y": 230, "text": "one LAG", "at": 3, "tone": "reply" },
-          { "x": 230, "y": 30, "text": "fails", "at": 4, "tone": "ask" }
+          { "x": 400, "y": 60, "text": "partners", "at": 4 },
+          { "x": 400, "y": 230, "text": "one LAG", "at": 4, "tone": "reply" },
+          { "x": 230, "y": 30, "text": "fails", "at": 5, "tone": "ask" }
         ],
-        "flows": [{ "path": ["a", "y"], "text": "data", "at": 4, "tone": "reply" }]
+        "flows": [{ "path": ["a", "y"], "text": "data", "at": 5, "tone": "reply" }]
       }
     },
     {
-      "say": ["Not every switch can do this. In the NETGEAR manual, MLAG is only for certain M4350 models, and is also called VPC.", "So check your model before you plan with it."],
+      "say": [
+        "But not every switch can do this. In the NETGEAR manual, MLAG is only for certain M4350 models, and is also called VPC.",
+        "So check your model before you plan with it."
+      ],
       "see": {
         "type": "table",
         "title": "What protects you from what?",
@@ -109,8 +122,10 @@
     {
       "say": [
         "Last, think about size. Twenty-four ports of one gigabit can send twenty-four gigabits to the uplink.",
-        "If the uplink carries ten, that is oversubscription.",
-        "It is normal in an office, where not everybody sends at once. Heavy, constant traffic needs a careful calculation."
+        "King: And my uplink has ten. That doesn't fit!",
+        "That is oversubscription.",
+        "It is normal in an office, where not everybody sends at once. But heavy, constant traffic needs a careful calculation.",
+        "King: Heavy and constant. So, video."
       ],
       "see": { "type": "bars", "max": 24000, "limit": 10000, "items": [{ "at": 1, "label": "24 ports together", "value": 24000, "tone": "ask" }] }
     }

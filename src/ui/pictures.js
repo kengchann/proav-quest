@@ -8,7 +8,7 @@ const latest = (list, line) => (list || []).findLast(x => (x.at || 1) <= line);
 const amount = (v, unit) => (unit ? v + ' ' + unit : mbps(v));
 const mbps = v => (v >= 1000 ? v / 1000 + ' Gbps' : v + ' Mbps');
 // Things that come later keep their place, so nothing jumps when they appear.
-const wait = (el, x, line) => { if ((x.at || 1) > line) el.classList.add('later'); return el; };
+const wait = (el, x, line) => { if ((x.at || 1) > line) el.classList.add('later'); else if ((x.at || 1) === line) el.classList.add('fresh'); return el; };
 const gone = (x, line) => line > (x.to ?? Infinity);
 
 // Simple line drawings, each about 76 by 52 around the middle.
@@ -21,47 +21,65 @@ const ICONS = {
   speaker: 'M-18-28H18V28H-18ZM0-20A5 5 0 1 0 0-10A5 5 0 1 0 0-20M0-2A11 11 0 1 0 0 20A11 11 0 1 0 0-2', mixer: 'M-36-24H36V24H-36ZM-20-16V16M0-16V16M20-16V16M-26-6H-14M-6 8H6M14-2H26', clock: 'M0-28A28 28 0 1 0 0 28A28 28 0 1 0 0-28M0-18V0L12 8'
 };
 
+// The part of the 800 by 440 drawing that is used, so that a small drawing fills a small screen. It is the same for every sentence of a scene.
+function frameOf(see) {
+  const spot = Object.fromEntries(see.nodes.map(n => [n.id, n])), half = t => t.length * 7 + 14;
+  const xs = [...see.nodes.flatMap(n => { const w = Math.max(56, half(n.label), half(n.sub || '')); return [n.x - w, n.x + w]; }), ...(see.notes || []).flatMap(t => [t.x - half(t.text), t.x + half(t.text)]), ...(see.flows || []).flatMap(f => f.path.flatMap(id => [spot[id].x - half(f.text), spot[id].x + half(f.text)]))];
+  const ys = [...see.nodes.flatMap(n => [n.y - 44, n.y + (n.sub ? 98 : 72)]), ...(see.notes || []).flatMap(t => [t.y - 28, t.y + 12])];
+  const x0 = Math.max(0, Math.min(...xs)), x1 = Math.min(800, Math.max(...xs)), y0 = Math.max(0, Math.min(...ys)), y1 = Math.min(440, Math.max(...ys));
+  const w = Math.max(540, x1 - x0), h = Math.max(300, y1 - y0);
+  return [(x0 + x1 - w) / 2, (y0 + y1 - h) / 2, w, h].map(Math.round).join(' ');
+}
 function net(see, line) {
-  const root = svg('svg', { viewBox: '0 0 800 440', class: 'pic-net', role: 'img', 'aria-label': 'Drawing: ' + see.nodes.map(n => n.label).join(', ') });
+  const root = svg('svg', { viewBox: frameOf(see), class: 'pic-net', role: 'img', 'aria-label': 'Drawing: ' + see.nodes.map(n => n.label).join(', ') });
   const spot = Object.fromEntries(see.nodes.map(n => [n.id, n]));
-  for (const k of (see.links || []).filter(k => onScreen(k, line))) root.append(svg('line', { class: 'cable' + (k.radio ? ' radio' : '') + (k.off ? ' off' : ''), x1: spot[k.a].x, y1: spot[k.a].y + (k.shift || 0), x2: spot[k.b].x, y2: spot[k.b].y + (k.shift || 0) }));
+  for (const k of (see.links || []).filter(k => onScreen(k, line))) root.append(svg('line', { class: 'cable' + ((k.at || 1) === line ? ' fresh' : '') + (k.radio ? ' radio' : '') + (k.off ? ' off' : ''), x1: spot[k.a].x, y1: spot[k.a].y + (k.shift || 0), x2: spot[k.b].x, y2: spot[k.b].y + (k.shift || 0) }));
   for (const n of see.nodes.filter(n => onScreen(n, line))) {
-    const g = svg('g', { transform: `translate(${n.x} ${n.y})` });
+    const spotted = svg('g', { transform: `translate(${n.x} ${n.y})`, class: 'device', 'data-kind': n.kind, 'data-name': n.label, role: 'button', tabindex: 0, 'aria-label': 'What does this do? ' + n.label }), g = svg('g', { class: (n.at || 1) === line ? 'fresh' : '' });
+    spotted.append(g);
     g.append(svg('rect', { class: 'plate', x: -48, y: -36, width: 96, height: 72, rx: 10 }), svg('path', { class: 'icon', d: ICONS[n.kind] }), svg('text', { y: 62, 'text-anchor': 'middle' }, n.label));
     if (n.sub) g.append(svg('text', { class: 'sub', y: 88, 'text-anchor': 'middle' }, n.sub));
-    root.append(g);
+    root.append(spotted);
   }
-  for (const t of (see.notes || []).filter(t => onScreen(t, line))) root.append(svg('text', { class: 'mark ' + (t.tone || ''), x: t.x, y: t.y, 'text-anchor': 'middle' }, t.text));
+  for (const t of (see.notes || []).filter(t => onScreen(t, line))) root.append(svg('text', { class: 'mark ' + ((t.at || 1) === line ? 'fresh ' : '') + (t.tone || ''), x: t.x, y: t.y, 'text-anchor': 'middle' }, t.text));
 
   // Moving labels. They travel together, unless "then" says that one waits for the one before.
+  // A place on the way is a number: 0 is the start, 1 is the second device, 1.5 is half way from there to the third.
   let turn = 0;
-  const flows = (see.flows || []).filter(f => (f.at || 1) <= line && line <= (f.to ?? f.at ?? 1)).map(f => {
-    if (f.then) turn++;
+  const flows = (see.flows || []).filter(f => (f.at || 1) <= line && line <= (f.to ?? f.at ?? 1)).map((f, i) => {
+    if (f.then && i) turn++;
     const g = svg('g', { class: 'flow ' + (f.tone || '') }), w = f.text.length * 12.5 + 22, pts = f.path.map(id => ({ x: spot[id].x, y: spot[id].y + (f.shift || 0) }));
-    g.append(svg('rect', { x: -w / 2, y: -18, width: w, height: 36, rx: 18 }), svg('text', { y: 8, 'text-anchor': 'middle' }, f.text));
+    g.append(svg('rect', { class: 'grip', x: -w / 2 - 12, y: -38, width: w + 24, height: 76 }), svg('rect', { x: -w / 2, y: -18, width: w, height: 36, rx: 18 }), svg('text', { y: 8, 'text-anchor': 'middle' }, f.text));
     root.append(g);
     const legs = pts.slice(1).map((p, i) => Math.hypot(p.x - pts[i].x, p.y - pts[i].y));
-    return { g, pts, legs, long: legs.reduce((a, b) => a + b, 0), turn };
+    return { g, pts, legs, turn, text: f.text, names: f.path.map(id => spot[id].label) };
   });
-  const turns = turn + 1, place = (f, part) => {
-    let left = part * f.long, i = 0;
-    while (i < f.legs.length - 1 && left > f.legs[i]) left -= f.legs[i++];
-    const k = left / f.legs[i], a = f.pts[i], b = f.pts[i + 1];
-    f.g.setAttribute('transform', `translate(${a.x + (b.x - a.x) * k} ${a.y + (b.y - a.y) * k})`);
-  };
-  const move = sec => {
-    const trip = sec / 1.7, now = Math.floor(trip) % turns, part = trip % 1;
+  if (!flows.length) return [root, null];
+  const show = (now, spotOf) => {
     for (const f of flows) {
       f.g.style.display = f.turn === now ? '' : 'none';
-      place(f, STILL ? 0.75 : Math.min(1, part * 1.15));
+      const at = Math.min(f.legs.length, spotOf(f)), i = Math.min(f.legs.length - 1, Math.floor(at)), a = f.pts[i], b = f.pts[i + 1], k = at - i;
+      f.g.setAttribute('transform', `translate(${a.x + (b.x - a.x) * k} ${a.y + (b.y - a.y) * k})`);
     }
   };
-  return [root, flows.length ? move : null];
+  const along = (f, part) => {   // the same speed on a long and on a short cable
+    let left = part * f.legs.reduce((a, b) => a + b, 0), i = 0;
+    while (i < f.legs.length - 1 && left > f.legs[i]) left -= f.legs[i++];
+    return i + left / f.legs[i];
+  };
+  const when = sec => { const trip = sec / 1.7; return { turn: Math.floor(trip) % (turn + 1), part: STILL ? 0.75 : Math.min(1, trip % 1 * 1.15) }; };
+  const move = sec => { const w = when(sec); show(w.turn, f => along(f, w.part)); };
+  // For the hand of the viewer, when the lecture is paused.
+  move.flows = flows; move.root = root;
+  move.hops = Array.from({ length: turn + 1 }, (_, t) => Math.max(...flows.filter(f => f.turn === t).map(f => f.legs.length)));
+  move.hand = (t, at) => show(t, () => at);
+  move.spot = sec => { const w = when(sec), f = flows.filter(f => f.turn === w.turn).sort((a, b) => b.legs.length - a.legs.length)[0]; return { turn: w.turn, at: along(f, w.part) }; };
+  return [root, move];
 }
 
 const DRAW = {
   net,
-  title: see => { const b = mk('div', 'pic-title'); b.append(mk('b', '', see.big), mk('span', '', see.small || '')); return [b]; },
+  title: (see, line) => { const b = mk('div', 'pic-title' + (line === 1 ? ' fresh' : '')); b.append(mk('b', '', see.big), mk('span', '', see.small || '')); return [b]; },
   layers(see, line) {
     const box = mk('div', 'pic-layers'), ol = mk('ul'), hot = latest(see.hot, line)?.layers || [], side = latest(see.side, line);
     for (let i = 7; i >= 1; i--) { const li = mk('li', hot.includes(i) ? 'hot' : ''); li.append(mk('b', '', i), mk('span', '', LAYER_NAMES[i - 1])); ol.append(li); }
@@ -71,7 +89,7 @@ const DRAW = {
   },
   wrap(see, line) {
     const box = mk('div', 'pic-wrap'), row = mk('div', 'parcel'), parts = see.parts.filter(p => onScreen(p, line));
-    const show = p => mk('span', p.tone || '', p.text);
+    const show = p => mk('span', (p.tone || '') + ((p.at || 1) === line ? ' fresh' : ''), p.text);
     row.append(...parts.filter(p => p.side === 'left').reverse().map(show), ...parts.filter(p => !p.side).map(show), ...parts.filter(p => p.side === 'right').map(show));
     box.append(row, mk('p', '', latest(see.names, line)?.text || ''));
     return [box];
@@ -112,7 +130,7 @@ const DRAW = {
     return [box];
   }
 };
-// Draws one sentence. Returns a function that moves the moving parts, or null when nothing moves.
+// Draws one sentence. Returns a function that moves the moving parts, or null when nothing moves. What is new gets the class "fresh" and pops in.
 export function drawPicture(stage, see, line) {
   const [el, move] = DRAW[see.type](see, line);
   stage.replaceChildren(el);

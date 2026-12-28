@@ -13,9 +13,10 @@
   "scenes": [
     {
       "say": [
-        "Welcome.",
-        "This course starts from zero, and it ends with you fixing live video on a real kind of network.",
-        "First question: how does a picture get from one device to another?"
+        "Welcome! I'm Carol. I look after networks, and I fix them when they break.",
+        "King: And I'm King. I plug in screens and speakers for a living. But networks? No idea. I start from zero.",
+        "Zero is the right place to start. At the end, you fix live video on a real kind of network.",
+        "King: Okay, first question. How does a picture get from one device to another?"
       ],
       "see": { "type": "title", "big": "How data travels", "small": "Lecture 1" }
     },
@@ -23,7 +24,8 @@
       "say": [
         "For a computer, everything is numbers. A photo, a song, a mail, a live video.",
         "And in the end, every number is written with only two signs: one and zero. One such sign is called a bit.",
-        "A single photo has millions of them."
+        "King: Only ones and zeros? Even my holiday photos?",
+        "Even those. A single photo has millions of bits."
       ],
       "see": {
         "type": "points",
@@ -31,15 +33,16 @@
         "items": [
           { "at": 1, "term": "Photo, sound, video", "text": "For a computer: numbers" },
           { "at": 2, "term": "Bit", "text": "A one or a zero" },
-          { "at": 3, "term": "One photo", "text": "Millions of bits" }
+          { "at": 4, "term": "One photo", "text": "Millions of bits" }
         ]
       }
     },
     {
       "say": [
-        "Now you want to send this photo. It does not travel in one big block.",
-        "The sender cuts it into many small pieces. A normal piece holds up to fifteen hundred bytes, and one byte is eight bits.",
-        "So a photo of three megabytes becomes about two thousand pieces."
+        "King: So I send a photo, and it goes through the cable in one big block?",
+        "No. The sender cuts it into many small pieces. A normal piece holds up to fifteen hundred bytes, and one byte is eight bits.",
+        "So a photo of three megabytes becomes about two thousand pieces.",
+        "King: Two thousand pieces, for one photo of my lunch!"
       ],
       "see": {
         "type": "points",
@@ -53,9 +56,10 @@
     },
     {
       "say": [
-        "Why so small? Because many devices share the same cables.",
+        "It sounds crazy, but it is clever. Many devices share the same cables.",
         "With small pieces, everybody gets a turn. Your photo and a colleague's call travel one piece after the other.",
-        "And if one piece is damaged, only that small piece is lost, not the whole photo."
+        "King: And if one piece breaks on the way?",
+        "Then only that small piece is lost, not the whole photo."
       ],
       "see": {
         "type": "net",
@@ -67,16 +71,17 @@
         ],
         "links": [{ "a": "a", "b": "sw" }, { "a": "p", "b": "sw" }, { "a": "sw", "b": "b" }],
         "flows": [
-          { "path": ["a", "sw", "b"], "text": "photo 1", "at": 2 },
-          { "path": ["p", "sw", "b"], "text": "call 1", "tone": "reply", "at": 2, "then": true },
-          { "path": ["a", "sw", "b"], "text": "photo 2", "at": 2, "then": true },
-          { "path": ["a", "sw"], "text": "lost", "tone": "ask", "at": 3 }
+          { "path": ["a", "sw", "b"], "text": "photo 1", "at": 2, "to": 3 },
+          { "path": ["p", "sw", "b"], "text": "call 1", "tone": "reply", "at": 2, "then": true, "to": 3 },
+          { "path": ["a", "sw", "b"], "text": "photo 2", "at": 2, "then": true, "to": 3 },
+          { "path": ["a", "sw"], "text": "lost", "tone": "ask", "at": 4 }
         ]
       }
     },
     {
       "say": [
-        "A piece alone would get lost. So each one gets a label in front.",
+        "King: But how does a little piece know where to go? It must get lost.",
+        "It would, without a label. So each piece gets one, in front.",
         "The label says who sent it, and who should get it.",
         "For a photo, it also has a number, because the order matters.",
         "This label is called a header. The useful data behind it is the payload."
@@ -85,14 +90,14 @@
         "type": "wrap",
         "parts": [
           { "at": 1, "text": "A piece of the photo", "tone": "data" },
-          { "at": 3, "text": "Number 7", "tone": "reply", "side": "left" },
-          { "at": 2, "text": "From, to", "tone": "ask", "side": "left" }
+          { "at": 4, "text": "Number 7", "tone": "reply", "side": "left" },
+          { "at": 3, "text": "From, to", "tone": "ask", "side": "left" }
         ],
         "names": [
           { "at": 1, "text": "Which photo is this from?" },
-          { "at": 2, "text": "Now the network knows where to bring it" },
-          { "at": 3, "text": "And the receiver knows the order" },
-          { "at": 4, "text": "Header in front, payload behind" }
+          { "at": 3, "text": "Now the network knows where to bring it" },
+          { "at": 4, "text": "And the receiver knows the order" },
+          { "at": 5, "text": "Header in front, payload behind" }
         ]
       }
     },
@@ -100,8 +105,10 @@
       "say": [
         "The pieces travel through the network, and the receiver collects them.",
         "It uses the numbers to put them in the right order.",
-        "If number seven is missing, the receiver can ask for it again.",
-        "For live video, there is often no time for that. A lost piece can become a visible fault in the picture."
+        "King: Like a puzzle, with numbers on the back.",
+        "Exactly. And if number seven is missing, the receiver can ask for it again.",
+        "For live video, there is often no time for that. A lost piece can become a visible fault in the picture.",
+        "King: So that is where those ugly blocks on my screens come from!"
       ],
       "see": {
         "type": "net",
@@ -112,18 +119,19 @@
         ],
         "links": [{ "a": "a", "b": "sw" }, { "a": "sw", "b": "b" }],
         "flows": [
-          { "path": ["a", "sw", "b"], "text": "6", "at": 1, "to": 2 },
-          { "path": ["a", "sw", "b"], "text": "8", "at": 1, "to": 2, "then": true },
-          { "path": ["b", "sw", "a"], "text": "7, please", "tone": "ask", "at": 3 },
-          { "path": ["a", "sw", "b"], "text": "7", "tone": "reply", "at": 3, "then": true }
+          { "path": ["a", "sw", "b"], "text": "6", "at": 1, "to": 3 },
+          { "path": ["a", "sw", "b"], "text": "8", "at": 1, "to": 3, "then": true },
+          { "path": ["b", "sw", "a"], "text": "7, please", "tone": "ask", "at": 4 },
+          { "path": ["a", "sw", "b"], "text": "7", "tone": "reply", "at": 4, "then": true }
         ],
-        "notes": [{ "x": 400, "y": 90, "text": "Live video: no time to wait", "tone": "ask", "at": 4 }]
+        "notes": [{ "x": 400, "y": 90, "text": "Live video: no time to wait", "tone": "ask", "at": 5 }]
       }
     },
     {
       "say": [
-        "So remember: data is cut into small pieces. Each piece gets a header. The receiver puts them together again.",
-        "These pieces have real names: packets and frames. You will meet them in the next lecture."
+        "King: Let me try. Data is cut into small pieces. Each piece gets a header. And the receiver puts them together again.",
+        "Perfect. That was the whole lecture, in three sentences.",
+        "These pieces have real names: packets and frames. You meet them in the next one."
       ],
       "see": {
         "type": "points",
@@ -132,7 +140,7 @@
           { "at": 1, "term": "Cut", "text": "Many small pieces" },
           { "at": 1, "term": "Label", "text": "A header on each piece" },
           { "at": 1, "term": "Join", "text": "The receiver puts them in order" },
-          { "at": 2, "term": "Next", "text": "Bits, frames and packets" }
+          { "at": 3, "term": "Next", "text": "Bits, frames and packets" }
         ]
       }
     }

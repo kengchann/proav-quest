@@ -16,8 +16,8 @@
     {
       "say": [
         "Imagine forty ports for video. Each one needs a VLAN, a PVID, and some more settings.",
-        "That is hundreds of commands. And one typing mistake is enough for one black screen.",
-        "There is a better way: network profiles."
+        "King: That is hundreds of commands. And I can't even type a mail without a mistake.",
+        "Then here is good news: network profiles."
       ],
       "see": { "type": "title", "big": "Network profiles", "small": "Give each port a job" }
     },
@@ -25,7 +25,8 @@
       "say": [
         "A network profile is a set of port settings with a name.",
         "You do not say: VLAN 20, untagged, PVID 20, snooping on. You say: this port is for video.",
-        "The switch then writes all the settings for you."
+        "The switch then writes all the settings for you.",
+        "King: That's how I talk anyway!"
       ],
       "see": {
         "type": "table",
@@ -57,7 +58,8 @@
     },
     {
       "say": [
-        "What is inside a template for sound? Mostly things that you already know.",
+        "King: And what is inside a template for sound?",
+        "Mostly things that you already know.",
         "QoS, so that clock and sound go first. IGMP snooping, so that streams go only where they should.",
         "For a real switch, read its manual, because the list is different from model to model."
       ],
@@ -65,15 +67,16 @@
         "type": "points",
         "title": "Often inside",
         "items": [
-          { "at": 2, "term": "QoS", "text": "clock and sound go first" },
-          { "at": 2, "term": "IGMP snooping", "text": "streams only where they are wanted" },
+          { "at": 3, "term": "QoS", "text": "clock and sound go first" },
+          { "at": 3, "term": "IGMP snooping", "text": "streams only where they are wanted" },
           { "at": 1, "term": "VLAN", "text": "one network for this job" }
         ]
       }
     },
     {
       "say": [
-        "Be careful with one kind of port: the uplink, the link to another switch.",
+        "King: Great. I select all ports, and apply. Done!",
+        "Stop! Be careful with one kind of port: the uplink, the link to another switch.",
         "It must carry all VLANs, with tags. A profile for one device leaves only one VLAN on it.",
         "Then everything behind it goes dark, and maybe you lose your own access to the switch too."
       ],
@@ -88,13 +91,13 @@
         ],
         "links": [
           { "a": "p", "b": "a" },
-          { "a": "a", "b": "b", "to": 2 },
-          { "a": "a", "b": "b", "at": 3, "off": true },
+          { "a": "a", "b": "b", "to": 3 },
+          { "a": "a", "b": "b", "at": 4, "off": true },
           { "a": "b", "b": "d" },
           { "a": "b", "b": "s" }
         ],
-        "flows": [{ "path": ["a", "b", "d"], "text": "video", "at": 2 }, { "path": ["a", "b", "s"], "text": "sound", "at": 2, "tone": "reply" }],
-        "notes": [{ "x": 430, "y": 160, "text": "uplink", "at": 1, "tone": "ask" }]
+        "flows": [{ "path": ["a", "b", "d"], "text": "video", "at": 3 }, { "path": ["a", "b", "s"], "text": "sound", "at": 3, "tone": "reply" }],
+        "notes": [{ "x": 430, "y": 160, "text": "uplink", "at": 2, "tone": "ask" }]
       }
     },
     {
@@ -117,9 +120,10 @@
     },
     {
       "say": [
-        "A profile does not think for you. A wrong device on the right profile still does not work.",
+        "And a profile does not think for you. A wrong device on the right profile still does not work.",
         "So keep a small plan: which port, which job, which profile. Write it also into the description of the port.",
-        "Then the next person does not have to guess. And that person may be you."
+        "Then the next person does not have to guess. And that person may be you.",
+        "King: It's always me."
       ],
       "see": {
         "type": "table",

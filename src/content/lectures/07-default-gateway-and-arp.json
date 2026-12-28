@@ -13,21 +13,33 @@
   ],
   "scenes": [
     {
-      "say": ["You know MAC addresses, and you know IP addresses.", "Now see how the two work together to deliver a packet."],
+      "say": [
+        "King: So I have MAC addresses, and I have IP addresses. Do they ever work together?",
+        "All the time! Now you see how the two of them deliver a packet."
+      ],
       "see": { "type": "title", "big": "Gateway and ARP", "small": "From IP address to MAC address" }
     },
     {
-      "say": ["Before a host sends a packet, it asks itself one question.", "Is the destination in my own subnet?", "It uses its subnet mask to find the answer."],
+      "say": [
+        "Before a host sends a packet, it asks itself one question.",
+        "Is the destination in my own subnet?",
+        "King: And how does it know?",
+        "It uses its subnet mask to find the answer."
+      ],
       "see": {
         "type": "points",
         "title": "Is it in my subnet?",
-        "items": [{ "at": 2, "term": "Yes", "text": "Send it directly, through the switch" }, { "at": 2, "term": "No", "text": "Send it to the default gateway" }]
+        "items": [
+          { "at": 2, "term": "Yes", "text": "Send it directly, through the switch" },
+          { "at": 2, "term": "No", "text": "Send it to the default gateway" }
+        ]
       }
     },
     {
       "say": [
         "Say that the destination is local. The host knows the IP address, but a frame needs a MAC address.",
-        "So it sends a broadcast: who has 10.20.0.21?",
+        "King: So it has the house, but not the name.",
+        "Yes. So it sends a broadcast: who has 10.20.0.21?",
         "Only the owner answers, with its MAC address. This is ARP, the Address Resolution Protocol."
       ],
       "see": {
@@ -40,26 +52,32 @@
         ],
         "links": [{ "a": "a", "b": "sw" }, { "a": "sw", "b": "b" }, { "a": "sw", "b": "c" }],
         "flows": [
-          { "path": ["a", "sw", "b"], "text": "who has .21?", "at": 2, "tone": "ask" },
-          { "path": ["a", "sw", "c"], "text": "who has .21?", "at": 2, "tone": "ask" },
-          { "path": ["b", "sw", "a"], "text": "I do!", "at": 3, "tone": "reply" }
+          { "path": ["a", "sw", "b"], "text": "who has .21?", "at": 3, "tone": "ask" },
+          { "path": ["a", "sw", "c"], "text": "who has .21?", "at": 3, "tone": "ask" },
+          { "path": ["b", "sw", "a"], "text": "I do!", "at": 4, "tone": "reply" }
         ]
       }
     },
     {
-      "say": ["The host keeps the answer in its ARP table for a while, so it does not need to ask every time.", "Now it can build the frame and send it."],
+      "say": [
+        "King: Does it shout like that for every single packet?",
+        "No, that would be tiring. The host keeps the answer in its ARP table for a while, so it does not need to ask every time.",
+        "Now it can build the frame and send it."
+      ],
       "see": {
         "type": "table",
         "title": "ARP table of the laptop",
         "head": ["IP address", "MAC address"],
-        "rows": [{ "at": 1, "cells": ["10.20.0.21", "02:20:00:00:00:21"], "tone": "reply" }]
+        "rows": [{ "at": 2, "cells": ["10.20.0.21", "02:20:00:00:00:21"], "tone": "reply" }]
       }
     },
     {
       "say": [
-        "If the destination is in another subnet, the host sends the packet to its default gateway.",
+        "King: And if the destination is in another subnet?",
+        "Then the host sends the packet to its default gateway.",
         "That is the address of a router in its own subnet.",
-        "The router looks at the IP address, chooses the way, and sends the packet on. This is routing."
+        "The router looks at the IP address, chooses the way, and sends the packet on. This is routing.",
+        "King: So the gateway is the door of the building."
       ],
       "see": {
         "type": "net",
@@ -70,13 +88,14 @@
           { "id": "w", "kind": "cloud", "x": 680, "y": 210, "label": "Other networks" }
         ],
         "links": [{ "a": "a", "b": "sw" }, { "a": "sw", "b": "r" }, { "a": "r", "b": "w" }],
-        "flows": [{ "path": ["a", "sw", "r"], "text": "packet", "at": 1, "to": 2 }, { "path": ["a", "sw", "r", "w"], "text": "packet", "at": 3 }]
+        "flows": [{ "path": ["a", "sw", "r"], "text": "packet", "at": 2, "to": 3 }, { "path": ["a", "sw", "r", "w"], "text": "packet", "at": 4, "to": 5 }]
       }
     },
     {
       "say": [
-        "So a host needs three settings: an IP address, a subnet mask, and a default gateway.",
-        "No gateway? Then local devices work, but nothing outside the subnet does.",
+        "A host needs three settings: an IP address, a subnet mask, and a default gateway.",
+        "King: What happens if I forget the gateway?",
+        "Then local devices work, but nothing outside the subnet does.",
         "That is a classic clue."
       ],
       "see": {
@@ -91,10 +110,12 @@
     },
     {
       "say": [
-        "To test a path, use ping.",
+        "King: How do I test the way to another device?",
+        "With ping.",
         "It sends a small request, and waits for the reply.",
         "If the ping works, layers one, two and three are working between those two hosts.",
-        "If it fails, be careful: some devices are set not to answer."
+        "King: And if it fails, the device is dead.",
+        "Careful! Some devices are set not to answer."
       ],
       "see": {
         "type": "net",
@@ -104,8 +125,11 @@
           { "id": "b", "kind": "encoder", "x": 650, "y": 210, "label": "10.20.0.11" }
         ],
         "links": [{ "a": "a", "b": "sw" }, { "a": "sw", "b": "b" }],
-        "flows": [{ "path": ["a", "sw", "b"], "text": "ping", "at": 1, "to": 2 }, { "path": ["b", "sw", "a"], "text": "reply", "at": 3, "to": 3, "tone": "reply" }],
-        "notes": [{ "x": 400, "y": 90, "text": "layers 1, 2 and 3 work", "at": 3, "to": 3, "tone": "reply" }]
+        "flows": [
+          { "path": ["a", "sw", "b"], "text": "ping", "at": 1, "to": 3 },
+          { "path": ["b", "sw", "a"], "text": "reply", "at": 4, "to": 5, "tone": "reply" }
+        ],
+        "notes": [{ "x": 400, "y": 90, "text": "layers 1, 2 and 3 work", "at": 4, "to": 5, "tone": "reply" }]
       }
     }
   ],

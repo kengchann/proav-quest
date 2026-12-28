@@ -4,9 +4,7 @@
   "part": "Part 2: Building real networks",
   "title": "Quality of service (QoS)",
   "about": "Who goes first when a link is busy.",
-  "before": [
-
-  702, 703, 704, 706],
+  "before": [702, 703, 704, 706],
   "terms": [
     ["QoS", "Quality of service: treating some traffic better than other traffic."],
     ["Congestion", "More traffic wants to leave a port than the port can send."],
@@ -21,7 +19,8 @@
       "say": [
         "Imagine a busy road, and an ambulance behind a hundred trucks.",
         "Everybody moves aside, and the ambulance goes first.",
-        "In a network, that is quality of service, or QoS."
+        "King: And the ambulance is my sound?",
+        "Exactly. In a network, that is quality of service, or QoS."
       ],
       "see": { "type": "title", "big": "Quality of service", "small": "Who goes first?" }
     },
@@ -41,14 +40,18 @@
         ],
         "links": [{ "a": "a", "b": "sw" }, { "a": "b", "b": "sw" }, { "a": "sw", "b": "c" }],
         "notes": [{ "x": 555, "y": 160, "text": "queue", "at": 2, "tone": "ask" }],
-        "flows": [{ "path": ["a", "sw", "c"], "text": "file", "at": 1, "to": 3 }, { "path": ["b", "sw", "c"], "text": "sound", "at": 1, "to": 3, "tone": "reply" }]
+        "flows": [
+          { "path": ["a", "sw", "c"], "text": "file", "at": 1, "to": 3 },
+          { "path": ["b", "sw", "c"], "text": "sound", "at": 1, "to": 3, "tone": "reply" }
+        ]
       }
     },
     {
       "say": [
         "QoS works in three steps. First, packets get a mark that shows how important they are.",
         "Second, the switch reads the mark, and puts each packet into one of several queues.",
-        "Third, it empties the important queue first."
+        "Third, it empties the important queue first.",
+        "King: So the mark is the blue light on the ambulance."
       ],
       "see": {
         "type": "points",
@@ -70,12 +73,16 @@
         "type": "table",
         "title": "Where is the mark?",
         "head": ["", "Layer", "Values"],
-        "rows": [{ "at": 2, "cells": ["DSCP", "3, IP header", "0 to 63"], "tone": "reply" }, { "at": 3, "cells": ["CoS, 802.1p", "2, VLAN tag", "0 to 7"], "tone": "data" }]
+        "rows": [
+          { "at": 2, "cells": ["DSCP", "3, IP header", "0 to 63"], "tone": "reply" },
+          { "at": 3, "cells": ["CoS, 802.1p", "2, VLAN tag", "0 to 7"], "tone": "data" }
+        ]
       }
     },
     {
       "say": [
-        "Does the switch believe the mark? That setting is called trust.",
+        "King: And the switch believes every mark? I could just mark my own mails as very important!",
+        "You could! That is why there is a setting, and it is called trust.",
         "By default, M4250 switches trust the CoS value. To use DSCP, you must change the trust setting on the port.",
         "If your devices mark with DSCP and the switch looks at CoS, your QoS does nothing."
       ],
@@ -84,29 +91,31 @@
         "title": "What the port trusts",
         "head": ["Setting", "The switch reads"],
         "rows": [
-          { "at": 2, "cells": ["dot1p (default)", "CoS in the VLAN tag"] },
-          { "at": 2, "cells": ["ip-dscp", "DSCP in the IP header"], "tone": "reply" },
-          { "at": 2, "cells": ["untrusted", "Nothing"], "tone": "ask" }
+          { "at": 3, "cells": ["dot1p (default)", "CoS in the VLAN tag"] },
+          { "at": 3, "cells": ["ip-dscp", "DSCP in the IP header"], "tone": "reply" },
+          { "at": 3, "cells": ["untrusted", "Nothing"], "tone": "ask" }
         ]
       }
     },
     {
       "say": [
         "A queue with strict priority is always served first.",
-        "Use it only for small and critical traffic, such as clock signals and audio.",
+        "King: Great. Then I put everything in there.",
+        "No! Use it only for small and critical traffic, such as clock signals and audio.",
         "If you put everything there, nothing has priority any more, and other traffic may starve."
       ],
       "see": {
         "type": "points",
         "title": "Strict priority",
-        "items": [{ "at": 2, "term": "Good", "text": "Clock signals, live audio" }, { "at": 3, "term": "Bad", "text": "Everything at once" }]
+        "items": [{ "at": 3, "term": "Good", "text": "Clock signals, live audio" }, { "at": 4, "term": "Bad", "text": "Everything at once" }]
       }
     },
     {
       "say": [
         "Now the honest part. QoS does not create bandwidth.",
         "It only decides who waits when a link is full. If your video needs more than the link has, you need a bigger link.",
-        "And it must be set on every switch along the way. One switch that does not know the rules is enough to spoil it."
+        "King: A blue light doesn't make the road wider.",
+        "Well said. And QoS must be set on every switch along the way. One switch that does not know the rules is enough to spoil it."
       ],
       "see": { "type": "bars", "max": 1500, "limit": 1000, "items": [{ "at": 2, "label": "Video that needs 1.5 Gbps", "value": 1500, "tone": "ask" }] }
     }

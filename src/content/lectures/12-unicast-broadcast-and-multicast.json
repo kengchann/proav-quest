@@ -14,14 +14,18 @@
   ],
   "scenes": [
     {
-      "say": ["One camera, many screens.", "There are three ways to send data. Only one of them suits this job."],
+      "say": [
+        "King: One camera, many screens. Tell me how!",
+        "There are three ways to send data. Only one of them suits this job."
+      ],
       "see": { "type": "title", "big": "Three ways to send", "small": "Unicast, broadcast, multicast" }
     },
     {
       "say": [
         "The first way is unicast: one sender, one receiver.",
         "Web pages and files work like this.",
-        "For three screens, the encoder must send three copies. Its own port fills up quickly."
+        "King: And with three screens?",
+        "Then the encoder must send three copies. Its own port fills up quickly."
       ],
       "see": {
         "type": "net",
@@ -34,18 +38,19 @@
         ],
         "links": [{ "a": "e", "b": "sw" }, { "a": "a", "b": "sw" }, { "a": "b", "b": "sw" }, { "a": "c", "b": "sw" }],
         "flows": [
-          { "path": ["e", "sw", "a"], "text": "copy", "at": 1, "to": 3 },
-          { "path": ["e", "sw", "b"], "text": "copy", "at": 3 },
-          { "path": ["e", "sw", "c"], "text": "copy", "at": 3 }
+          { "path": ["e", "sw", "a"], "text": "copy", "at": 1, "to": 4 },
+          { "path": ["e", "sw", "b"], "text": "copy", "at": 4 },
+          { "path": ["e", "sw", "c"], "text": "copy", "at": 4 }
         ],
-        "notes": [{ "x": 250, "y": 110, "text": "3 copies here", "at": 3, "tone": "ask" }]
+        "notes": [{ "x": 250, "y": 110, "text": "3 copies here", "at": 4, "tone": "ask" }]
       }
     },
     {
       "say": [
         "The second way is broadcast: one sender, and everyone receives.",
         "The encoder sends one copy, but the switch gives it to every device in the VLAN.",
-        "Laptops and touch panels get video that they never asked for."
+        "King: Even to the coffee machine?",
+        "If it's in that VLAN, yes. Laptops and touch panels get video that they never asked for."
       ],
       "see": {
         "type": "net",
@@ -58,9 +63,9 @@
         ],
         "links": [{ "a": "e", "b": "sw" }, { "a": "a", "b": "sw" }, { "a": "b", "b": "sw" }, { "a": "c", "b": "sw" }],
         "flows": [
-          { "path": ["e", "sw", "a"], "text": "all", "at": 1, "to": 3, "tone": "ask" },
-          { "path": ["e", "sw", "b"], "text": "all", "at": 1, "to": 3, "tone": "ask" },
-          { "path": ["e", "sw", "c"], "text": "all", "at": 1, "to": 3, "tone": "ask" }
+          { "path": ["e", "sw", "a"], "text": "all", "at": 1, "to": 4, "tone": "ask" },
+          { "path": ["e", "sw", "b"], "text": "all", "at": 1, "to": 4, "tone": "ask" },
+          { "path": ["e", "sw", "c"], "text": "all", "at": 1, "to": 4, "tone": "ask" }
         ]
       }
     },
@@ -68,7 +73,8 @@
       "say": [
         "The third way is multicast: one sender, and only those who want it.",
         "The encoder sends one copy to a group address.",
-        "The switch makes copies, only for the ports that joined the group."
+        "The switch makes copies, only for the ports that joined the group.",
+        "King: That's the one! Like a mailing list. Only members get the mail."
       ],
       "see": {
         "type": "net",
@@ -80,7 +86,10 @@
           { "id": "c", "kind": "display", "x": 670, "y": 340, "label": "Joined" }
         ],
         "links": [{ "a": "e", "b": "sw" }, { "a": "a", "b": "sw" }, { "a": "b", "b": "sw" }, { "a": "c", "b": "sw" }],
-        "flows": [{ "path": ["e", "sw", "a"], "text": "stream", "at": 1, "to": 3, "tone": "reply" }, { "path": ["e", "sw", "c"], "text": "stream", "at": 1, "to": 3, "tone": "reply" }],
+        "flows": [
+          { "path": ["e", "sw", "a"], "text": "stream", "at": 1, "to": 4, "tone": "reply" },
+          { "path": ["e", "sw", "c"], "text": "stream", "at": 1, "to": 4, "tone": "reply" }
+        ],
         "notes": [{ "x": 250, "y": 110, "text": "1 copy here", "at": 2, "tone": "reply" }]
       }
     },
@@ -102,9 +111,11 @@
     },
     {
       "say": [
-        "There is one catch.",
+        "King: This is too good. Where is the catch?",
+        "You know me well.",
         "A switch does not know by itself who joined.",
-        "Without help, it treats multicast like broadcast, and sends it to the whole VLAN. That is flooding."
+        "Without help, it treats multicast like broadcast, and sends it to the whole VLAN. That is flooding.",
+        "King: And the coffee machine gets 4K video again."
       ],
       "see": {
         "type": "net",
@@ -117,15 +128,18 @@
         ],
         "links": [{ "a": "e", "b": "sw" }, { "a": "a", "b": "sw" }, { "a": "b", "b": "sw" }, { "a": "c", "b": "sw" }],
         "flows": [
-          { "path": ["e", "sw", "a"], "text": "stream", "at": 3, "tone": "ask" },
-          { "path": ["e", "sw", "b"], "text": "stream", "at": 3, "tone": "ask" },
-          { "path": ["e", "sw", "c"], "text": "stream", "at": 3, "tone": "ask" }
+          { "path": ["e", "sw", "a"], "text": "stream", "at": 4, "tone": "ask", "to": 5 },
+          { "path": ["e", "sw", "b"], "text": "stream", "at": 4, "tone": "ask", "to": 5 },
+          { "path": ["e", "sw", "c"], "text": "stream", "at": 4, "tone": "ask", "to": 5 }
         ],
-        "notes": [{ "x": 400, "y": 80, "text": "who joined?", "at": 2, "tone": "ask" }]
+        "notes": [{ "x": 400, "y": 80, "text": "who joined?", "at": 3, "tone": "ask" }]
       }
     },
     {
-      "say": ["So the switch needs a way to learn who wants which group.", "That protocol is called IGMP."],
+      "say": [
+        "So the switch needs a way to learn who wants which group.",
+        "That protocol is called IGMP."
+      ],
       "see": {
         "type": "table",
         "title": "Three ways",

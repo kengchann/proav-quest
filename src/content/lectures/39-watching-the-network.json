@@ -18,7 +18,7 @@
   "scenes": [
     {
       "say": [
-        "The phone rings. The lobby screen was black this morning. When you arrive, everything works.",
+        "King: The phone rings. The lobby screen was black this morning. I drive there, and everything works!",
         "You were not there. But somebody was: the switch.",
         "Let us find out how to ask it."
       ],
@@ -27,7 +27,8 @@
     {
       "say": [
         "A switch keeps a log. That is its diary: one line for each event, with the time.",
-        "A link went down. A link came up. Somebody logged in. A fan stopped.",
+        "King: Dear diary, today a link went down.",
+        "Just like that! A link went down. A link came up. Somebody logged in. A fan stopped.",
         "If the same port appears again and again, you know where to look."
       ],
       "see": {
@@ -35,10 +36,10 @@
         "title": "A log, newest line first",
         "head": ["Time", "Message"],
         "rows": [
-          { "at": 2, "cells": ["08:31:44", "Link Up: 0/4"], "tone": "reply" },
-          { "at": 2, "cells": ["08:31:12", "Link Down: 0/4"], "tone": "ask" },
-          { "at": 3, "cells": ["08:17:30", "Link Up: 0/4"], "tone": "reply" },
-          { "at": 3, "cells": ["08:16:02", "Link Down: 0/4"], "tone": "ask" }
+          { "at": 3, "cells": ["08:31:44", "Link Up: 0/4"], "tone": "reply" },
+          { "at": 3, "cells": ["08:31:12", "Link Down: 0/4"], "tone": "ask" },
+          { "at": 4, "cells": ["08:17:30", "Link Up: 0/4"], "tone": "reply" },
+          { "at": 4, "cells": ["08:16:02", "Link Down: 0/4"], "tone": "ask" }
         ]
       }
     },
@@ -46,6 +47,7 @@
       "say": [
         "Each message has a severity, from 0 to 7. And here is the trap for beginners: a lower number is more serious.",
         "0 is an emergency. 3 is an error, and 4 is a warning. 5 is only a notice.",
+        "King: And 7?",
         "7 is debug. That is so much detail that nobody reads it."
       ],
       "see": {
@@ -57,7 +59,7 @@
           { "at": 2, "cells": ["3", "error"], "tone": "ask" },
           { "at": 2, "cells": ["4", "warning"], "tone": "data" },
           { "at": 2, "cells": ["5", "notice"], "tone": "reply" },
-          { "at": 3, "cells": ["7", "debug"] }
+          { "at": 4, "cells": ["7", "debug"] }
         ]
       }
     },
@@ -85,7 +87,8 @@
     },
     {
       "say": [
-        "Now you have messages of three switches. Which came first? That works only if all clocks are right.",
+        "King: Now I have messages of three switches. Which one came first?",
+        "That works only if all clocks are right.",
         "So let each switch get its time from a server, with SNTP.",
         "It is a small step, and it saves you hours later."
       ],
@@ -103,7 +106,8 @@
       "say": [
         "A log tells you about events. For numbers, there is SNMP. A program asks each switch: how full is this port? How warm are you?",
         "It asks again and again, for example every five minutes. That is called polling. So you get a curve, and you see that a link becomes fuller each week.",
-        "And the switch can also call by itself. That message is a trap."
+        "King: And if the switch wants to say something first?",
+        "It can call by itself. That message is a trap."
       ],
       "see": {
         "type": "net",
@@ -113,9 +117,9 @@
         ],
         "links": [{ "a": "a", "b": "s" }],
         "flows": [
-          { "path": ["s", "a"], "text": "how full?", "at": 1, "to": 2, "tone": "ask" },
-          { "path": ["a", "s"], "text": "43 percent", "at": 1, "to": 2, "then": true },
-          { "path": ["a", "s"], "text": "trap", "at": 3, "tone": "reply" }
+          { "path": ["s", "a"], "text": "how full?", "at": 1, "to": 3, "tone": "ask" },
+          { "path": ["a", "s"], "text": "43 percent", "at": 1, "to": 3, "then": true },
+          { "path": ["a", "s"], "text": "trap", "at": 4, "tone": "reply" }
         ]
       }
     },
@@ -138,7 +142,8 @@
     },
     {
       "say": [
-        "Do not watch everything. A hundred alarms each day are the same as none.",
+        "King: So I set an alarm for everything!",
+        "Please don't. A hundred alarms each day are the same as none.",
         "Begin with four things: a link that goes down, an uplink that gets full, the PoE budget, and the temperature.",
         "Then the switch calls you. And you call the customer, not the other way round."
       ],
@@ -146,10 +151,10 @@
         "type": "points",
         "title": "Begin with these",
         "items": [
-          { "at": 2, "term": "Links", "text": "down, or up and down" },
-          { "at": 2, "term": "Uplinks", "text": "how full they are" },
-          { "at": 2, "term": "PoE", "text": "how much is left" },
-          { "at": 2, "term": "Temperature", "text": "too warm in the rack?" }
+          { "at": 3, "term": "Links", "text": "down, or up and down" },
+          { "at": 3, "term": "Uplinks", "text": "how full they are" },
+          { "at": 3, "term": "PoE", "text": "how much is left" },
+          { "at": 3, "term": "Temperature", "text": "too warm in the rack?" }
         ]
       }
     }

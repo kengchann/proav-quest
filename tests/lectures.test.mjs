@@ -6,7 +6,7 @@ import { lectureProblems } from '../scripts/validate.mjs';
 import { cuesOf, cueAt, lectureTime, sayTime, onScreen, timeText } from '../src/engine/lecture.js';
 
 const IDS = data.missions.map(m => m.id), all = data.lectures;
-const bad = change => { const l = structuredClone(all.find(l => l.id === 1)); change(l); return lectureProblems(l, IDS).join('; '); };
+const bad = change => { const l = structuredClone(all.find(l => l.id === 1)); delete l.voice; change(l); return lectureProblems(l, IDS).join('; '); };
 
 test('the course starts at zero: what travels, what a network is, then the OSI model, then layer by layer', () => {
   assert.deepEqual(all.map(l => l.number), all.map((l, i) => i + 1));

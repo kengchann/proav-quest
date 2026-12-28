@@ -16,14 +16,20 @@
   ],
   "scenes": [
     {
-      "say": ["A network socket in a lobby is an open door.", "Anybody can plug in a laptop, or a home router.", "Here are the tools that keep the door under control."],
+      "say": [
+        "A network socket in a lobby is an open door.",
+        "King: A socket? Who cares about a socket?",
+        "Anybody can plug in a laptop, or a home router.",
+        "So here are the tools that keep the door under control."
+      ],
       "see": { "type": "title", "big": "Protecting the network", "small": "Simple tools, big effect" }
     },
     {
       "say": [
         "Start with the basics. Shut the ports that nobody uses.",
         "Keep guests in a VLAN of their own.",
-        "And change the default password of every switch and every AV device."
+        "And change the default password of every switch and every AV device.",
+        "King: Um. I'll be right back."
       ],
       "see": {
         "type": "points",
@@ -39,7 +45,8 @@
       "say": [
         "An access control list, or ACL, is a list of rules. Each rule permits or denies something.",
         "The switch reads from top to bottom, and stops at the first match.",
-        "If nothing matches, the traffic is blocked. This last invisible rule is the implicit deny."
+        "King: And if no rule matches?",
+        "Then the traffic is blocked. This last invisible rule is the implicit deny."
       ],
       "see": {
         "type": "table",
@@ -48,12 +55,17 @@
         "rows": [
           { "at": 1, "cells": ["Permit", "Control system", "Projectors"], "tone": "reply" },
           { "at": 1, "cells": ["Deny", "Guests", "Projectors"], "tone": "ask" },
-          { "at": 3, "cells": ["Implicit deny", "Everything else", "Everywhere"], "tone": "ask" }
+          { "at": 4, "cells": ["Implicit deny", "Everything else", "Everywhere"], "tone": "ask" }
         ]
       }
     },
     {
-      "say": ["So the order matters, and a forgotten permit rule blocks more than you wanted.", "Test after every change. And do not lock yourself out of the switch."],
+      "say": [
+        "So the order matters, and a forgotten permit rule blocks more than you wanted.",
+        "Test after every change. And do not lock yourself out of the switch.",
+        "King: You say that as if it happened to you.",
+        "Next question, please."
+      ],
       "see": {
         "type": "points",
         "title": "Careful with ACLs",
@@ -67,7 +79,8 @@
     {
       "say": [
         "Port security works at layer two. It limits which MAC addresses may use a port, or how many.",
-        "A stronger way is 802.1X. The device must sign in before the port works at all."
+        "A stronger way is 802.1X. The device must sign in before the port works at all.",
+        "King: Like a doorman who asks for your ID."
       ],
       "see": {
         "type": "net",
@@ -77,14 +90,15 @@
           { "id": "sw", "kind": "switch", "x": 600, "y": 210, "label": "Switch" }
         ],
         "links": [{ "a": "a", "b": "sw" }, { "a": "b", "b": "sw", "off": true }],
-        "flows": [{ "path": ["a", "sw"], "text": "welcome", "at": 1, "to": 2, "tone": "reply" }],
+        "flows": [{ "path": ["a", "sw"], "text": "welcome", "at": 1, "to": 3, "tone": "reply" }],
         "notes": [{ "x": 390, "y": 330, "text": "blocked", "at": 1, "tone": "ask" }]
       }
     },
     {
       "say": [
         "Now a real classic: somebody brings a home router and plugs it in.",
-        "It starts to give out wrong IP addresses. This is a rogue DHCP server.",
+        "King: To get better Wi-Fi in the break room. I know that person.",
+        "And it starts to give out wrong IP addresses. This is a rogue DHCP server.",
         "With DHCP snooping, the switch accepts DHCP answers only from ports that you trust."
       ],
       "see": {
@@ -96,8 +110,11 @@
           { "id": "c", "kind": "router", "x": 670, "y": 320, "label": "Home router" }
         ],
         "links": [{ "a": "a", "b": "sw" }, { "a": "sw", "b": "b" }, { "a": "sw", "b": "c" }],
-        "flows": [{ "path": ["c", "sw", "a"], "text": "wrong address", "at": 2, "tone": "ask" }, { "path": ["b", "sw", "a"], "text": "right address", "at": 3, "tone": "reply" }],
-        "notes": [{ "x": 540, "y": 100, "text": "trusted", "at": 3, "tone": "reply" }, { "x": 530, "y": 330, "text": "not trusted", "at": 3, "tone": "ask" }]
+        "flows": [
+          { "path": ["c", "sw", "a"], "text": "wrong address", "at": 3, "tone": "ask" },
+          { "path": ["b", "sw", "a"], "text": "right address", "at": 4, "tone": "reply" }
+        ],
+        "notes": [{ "x": 540, "y": 100, "text": "trusted", "at": 4, "tone": "reply" }, { "x": 530, "y": 330, "text": "not trusted", "at": 4, "tone": "ask" }]
       }
     },
     {
@@ -106,7 +123,13 @@
         "It softens a broadcast storm. But be careful with the multicast limit: it can also cut off your video.",
         "On M4250 switches, broadcast storm control is on by default."
       ],
-      "see": { "type": "bars", "max": 1000, "limit": 200, "limitText": "the limit you set", "items": [{ "at": 1, "label": "Broadcast in a storm", "value": 1000, "tone": "ask" }] }
+      "see": {
+        "type": "bars",
+        "max": 1000,
+        "limit": 200,
+        "limitText": "the limit you set",
+        "items": [{ "at": 1, "label": "Broadcast in a storm", "value": 1000, "tone": "ask" }]
+      }
     }
   ],
   "questions": [

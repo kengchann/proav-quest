@@ -17,8 +17,8 @@
     {
       "say": [
         "Many cameras, computers and vision mixers can speak NDI.",
-        "You connect them to the network, open a list, and pick a source. It feels like magic.",
-        "And when the list is empty, you need to know how the magic works."
+        "King: You connect them to the network, open a list, and pick a source. It feels like magic!",
+        "Until the list is empty. Then you need to know how the magic works."
       ],
       "see": { "type": "title", "big": "NDI", "small": "Video from a list" }
     },
@@ -62,7 +62,8 @@
     },
     {
       "say": [
-        "So a camera in another VLAN is not in the list, even if a ping works.",
+        "King: So a camera in another VLAN is not in my list, even if I can ping it?",
+        "Right. And that drives people crazy.",
         "The usual answer is a discovery server. You give its address to every NDI device.",
         "The sources register there, and the receivers ask there. All of it is unicast, so routers pass it on.",
         "A source that uses the server does not answer mDNS any more. So change all devices together."
@@ -71,11 +72,11 @@
         "type": "net",
         "nodes": [
           { "id": "c", "kind": "camera", "x": 110, "y": 300, "label": "Camera", "sub": "VLAN 40" },
-          { "id": "d", "kind": "server", "x": 400, "y": 100, "label": "Discovery server", "at": 2 },
+          { "id": "d", "kind": "server", "x": 400, "y": 100, "label": "Discovery server", "at": 3 },
           { "id": "p", "kind": "laptop", "x": 690, "y": 300, "label": "Vision mixer", "sub": "VLAN 50" }
         ],
-        "links": [{ "a": "c", "b": "d", "at": 2 }, { "a": "d", "b": "p", "at": 2 }],
-        "flows": [{ "path": ["c", "d"], "text": "I am here", "at": 3 }, { "path": ["p", "d"], "text": "who is there?", "at": 3, "tone": "ask", "then": true }]
+        "links": [{ "a": "c", "b": "d", "at": 3 }, { "a": "d", "b": "p", "at": 3 }],
+        "flows": [{ "path": ["c", "d"], "text": "I am here", "at": 4 }, { "path": ["p", "d"], "text": "who is there?", "at": 4, "tone": "ask", "then": true }]
       }
     },
     {
@@ -96,6 +97,7 @@
       "say": [
         "By default, NDI is unicast. Each receiver gets a copy of its own, straight from the source.",
         "For two receivers, that is simple and good.",
+        "King: And for five? My customer always wants one more screen.",
         "With five receivers of a 4K source, the source must send 1250 megabits. Its port of one gigabit is too small."
       ],
       "see": {
@@ -103,11 +105,12 @@
         "max": 1250,
         "unit": "Mbps",
         "note": "One 4K source, on a port of 1000 Mbps",
-        "items": [{ "at": 2, "label": "2 receivers", "value": 500, "tone": "reply" }, { "at": 3, "label": "5 receivers", "value": 1250, "tone": "ask" }]
+        "items": [{ "at": 2, "label": "2 receivers", "value": 500, "tone": "reply" }, { "at": 4, "label": "5 receivers", "value": 1250, "tone": "ask" }]
       }
     },
     {
       "say": [
+        "King: Then I want multicast!",
         "With multicast, the source sends the stream only once.",
         "You turn it on in the settings of the source.",
         "But then the network must do its part: IGMP snooping on every switch, and one querier in the VLAN.",
@@ -118,9 +121,9 @@
         "title": "Which one?",
         "head": ["", "Unicast", "Multicast"],
         "rows": [
-          { "at": 1, "cells": ["The source sends", "a copy for each receiver", "one stream"] },
-          { "at": 3, "cells": ["The network needs", "nothing special", "snooping and a querier"] },
-          { "at": 1, "cells": ["Good for", "a few receivers", "many receivers"], "tone": "reply" }
+          { "at": 2, "cells": ["The source sends", "a copy for each receiver", "one stream"] },
+          { "at": 4, "cells": ["The network needs", "nothing special", "snooping and a querier"] },
+          { "at": 2, "cells": ["Good for", "a few receivers", "many receivers"], "tone": "reply" }
         ]
       }
     },

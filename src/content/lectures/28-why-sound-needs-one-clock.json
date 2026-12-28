@@ -19,6 +19,7 @@
       "say": [
         "Two musicians play the same song in two different rooms.",
         "Both are good. But without a conductor, after a while they are not together any more.",
+        "King: I have worked with bands like that.",
         "Devices that send sound over a network have the same problem."
       ],
       "see": { "type": "title", "big": "One clock", "small": "The conductor of the network" }
@@ -27,6 +28,7 @@
       "say": [
         "Let us start with digital sound.",
         "A mixer measures the sound again and again. Each measurement is a number, called a sample.",
+        "King: How often does it measure?",
         "A usual sample rate is 48 kilohertz. That means 48,000 samples in every second."
       ],
       "see": {
@@ -34,7 +36,7 @@
         "title": "Digital sound",
         "items": [
           { "at": 2, "term": "Sample", "text": "One measurement of the sound" },
-          { "at": 3, "term": "Sample rate", "text": "48 kHz: 48,000 samples per second" }
+          { "at": 4, "term": "Sample rate", "text": "48 kHz: 48,000 samples per second" }
         ]
       }
     },
@@ -42,7 +44,7 @@
       "say": [
         "The mixer packs the samples into packets, and sends them over the network.",
         "The speaker takes them out, and plays them one after the other.",
-        "It must play them at the same speed at which the mixer took them."
+        "And it must play them at the same speed at which the mixer took them."
       ],
       "see": {
         "type": "net",
@@ -59,18 +61,20 @@
       "say": [
         "In each device, a media clock says: now the next sample.",
         "It is a small crystal, and it is very good. But no two crystals are exactly the same.",
-        "So one device takes 48,000 samples in a second, and the other one plays 48,001. This slow difference is called drift."
+        "King: How big is the difference?",
+        "Tiny. One device takes 48,000 samples in a second, and the other one plays 48,001. This slow difference is called drift."
       ],
       "see": {
         "type": "table",
         "title": "One second",
         "head": ["Device", "Samples"],
-        "rows": [{ "at": 3, "cells": ["Mixer", "48,000"], "tone": "reply" }, { "at": 3, "cells": ["Speaker", "48,001"], "tone": "ask" }]
+        "rows": [{ "at": 4, "cells": ["Mixer", "48,000"], "tone": "reply" }, { "at": 4, "cells": ["Speaker", "48,001"], "tone": "ask" }]
       }
     },
     {
       "say": [
-        "One sample does not sound like much. But it adds up.",
+        "King: One sample? Nobody can hear that!",
+        "Not one. But it adds up.",
         "The speaker keeps a few samples in a buffer, a small store. If the speaker is too fast, the buffer runs empty.",
         "If it is too slow, the buffer runs over. In both cases, a piece of the sound is missing, and you hear a click."
       ],
@@ -81,36 +85,38 @@
         "note": "The buffer in the speaker",
         "items": [
           { "label": "Same speed", "value": 50, "tone": "reply", "at": 1 },
-          { "label": "Speaker too fast", "value": 2, "tone": "ask", "at": 2 },
-          { "label": "Speaker too slow", "value": 100, "tone": "ask", "at": 3 }
+          { "label": "Speaker too fast", "value": 2, "tone": "ask", "at": 3 },
+          { "label": "Speaker too slow", "value": 100, "tone": "ask", "at": 4 }
         ]
       }
     },
     {
       "say": [
-        "A better crystal does not help. It only takes longer until the first click.",
+        "King: So I buy better crystals.",
+        "That does not help. It only takes longer until the first click.",
         "The answer is synchronization, or sync: one clock leads, and all others follow it.",
-        "Then they are never perfect, but they do not drift apart any more."
+        "Then they are never perfect, but they do not drift apart any more.",
+        "King: There is the conductor!"
       ],
       "see": {
         "type": "net",
         "nodes": [
-          { "id": "c", "kind": "clock", "x": 400, "y": 80, "label": "Clock", "at": 2 },
+          { "id": "c", "kind": "clock", "x": 400, "y": 80, "label": "Clock", "at": 3 },
           { "id": "m", "kind": "mixer", "x": 160, "y": 300, "label": "Mixer" },
           { "id": "a", "kind": "speaker", "x": 400, "y": 300, "label": "Speaker 1" },
           { "id": "b", "kind": "speaker", "x": 640, "y": 300, "label": "Speaker 2" }
         ],
-        "links": [{ "a": "c", "b": "m", "at": 2 }, { "a": "c", "b": "a", "at": 2 }, { "a": "c", "b": "b", "at": 2 }],
+        "links": [{ "a": "c", "b": "m", "at": 3 }, { "a": "c", "b": "a", "at": 3 }, { "a": "c", "b": "b", "at": 3 }],
         "flows": [
-          { "path": ["c", "m"], "text": "time", "at": 2, "to": 3 },
-          { "path": ["c", "a"], "text": "time", "at": 2, "to": 3 },
-          { "path": ["c", "b"], "text": "time", "at": 2, "to": 3 }
+          { "path": ["c", "m"], "text": "time", "at": 3, "to": 5 },
+          { "path": ["c", "a"], "text": "time", "at": 3, "to": 5 },
+          { "path": ["c", "b"], "text": "time", "at": 3, "to": 5 }
         ]
       }
     },
     {
       "say": [
-        "How exact must it be?",
+        "King: How exact must it be?",
         "At 48 kilohertz, a new sample comes about every 21 microseconds. A microsecond is a millionth of a second.",
         "So the clocks should agree to about one microsecond. The clock of your laptop, set over the internet, is usually off by milliseconds, a thousand times more."
       ],

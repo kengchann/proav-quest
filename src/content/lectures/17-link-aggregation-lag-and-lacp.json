@@ -16,96 +16,136 @@
   ],
   "scenes": [
     {
-      "say": ["Two switches, and one link is not enough.", "You add a second cable, but STP blocks it.", "How can you use both? With link aggregation."],
+      "say": [
+        "Two switches, and one link is not enough.",
+        "King: So I add a second cable. Oh wait. Now STP blocks it!",
+        "You remembered.",
+        "So how can you use both? With link aggregation."
+      ],
       "see": { "type": "title", "big": "LAG and LACP", "small": "Many cables, one link" }
     },
     {
       "say": [
         "A link aggregation group, or LAG, joins several cables into one logical link.",
         "STP sees one link, so there is no loop and nothing is blocked.",
-        "Many commands call it a port-channel. It is the same thing."
+        "King: And what is a port-channel? I saw that word in a menu.",
+        "The same thing. Many commands call a LAG a port-channel."
       ],
       "see": {
         "type": "net",
-        "nodes": [{ "id": "a", "kind": "switch", "x": 190, "y": 210, "label": "Switch A" }, { "id": "b", "kind": "switch", "x": 610, "y": 210, "label": "Switch B" }],
-        "links": [{ "a": "a", "b": "b", "shift": -20 }, { "a": "a", "b": "b", "shift": 20 }],
-        "notes": [{ "x": 400, "y": 130, "text": "one LAG", "at": 1, "tone": "reply" }, { "x": 400, "y": 310, "text": "port-channel", "at": 3 }]
-      }
-    },
-    {
-      "say": ["You get two benefits. The first is more bandwidth in total.", "The second is redundancy. If one cable fails, the other one carries on."],
-      "see": {
-        "type": "net",
-        "nodes": [{ "id": "a", "kind": "switch", "x": 190, "y": 210, "label": "Switch A" }, { "id": "b", "kind": "switch", "x": 610, "y": 210, "label": "Switch B" }],
-        "links": [{ "a": "a", "b": "b", "shift": -20, "to": 1 }, { "a": "a", "b": "b", "shift": -20, "at": 2, "off": true }, { "a": "a", "b": "b", "shift": 20 }],
-        "flows": [
-          { "path": ["a", "b"], "text": "stream 1", "at": 1, "shift": -20 },
-          { "path": ["a", "b"], "text": "stream 2", "at": 1, "shift": 20 },
-          { "path": ["a", "b"], "text": "both", "at": 2, "shift": 20, "tone": "reply" }
+        "nodes": [
+          { "id": "a", "kind": "switch", "x": 190, "y": 210, "label": "Switch A" },
+          { "id": "b", "kind": "switch", "x": 610, "y": 210, "label": "Switch B" }
         ],
-        "notes": [{ "x": 400, "y": 130, "text": "cable broken", "at": 2, "tone": "ask" }]
+        "links": [{ "a": "a", "b": "b", "shift": -20 }, { "a": "a", "b": "b", "shift": 20 }],
+        "notes": [{ "x": 400, "y": 130, "text": "one LAG", "at": 1, "tone": "reply" }, { "x": 400, "y": 310, "text": "port-channel", "at": 4 }]
       }
     },
     {
       "say": [
-        "Now the most common mistake. Two links of one gigabit are not one link of two gigabits.",
+        "You get two benefits. The first is more bandwidth in total.",
+        "King: And the second one: if one cable fails, the other one carries on!",
+        "Yes, redundancy."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "switch", "x": 190, "y": 210, "label": "Switch A" },
+          { "id": "b", "kind": "switch", "x": 610, "y": 210, "label": "Switch B" }
+        ],
+        "links": [
+          { "a": "a", "b": "b", "shift": -20, "to": 2 },
+          { "a": "a", "b": "b", "shift": -20, "at": 3, "off": true },
+          { "a": "a", "b": "b", "shift": 20 }
+        ],
+        "flows": [
+          { "path": ["a", "b"], "text": "stream 1", "at": 1, "shift": -20, "to": 2 },
+          { "path": ["a", "b"], "text": "stream 2", "at": 1, "shift": 20, "to": 2 },
+          { "path": ["a", "b"], "text": "both", "at": 3, "shift": 20, "tone": "reply" }
+        ],
+        "notes": [{ "x": 400, "y": 130, "text": "cable broken", "at": 3, "tone": "ask" }]
+      }
+    },
+    {
+      "say": [
+        "King: So two links of one gigabit give me one link of two gigabits.",
+        "Stop! That is the most common mistake.",
         "Each flow, such as one video stream, stays on one cable. That keeps its packets in order.",
-        "So one stream can never be faster than one cable."
+        "So one stream can never be faster than one cable.",
+        "King: Two lanes on the road, but my truck still fits in only one."
       ],
       "see": {
         "type": "bars",
         "max": 2000,
         "limit": 1000,
         "limitText": "one cable",
-        "items": [{ "at": 1, "label": "Total of the LAG", "value": 2000, "tone": "reply" }, { "at": 3, "label": "Limit for one single stream", "value": 1000, "tone": "ask" }]
+        "items": [
+          { "at": 1, "label": "Total of the LAG", "value": 2000, "tone": "reply" },
+          { "at": 4, "label": "Limit for one single stream", "value": 1000, "tone": "ask" }
+        ]
       }
     },
     {
       "say": [
-        "How does the switch pick a cable? It calculates a hash from the addresses in the packet.",
+        "The switch must pick a cable for each flow. It calculates a hash from the addresses in the packet.",
         "The same addresses give the same hash, and so the same cable.",
-        "With bad luck, two big streams land on the same cable, while the other one is almost empty.",
+        "King: So it doesn't look at which cable is free?",
+        "No. With bad luck, two big streams land on the same cable, while the other one is almost empty.",
         "You can choose which addresses the hash uses."
       ],
       "see": {
         "type": "net",
-        "nodes": [{ "id": "a", "kind": "switch", "x": 190, "y": 210, "label": "Switch A" }, { "id": "b", "kind": "switch", "x": 610, "y": 210, "label": "Switch B" }],
+        "nodes": [
+          { "id": "a", "kind": "switch", "x": 190, "y": 210, "label": "Switch A" },
+          { "id": "b", "kind": "switch", "x": 610, "y": 210, "label": "Switch B" }
+        ],
         "links": [{ "a": "a", "b": "b", "shift": -20 }, { "a": "a", "b": "b", "shift": 20 }],
         "flows": [
-          { "path": ["a", "b"], "text": "stream 1", "at": 2, "to": 4, "shift": -20, "tone": "ask" },
-          { "path": ["a", "b"], "text": "stream 2", "at": 3, "to": 4, "shift": -20, "tone": "ask", "then": true }
+          { "path": ["a", "b"], "text": "stream 1", "at": 2, "to": 5, "shift": -20, "tone": "ask" },
+          { "path": ["a", "b"], "text": "stream 2", "at": 4, "to": 5, "shift": -20, "tone": "ask", "then": true }
         ],
-        "notes": [{ "x": 400, "y": 130, "text": "full", "at": 3, "tone": "ask" }, { "x": 400, "y": 310, "text": "almost empty", "at": 3, "tone": "reply" }]
+        "notes": [{ "x": 400, "y": 130, "text": "full", "at": 4, "tone": "ask" }, { "x": 400, "y": 310, "text": "almost empty", "at": 4, "tone": "reply" }]
       }
     },
     {
       "say": [
         "There are two types. In a static LAG, each side simply believes that the other side is set up too.",
-        "With LACP, both sides exchange messages first, and only join the links that really match.",
+        "King: It just believes? That sounds risky.",
+        "It is. With LACP, both sides exchange messages first, and only join the links that really match.",
         "So LACP can find a wrong cable or a wrong setting. Use it when both sides support it."
       ],
       "see": {
         "type": "net",
-        "nodes": [{ "id": "a", "kind": "switch", "x": 190, "y": 210, "label": "Switch A" }, { "id": "b", "kind": "switch", "x": 610, "y": 210, "label": "Switch B" }],
+        "nodes": [
+          { "id": "a", "kind": "switch", "x": 190, "y": 210, "label": "Switch A" },
+          { "id": "b", "kind": "switch", "x": 610, "y": 210, "label": "Switch B" }
+        ],
         "links": [{ "a": "a", "b": "b", "shift": -20 }, { "a": "a", "b": "b", "shift": 20 }],
-        "flows": [{ "path": ["a", "b"], "text": "LACP", "at": 2, "to": 3 }, { "path": ["b", "a"], "text": "LACP", "at": 2, "to": 3, "tone": "reply", "then": true }],
-        "notes": [{ "x": 400, "y": 130, "text": "static: no check", "at": 1, "to": 1, "tone": "ask" }, { "x": 400, "y": 130, "text": "dynamic: both agree", "at": 2, "tone": "reply" }]
+        "flows": [
+          { "path": ["a", "b"], "text": "LACP", "at": 3, "to": 4 },
+          { "path": ["b", "a"], "text": "LACP", "at": 3, "to": 4, "tone": "reply", "then": true }
+        ],
+        "notes": [
+          { "x": 400, "y": 130, "text": "static: no check", "at": 1, "to": 2, "tone": "ask" },
+          { "x": 400, "y": 130, "text": "dynamic: both agree", "at": 3, "tone": "reply" }
+        ]
       }
     },
     {
       "say": [
-        "Set the LAG on both switches before you connect the second cable.",
+        "King: Any last tips, before I touch a cable?",
+        "Three. Set the LAG on both switches before you connect the second cable.",
         "All member ports need the same speed. And give the VLANs to the LAG itself, not to its members.",
-        "Check the type of a new LAG, because it may start as static. Both sides must use the same type."
+        "And check the type of a new LAG, because it may start as static. Both sides must use the same type."
       ],
       "see": {
         "type": "points",
         "title": "LAG checklist",
         "items": [
-          { "at": 1, "term": "Order", "text": "Set up both sides, then connect" },
-          { "at": 2, "term": "Speed", "text": "The same on every member" },
-          { "at": 2, "term": "VLANs", "text": "On the LAG, not on the members" },
-          { "at": 3, "term": "Type", "text": "Static or LACP, the same on both sides" }
+          { "at": 2, "term": "Order", "text": "Set up both sides, then connect" },
+          { "at": 3, "term": "Speed", "text": "The same on every member" },
+          { "at": 3, "term": "VLANs", "text": "On the LAG, not on the members" },
+          { "at": 4, "term": "Type", "text": "Static or LACP, the same on both sides" }
         ]
       }
     }

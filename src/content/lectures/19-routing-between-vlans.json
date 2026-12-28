@@ -14,26 +14,35 @@
   ],
   "scenes": [
     {
-      "say": ["VLANs keep networks apart.", "But a control system in one VLAN may need to reach a projector in another.", "For that you need routing."],
+      "say": [
+        "VLANs keep networks apart.",
+        "King: But my touch panel is in one VLAN, and the projector is in another. The panel must reach it!",
+        "Then you need routing."
+      ],
       "see": { "type": "title", "big": "Inter-VLAN routing", "small": "From one VLAN to another" }
     },
     {
       "say": [
         "Remember: each VLAN has its own subnet.",
         "A host sends everything outside its subnet to its default gateway.",
-        "So every VLAN needs a gateway: a router with an address in that VLAN."
+        "So every VLAN needs a gateway: a router with an address in that VLAN.",
+        "King: A door for every room. Makes sense."
       ],
       "see": {
         "type": "table",
         "title": "One gateway for each VLAN",
         "head": ["VLAN", "Subnet", "Gateway"],
-        "rows": [{ "at": 1, "cells": ["20 Video", "10.20.0.0/24", "10.20.0.1"] }, { "at": 1, "cells": ["30 Control", "10.30.0.0/24", "10.30.0.1"], "tone": "reply" }]
+        "rows": [
+          { "at": 1, "cells": ["20 Video", "10.20.0.0/24", "10.20.0.1"] },
+          { "at": 1, "cells": ["30 Control", "10.30.0.0/24", "10.30.0.1"], "tone": "reply" }
+        ]
       }
     },
     {
       "say": [
         "One way is a separate router with a trunk to the switch. People call it a router on a stick.",
-        "It works, but all traffic between VLANs goes up and down the same cable."
+        "King: On a stick? Like an ice cream?",
+        "It looks a bit like one! It works, but all traffic between VLANs goes up and down the same cable."
       ],
       "see": {
         "type": "net",
@@ -45,14 +54,15 @@
         ],
         "links": [{ "a": "a", "b": "sw" }, { "a": "sw", "b": "b" }, { "a": "sw", "b": "r" }],
         "notes": [{ "x": 470, "y": 200, "text": "trunk", "at": 1 }],
-        "flows": [{ "path": ["a", "sw", "r", "sw", "b"], "text": "packet", "at": 1, "to": 2 }]
+        "flows": [{ "path": ["a", "sw", "r", "sw", "b"], "text": "packet", "at": 1, "to": 3 }]
       }
     },
     {
       "say": [
         "A better way is a layer three switch. That is a switch that can also route.",
         "It gets an IP address inside each VLAN. This is a VLAN interface, often called an SVI.",
-        "The hosts use these addresses as their default gateway."
+        "The hosts use these addresses as their default gateway.",
+        "King: One box less. I like it."
       ],
       "see": {
         "type": "net",
@@ -63,14 +73,15 @@
         ],
         "links": [{ "a": "a", "b": "sw" }, { "a": "sw", "b": "b" }],
         "notes": [{ "x": 270, "y": 130, "text": "10.30.0.1", "at": 2, "tone": "reply" }, { "x": 540, "y": 130, "text": "10.20.0.1", "at": 2, "tone": "reply" }],
-        "flows": [{ "path": ["a", "sw", "b"], "text": "packet", "at": 3 }]
+        "flows": [{ "path": ["a", "sw", "b"], "text": "packet", "at": 3, "to": 4 }]
       }
     },
     {
       "say": [
         "On the switches in this game, three things are needed.",
         "Turn on routing for the switch. Turn on routing for the VLAN. Then give the VLAN interface its address.",
-        "If one of them is missing, the hosts can talk inside their VLAN, but not outside."
+        "King: And if I forget one?",
+        "Then the hosts can talk inside their VLAN, but not outside."
       ],
       "see": {
         "type": "points",
@@ -84,9 +95,10 @@
     },
     {
       "say": [
-        "What about DHCP? The first request is a broadcast, and a router does not pass on broadcasts.",
+        "And DHCP? The first request is a broadcast, and a router does not pass on broadcasts.",
         "So a DHCP server in another VLAN never hears it.",
-        "DHCP relay solves this. The gateway catches the request, and sends it to the server as a unicast packet."
+        "King: The poor laptop shouts, and nobody hears it.",
+        "That is why we have DHCP relay. The gateway catches the request, and sends it to the server as a unicast packet."
       ],
       "see": {
         "type": "net",
@@ -96,19 +108,29 @@
           { "id": "b", "kind": "server", "x": 670, "y": 210, "label": "DHCP server" }
         ],
         "links": [{ "a": "a", "b": "sw" }, { "a": "sw", "b": "b" }],
-        "notes": [{ "x": 400, "y": 130, "text": "stops here", "at": 1, "to": 2, "tone": "ask" }, { "x": 400, "y": 130, "text": "DHCP relay", "at": 3, "tone": "reply" }],
-        "flows": [{ "path": ["a", "sw"], "text": "broadcast", "at": 1, "to": 2, "tone": "ask" }, { "path": ["a", "sw", "b"], "text": "request", "at": 3, "tone": "reply" }]
+        "notes": [
+          { "x": 400, "y": 130, "text": "stops here", "at": 1, "to": 3, "tone": "ask" },
+          { "x": 400, "y": 130, "text": "DHCP relay", "at": 4, "tone": "reply" }
+        ],
+        "flows": [
+          { "path": ["a", "sw"], "text": "broadcast", "at": 1, "to": 3, "tone": "ask" },
+          { "path": ["a", "sw", "b"], "text": "request", "at": 4, "tone": "reply" }
+        ]
       }
     },
     {
-      "say": ["One last thought. When you connect two VLANs, you also open a door between them.", "Later you will see how an access list decides who may pass."],
+      "say": [
+        "One last thought. When you connect two VLANs, you also open a door between them.",
+        "King: So the guests can walk into my projector?",
+        "They might! Later you will see how an access list decides who may pass."
+      ],
       "see": {
         "type": "points",
         "title": "Remember",
         "items": [
           { "at": 1, "term": "Inside a VLAN", "text": "Layer 2, switching" },
           { "at": 1, "term": "Between VLANs", "text": "Layer 3, routing" },
-          { "at": 2, "term": "Who may pass?", "text": "An access list" }
+          { "at": 3, "term": "Who may pass?", "text": "An access list" }
         ]
       }
     }

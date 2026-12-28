@@ -1,11 +1,12 @@
-// The list of lectures, the glossary, and the player that runs a lecture like a video.
+// The list of lectures, the glossary, and the player that runs a lecture like a video, with the recorded voices of King and Carol.
 import { $, mk } from './dom.js';
 import { S, save, changed, chime, buzz, finishLecture, LECTURE_XP } from './game.js';
-import { cuesOf, cueAt, lectureTime, timeText } from '../engine/lecture.js';
+import { cuesOf, cueAt, lectureTime, timeText, textMark } from '../engine/lecture.js';
 import { drawPicture } from './pictures.js';
+import { makeFace } from './faces.js';
+import { startHand, handStop, handPlay, handQuiz, justDropped } from './hand.js';
 
 const SPEEDS = [0.75, 1, 1.25, 1.5], END = 0.05;
-const canSpeak = 'speechSynthesis' in window;
 const lectureOf = id => DATA.lectures.find(l => l.id === id);
 let openMission = () => {};
 
@@ -37,25 +38,30 @@ function fillGlossary() {
 }
 
 // ---- the player
-let lec = null, cues = [], total = 0, at = 0, sec = 0, playing = false, move = null, last = 0, clock = 0;
-let talk = 0, talking = false, started = false;   // "talk" numbers each spoken sentence, so late events of an old one are ignored
+let lec = null, cues = [], total = 0, at = 0, sec = 0, playing = false, move = null, last = 0, clock = 0, words = [];
+const people = {};
+// The recording. While it plays ("sounding"), it is the clock, and the picture follows it. "aim" is where it must start; null means it is there.
+const sound = new Audio();
+let sounding = false, aim = null, waited = 0, silent = false;
 
 const where = () => Math.min(total, cues[at].start + Math.min(sec, cues[at].secs));
-function pickVoice() {
-  const en = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
-  return en.find(v => v.localService && v.default) || en.find(v => v.localService) || en[0] || null;
-}
-function hush() { talk++; talking = false; if (canSpeak) speechSynthesis.cancel(); }
+function note(text) { $('vnote').textContent = text; $('vnote').hidden = !text; }
+function hush() { sounding = false; aim = null; sound.pause(); }
 function speak() {
-  hush();
-  if (!playing || !S.voice || !canSpeak) return;
-  const mine = talk, u = new SpeechSynthesisUtterance(cues[at].text);
-  u.voice = pickVoice(); u.lang = u.voice ? u.voice.lang : 'en-US'; u.rate = S.rate;
-  talking = true; started = false;
-  u.onstart = () => { if (mine === talk) started = true; };
-  u.onend = () => { if (mine === talk) { talking = false; if (started) sec = Math.max(sec, cues[at].secs - 0.3); } };
-  u.onerror = () => { if (mine === talk) talking = false; };   // no voice on this device: the clock takes over
-  speechSynthesis.speak(u);
+  if (!playing || !S.voice || !lec.voice || silent) return hush();
+  const src = 'audio/' + lec.id + '.mp3?v=' + textMark(lec);
+  if (sound.dataset.src !== src) { sound.dataset.src = src; sound.src = src; }
+  sound.defaultPlaybackRate = sound.playbackRate = S.rate;
+  sounding = true; waited = 0; aim = where();
+  if (sound.readyState) toAim();
+  sound.play().catch(e => { if (e.name === 'NotAllowedError' && sounding) stop(); });   // the browser wants a tap first
+}
+function toAim() { if (aim !== null) { if (Math.abs(sound.currentTime - aim) > 0.1) sound.currentTime = aim; aim = null; } }
+// No sound? The lecture goes on, with the words on the screen.
+function noSound() {
+  if (!sounding) return;
+  silent = true; delete sound.dataset.src; hush();
+  note('The voices did not load. Check the internet connection. The lecture goes on without sound.');
 }
 function drawTime() {
   const now = where();
@@ -70,48 +76,73 @@ function drawButtons() {
   $('vvoice').textContent = S.voice ? 'Voice on' : 'Voice off';
   $('vsay').setAttribute('aria-live', S.voice ? 'off' : 'polite');
 }
-function showCue(i, from = 0) {
+function drawWords() {
+  const c = cues[at];
+  $('vsay').className = 'vsay';
+  words = c.text.split(' ').map(w => mk('i', '', w));
+  $('vsay').replaceChildren(...words.flatMap((w, i) => (i ? [' ', w] : [w])));
+  $('vsay').setAttribute('aria-label', c.who + ': ' + c.text);
+}
+// Mouths and words, for this second of the sentence.
+function drawTalk(s, t) {
+  const c = cues[at], into = s - (c.from - c.start), live = playing && into >= 0 && into < c.talk;
+  for (const n in people) { const on = n === c.who; people[n].set(on, on && live && sounding ? Number(c.mouth[Math.floor(into * 10)] || 0) / 9 : 0, t); }
+  const said = playing && (sounding || (S.voice && lec.voice && !silent)) ? (into + 0.12) / c.talk * c.text.length : Infinity;
+  let n = 0;
+  for (const w of words) { w.className = n < said ? 'on' : ''; n += w.textContent.length + 1; }
+}
+function showCue(i, from = 0, follow = false) {
   at = i; sec = from;
   const c = cues[at];
   move = drawPicture($('vstage'), lec.scenes[c.scene].see, c.line);
   if (move) move(sec);
-  $('vsay').textContent = c.text;
-  $('vsay').hidden = false;
+  drawWords(); drawTalk(sec, performance.now() / 1000);
+  $('vtalk').hidden = false;
   S.place[lec.id] = Math.floor(c.start); save();
-  drawTime(); speak();
+  drawTime();
+  if (playing) handPlay(move); else handStop(move, sec);
+  if (!follow) speak();
 }
 // The clock runs on a timer, so a lecture also goes on in a background tab, where the browser stops drawing.
 function tick() {
-  const now = performance.now();
-  sec += Math.min(1.5, (now - last) / 1000) * S.rate; last = now;
-  const c = cues[at];
-  // Never wait for a voice that does not start or never says that it has finished.
-  if (talking && ((!started && sec > 3) || sec > c.secs * 2.2 + 5)) hush();
+  const now = performance.now(), gone = Math.min(1.5, (now - last) / 1000); last = now;
+  if (sounding) {
+    if (aim !== null || sound.seeking || (sound.readyState < 3 && !sound.ended)) { waited += gone; if (waited > 10) noSound(); return; }
+    waited = 0;
+    const pos = sound.ended ? total : sound.currentTime, i = cueAt(cues, pos);
+    if (i !== at) showCue(i, pos - cues[i].start, true); else sec = pos - cues[i].start;
+    if (!sound.ended) { drawTime(); return; }
+  } else sec += gone * S.rate;
   drawTime();
-  if (!talking && sec >= c.secs - END) {
+  if (sec >= cues[at].secs - END) {
     if (at + 1 < cues.length) showCue(at + 1); else { stop(); askQuestion(0); }
   }
 }
 function draw(now) {
   if (!playing) return;
-  if (move) move(sec + Math.max(0, now - last) / 1000 * S.rate);
+  const s = sounding ? (aim === null ? sound.currentTime - cues[at].start : sec) : sec + Math.max(0, now - last) / 1000 * S.rate;
+  if (move) move(Math.max(0, s));
+  drawTalk(s, now / 1000);
   requestAnimationFrame(draw);
 }
 function play() {
   if (playing) return;
-  if ($('vsay').hidden) showCue(0);   // the questions are on screen: start again
   playing = true; last = performance.now();
-  if (S.voice) sec = 0;            // a voice always starts with the whole sentence
-  speak(); drawButtons();
+  if ($('vtalk').hidden) showCue(0);   // the questions are on screen: start again
+  else { drawWords(); handPlay(move); speak(); }
+  drawButtons();
   clock = setInterval(tick, 100); requestAnimationFrame(draw);
 }
-function stop() { playing = false; clearInterval(clock); hush(); drawButtons(); }
-function jump(to) { const i = cueAt(cues, to); showCue(i, playing && S.voice ? 0 : to - cues[i].start); }
+function stop() {
+  playing = false; clearInterval(clock); hush(); drawButtons();
+  if (cues.length) { drawTalk(sec, 1); handStop(move, sec); }
+}
+function jump(to) { const i = cueAt(cues, to); showCue(i, to - cues[i].start); }
 const step = by => showCue(Math.min(cues.length - 1, Math.max(0, at + by)));
 
 // ---- the questions at the end
 function askQuestion(n) {
-  $('vsay').hidden = true;
+  $('vtalk').hidden = true; handQuiz();
   $('vseek').value = total; $('vseek').style.setProperty('--part', '100%'); $('vtime').textContent = timeText(total) + ' / ' + timeText(total);
   const q = lec.questions[n], box = mk('div', 'quiz'), why = mk('p'), go = mk('button', 'btn main', n + 1 < lec.questions.length ? 'Next question' : 'Finish');
   why.setAttribute('role', 'status');
@@ -144,6 +175,7 @@ function endLecture() {
 export function openLecture(id) {
   if (playing) stop();
   lec = lectureOf(id); cues = cuesOf(lec); total = lectureTime(lec);
+  silent = false; note('');
   $('vkicker').textContent = 'Lecture ' + lec.number + ' of ' + DATA.lectures.length;
   $('vtitle').textContent = lec.title;
   $('vterms').replaceChildren(...lec.terms.flatMap(([t, d]) => [mk('dt', '', t), mk('dd', '', d)]));
@@ -157,20 +189,24 @@ export function openLecture(id) {
 export function startLectures(toMissions) {
   openMission = toMissions;
   fillGlossary();
-  if (canSpeak) speechSynthesis.getVoices();   // some browsers load the voices only after the first question
-  $('vvoice').hidden = !canSpeak;
+  for (const n of ['Carol', 'King']) { people[n] = makeFace(n); $('v' + n.toLowerCase()).append(people[n].el, n); }
+  sound.preload = 'auto';
+  sound.addEventListener('loadedmetadata', toAim);
+  sound.addEventListener('error', noSound);
+  sound.addEventListener('pause', () => { if (sounding && !sound.ended && aim === null) stop(); });   // a phone call, or the headphones were pulled out
+  startHand({ pause: stop, isPlaying: () => playing, back: () => { drawWords(); drawTalk(sec, 1); } });
   $('vfull').hidden = !document.fullscreenEnabled;
   $('leclist').addEventListener('click', ev => { const b = ev.target.closest('[data-id]'); if (b) { openLecture(Number(b.dataset.id)); play(); } });
   $('lecgo').addEventListener('click', ev => { const id = Number(ev.target.dataset.id); if (id) { openLecture(id); play(); } else openMission(); });
   $('vplay').addEventListener('click', () => (playing ? stop() : play()));
-  $('vstage').addEventListener('click', ev => { if (!$('vsay').hidden && !ev.target.closest('button')) (playing ? stop : play)(); });
-  $('vback').addEventListener('click', () => step($('vsay').hidden ? 0 : -1));
-  $('vnext').addEventListener('click', () => { if ($('vsay').hidden) return; if (at + 1 < cues.length) step(1); else { stop(); askQuestion(0); } });
+  $('vstage').addEventListener('click', ev => { if (!$('vtalk').hidden && !justDropped() && !ev.target.closest('button,.device,.flow')) (playing ? stop : play)(); });
+  $('vback').addEventListener('click', () => step($('vtalk').hidden ? 0 : -1));
+  $('vnext').addEventListener('click', () => { if ($('vtalk').hidden) return; if (at + 1 < cues.length) step(1); else { stop(); askQuestion(0); } });
   $('vseek').addEventListener('input', ev => jump(Number(ev.target.value)));
-  $('vspeed').addEventListener('click', () => { S.rate = SPEEDS[(SPEEDS.indexOf(S.rate) + 1) % SPEEDS.length]; save(); drawButtons(); if (talking) { sec = 0; speak(); } });
-  $('vvoice').addEventListener('click', () => { S.voice = !S.voice; save(); drawButtons(); if (S.voice) { sec = 0; speak(); } else hush(); });
+  $('vspeed').addEventListener('click', () => { S.rate = SPEEDS[(SPEEDS.indexOf(S.rate) + 1) % SPEEDS.length]; save(); drawButtons(); sound.playbackRate = S.rate; });
+  $('vvoice').addEventListener('click', () => { S.voice = !S.voice; silent = false; note(''); save(); drawButtons(); if (S.voice) speak(); else hush(); });
   $('vfull').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else $('lecture').requestFullscreen().catch(() => {}); });
   $('vclose').addEventListener('click', () => $('lecture').close());
-  $('lecture').addEventListener('keydown', ev => { if (ev.key === ' ' && !ev.target.closest('button,summary,input') && !$('vsay').hidden) { ev.preventDefault(); (playing ? stop : play)(); } });
+  $('lecture').addEventListener('keydown', ev => { if (ev.key === ' ' && !ev.target.closest('button,summary,input,.device') && !$('vtalk').hidden) { ev.preventDefault(); (playing ? stop : play)(); } });
   $('lecture').addEventListener('close', () => { if ($('lecture').open) return; stop(); if (document.fullscreenElement) document.exitFullscreen(); changed(); });
 }

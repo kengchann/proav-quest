@@ -17,9 +17,10 @@
   "scenes": [
     {
       "say": [
-        "You know now what travels: packets, inside frames, as bits.",
-        "But where do they travel, and who shows them the way?",
-        "So: what is a network?"
+        "King: Carol, quick question. Everybody here keeps saying: the network is down!",
+        "King: I know now what travels: packets, inside frames, as bits.",
+        "King: But where do they travel, and who shows them the way?",
+        "Good question. So: what is a network?"
       ],
       "see": { "type": "title", "big": "What is a network?", "small": "Hosts, switches and routers" }
     },
@@ -27,28 +28,31 @@
       "say": [
         "A network is two or more devices that can exchange data.",
         "Each of those devices is called a host.",
-        "A laptop is a host. So is a phone, a printer, and a projector with a network port."
+        "King: So my laptop is a host?",
+        "Yes! And so is your phone, a printer, and even that projector, if it has a network port."
       ],
       "see": {
         "type": "net",
         "nodes": [
           { "id": "a", "kind": "laptop", "x": 170, "y": 210, "label": "Laptop" },
-          { "id": "b", "kind": "phone", "x": 400, "y": 210, "label": "Phone", "at": 3 },
-          { "id": "c", "kind": "display", "x": 630, "y": 210, "label": "Projector", "at": 3 }
+          { "id": "b", "kind": "phone", "x": 400, "y": 210, "label": "Phone", "at": 4 },
+          { "id": "c", "kind": "display", "x": 630, "y": 210, "label": "Projector", "at": 4 }
         ],
-        "links": [{ "a": "a", "b": "b", "at": 3 }, { "a": "b", "b": "c", "at": 3 }],
+        "links": [{ "a": "a", "b": "b", "at": 4 }, { "a": "b", "b": "c", "at": 4 }],
         "notes": [
           { "x": 170, "y": 90, "text": "host", "at": 2, "tone": "reply" },
-          { "x": 400, "y": 90, "text": "host", "at": 3, "tone": "reply" },
-          { "x": 630, "y": 90, "text": "host", "at": 3, "tone": "reply" }
+          { "x": 400, "y": 90, "text": "host", "at": 4, "tone": "reply" },
+          { "x": 630, "y": 90, "text": "host", "at": 4, "tone": "reply" }
         ]
       }
     },
     {
       "say": [
-        "We do not run a cable from every host to every other host. Instead, each host connects to a switch.",
+        "King: Okay. So I run a cable from every host to every other host?",
+        "Please don't! You would never see the floor again. Instead, each host gets one cable, to a switch.",
         "When a frame arrives, the switch reads the MAC address in it.",
-        "Then it sends the frame on, only to where it needs to go."
+        "Then it sends the frame on, only to where it needs to go.",
+        "King: Oh! So it's like the front desk. It knows which room everybody is in."
       ],
       "see": {
         "type": "net",
@@ -60,13 +64,14 @@
           { "id": "d", "kind": "camera", "x": 650, "y": 330, "label": "Camera" }
         ],
         "links": [{ "a": "a", "b": "sw" }, { "a": "b", "b": "sw" }, { "a": "c", "b": "sw" }, { "a": "d", "b": "sw" }],
-        "flows": [{ "path": ["a", "sw"], "text": "frame", "at": 2 }, { "path": ["a", "sw", "b"], "text": "frame", "at": 3 }]
+        "flows": [{ "path": ["a", "sw"], "text": "frame", "at": 3 }, { "path": ["a", "sw", "b"], "text": "frame", "at": 4, "to": 5 }]
       }
     },
     {
       "say": [
         "The part of a host that connects to the network is the network interface card, or NIC.",
-        "It can be a socket for a cable, or a Wi-Fi radio.",
+        "King: Is that always a socket for a cable?",
+        "It can be a socket, or a Wi-Fi radio.",
         "For Wi-Fi, an access point joins the wireless hosts to the same network."
       ],
       "see": {
@@ -74,18 +79,20 @@
         "nodes": [
           { "id": "a", "kind": "laptop", "x": 140, "y": 120, "label": "Cable", "sub": "NIC" },
           { "id": "sw", "kind": "switch", "x": 400, "y": 220, "label": "Switch" },
-          { "id": "ap", "kind": "ap", "x": 640, "y": 220, "label": "Access point", "at": 3 },
-          { "id": "p", "kind": "phone", "x": 640, "y": 80, "label": "Wi-Fi", "at": 2, "sub": "NIC" }
+          { "id": "ap", "kind": "ap", "x": 640, "y": 220, "label": "Access point", "at": 4 },
+          { "id": "p", "kind": "phone", "x": 640, "y": 80, "label": "Wi-Fi", "at": 3, "sub": "NIC" }
         ],
-        "links": [{ "a": "a", "b": "sw" }, { "a": "sw", "b": "ap", "at": 3 }, { "a": "ap", "b": "p", "at": 3, "radio": true }],
-        "flows": [{ "path": ["p", "ap", "sw", "a"], "text": "frame", "at": 3 }]
+        "links": [{ "a": "a", "b": "sw" }, { "a": "sw", "b": "ap", "at": 4 }, { "a": "ap", "b": "p", "at": 4, "radio": true }],
+        "flows": [{ "path": ["p", "ap", "sw", "a"], "text": "frame", "at": 4 }]
       }
     },
     {
       "say": [
         "All of this inside one building is a local area network, or LAN.",
-        "To reach another network, you need a router. It opens the frame, and reads the IP address in the packet.",
-        "Then it packs the packet into a new frame, and sends it on. This is how you reach a wide area network, a WAN, such as the internet."
+        "King: And if I want to leave the building?",
+        "Then you need a router. It opens the frame, and reads the IP address in the packet.",
+        "Then it packs the packet into a new frame, and sends it on. This is how you reach a wide area network, a WAN, such as the internet.",
+        "King: The new van! I remember."
       ],
       "see": {
         "type": "net",
@@ -93,17 +100,18 @@
           { "id": "a", "kind": "laptop", "x": 90, "y": 110, "label": "Laptop" },
           { "id": "b", "kind": "display", "x": 90, "y": 310, "label": "Projector" },
           { "id": "sw", "kind": "switch", "x": 270, "y": 210, "label": "Switch" },
-          { "id": "r", "kind": "router", "x": 480, "y": 210, "label": "Router", "at": 2 },
-          { "id": "w", "kind": "cloud", "x": 690, "y": 210, "label": "Internet", "at": 3 }
+          { "id": "r", "kind": "router", "x": 480, "y": 210, "label": "Router", "at": 3 },
+          { "id": "w", "kind": "cloud", "x": 690, "y": 210, "label": "Internet", "at": 4 }
         ],
-        "links": [{ "a": "a", "b": "sw" }, { "a": "b", "b": "sw" }, { "a": "sw", "b": "r", "at": 2 }, { "a": "r", "b": "w", "at": 3 }],
-        "notes": [{ "x": 270, "y": 60, "text": "LAN", "at": 1, "tone": "reply" }, { "x": 690, "y": 60, "text": "WAN", "at": 3, "tone": "ask" }],
-        "flows": [{ "path": ["a", "sw", "r"], "text": "packet", "at": 2 }, { "path": ["a", "sw", "r", "w"], "text": "packet", "at": 3 }]
+        "links": [{ "a": "a", "b": "sw" }, { "a": "b", "b": "sw" }, { "a": "sw", "b": "r", "at": 3 }, { "a": "r", "b": "w", "at": 4 }],
+        "notes": [{ "x": 270, "y": 60, "text": "LAN", "at": 1, "tone": "reply" }, { "x": 690, "y": 60, "text": "WAN", "at": 4, "tone": "ask" }],
+        "flows": [{ "path": ["a", "sw", "r"], "text": "packet", "at": 3 }, { "path": ["a", "sw", "r", "w"], "text": "packet", "at": 4, "to": 5 }]
       }
     },
     {
       "say": [
-        "Devices from different makers can only talk if they follow the same rules.",
+        "King: But my laptop, my camera and my projector all come from different makers. Why do they understand each other?",
+        "Because they follow the same rules.",
         "A set of rules like that is called a protocol.",
         "Ethernet, IP and TCP are protocols. You will meet each one soon."
       ],
@@ -111,18 +119,19 @@
         "type": "points",
         "title": "Protocols",
         "items": [
-          { "at": 2, "term": "Protocol", "text": "Rules that both sides agree on" },
-          { "at": 3, "term": "Ethernet", "text": "Moves data across one local network" },
-          { "at": 3, "term": "IP", "text": "Finds the way between networks" },
-          { "at": 3, "term": "TCP", "text": "Makes sure everything arrives" }
+          { "at": 3, "term": "Protocol", "text": "Rules that both sides agree on" },
+          { "at": 4, "term": "Ethernet", "text": "Moves data across one local network" },
+          { "at": 4, "term": "IP", "text": "Finds the way between networks" },
+          { "at": 4, "term": "TCP", "text": "Makes sure everything arrives" }
         ]
       }
     },
     {
       "say": [
-        "So remember: a switch connects hosts inside one network. It reads the frame, with its MAC addresses.",
-        "A router connects one network to another. It reads the packet, with its IP addresses.",
-        "Cables, frames, packets, switches, routers: engineers sort all of this into layers. That is the OSI model, and it comes next."
+        "King: So, a switch connects hosts inside one network. It reads the frame, with its MAC addresses.",
+        "And a router connects one network to another. It reads the packet, with its IP addresses.",
+        "King: That is a lot of parts. Who keeps them in order?",
+        "Engineers sort all of this into layers. That is the OSI model, and it comes next."
       ],
       "see": {
         "type": "points",
@@ -130,7 +139,7 @@
         "items": [
           { "at": 1, "term": "Switch", "text": "Inside one network. Reads the frame" },
           { "at": 2, "term": "Router", "text": "Between networks. Reads the packet" },
-          { "at": 3, "term": "Next", "text": "The OSI model" }
+          { "at": 4, "term": "Next", "text": "The OSI model" }
         ]
       }
     }

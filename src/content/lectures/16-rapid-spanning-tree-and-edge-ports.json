@@ -16,12 +16,16 @@
   ],
   "scenes": [
     {
-      "say": ["Classic STP is careful, and slow.", "After a change, a port can wait thirty seconds or more before it carries traffic.", "For a live show, that is far too long."],
+      "say": [
+        "Classic STP is careful, and slow.",
+        "After a change, a port can wait thirty seconds or more before it carries traffic.",
+        "King: Thirty seconds of black screen? In a live show, I am fired after ten."
+      ],
       "see": { "type": "title", "big": "Rapid Spanning Tree", "small": "RSTP: the same idea, faster" }
     },
     {
       "say": [
-        "In classic STP a port first listens for fifteen seconds, and then learns for fifteen seconds.",
+        "In classic STP, a port first listens for fifteen seconds, and then learns for fifteen seconds.",
         "If it must also wait for old information to expire, add up to twenty more.",
         "That makes about thirty to fifty seconds without a picture."
       ],
@@ -39,23 +43,29 @@
     },
     {
       "say": [
-        "Rapid Spanning Tree, RSTP, solves this.",
+        "So here comes Rapid Spanning Tree, RSTP.",
+        "King: What does it do better?",
         "Neighbouring switches agree directly with each other, instead of waiting for timers.",
         "Recovery often takes less than a second, up to a few seconds.",
-        "M4250 switches use RSTP by default."
+        "King: That I can hide with a joke on stage.",
+        "And M4250 switches use RSTP by default."
       ],
       "see": {
         "type": "bars",
         "max": 50,
         "unit": "s",
-        "items": [{ "at": 1, "label": "Classic STP, worst case", "value": 50, "tone": "ask" }, { "at": 3, "label": "RSTP, a few seconds at most", "value": 3, "tone": "reply" }]
+        "items": [
+          { "at": 1, "label": "Classic STP, worst case", "value": 50, "tone": "ask" },
+          { "at": 4, "label": "RSTP, a few seconds at most", "value": 3, "tone": "reply" }
+        ]
       }
     },
     {
       "say": [
         "Each port gets a role. The root port has the best path to the root bridge.",
         "A designated port forwards towards other switches and hosts.",
-        "An alternate port is blocked, but ready to take over at once."
+        "An alternate port is blocked, but ready to take over at once.",
+        "King: Like the understudy, waiting behind the curtain."
       ],
       "see": {
         "type": "net",
@@ -75,7 +85,10 @@
       }
     },
     {
-      "say": ["RSTP also has fewer port states.", "Discarding means that the port is blocked. Learning means that it fills its MAC table. Forwarding means that it carries traffic."],
+      "say": [
+        "RSTP also has fewer port states.",
+        "Discarding means that the port is blocked. Learning means that it fills its MAC table. Forwarding means that it carries traffic."
+      ],
       "see": {
         "type": "points",
         "title": "Port states in RSTP",
@@ -88,9 +101,10 @@
     },
     {
       "say": [
-        "A port with a laptop or a decoder cannot make a loop. So why should it wait?",
+        "King: But my laptop can't make a loop. So why must its port wait?",
+        "It mustn't.",
         "Set it as an edge port, and it forwards at once.",
-        "Never do this on a port that leads to another switch."
+        "But never do this on a port that leads to another switch."
       ],
       "see": {
         "type": "net",
@@ -100,13 +114,17 @@
           { "id": "o", "kind": "switch", "x": 620, "y": 320, "label": "Other switch" }
         ],
         "links": [{ "a": "sw", "b": "d" }, { "a": "sw", "b": "o" }],
-        "notes": [{ "x": 480, "y": 105, "text": "edge port", "at": 2, "tone": "reply" }, { "x": 420, "y": 340, "text": "not an edge port", "at": 3, "tone": "ask" }],
-        "flows": [{ "path": ["sw", "d"], "text": "at once", "at": 2, "to": 3, "tone": "reply" }]
+        "notes": [
+          { "x": 480, "y": 105, "text": "edge port", "at": 3, "tone": "reply" },
+          { "x": 420, "y": 340, "text": "not an edge port", "at": 4, "tone": "ask" }
+        ],
+        "flows": [{ "path": ["sw", "d"], "text": "at once", "at": 3, "to": 4, "tone": "reply" }]
       }
     },
     {
       "say": [
-        "What if somebody connects a small switch to an edge port? That could create a loop.",
+        "King: And what if somebody plugs a little switch into my edge port? Somebody always does.",
+        "Then you could get a loop.",
         "BPDU guard protects you. When a BPDU arrives on an edge port, the switch shuts that port.",
         "On M4250 switches, BPDU guard is off by default, so you must turn it on."
       ],
@@ -116,8 +134,8 @@
         "head": ["Command", "Where"],
         "rows": [
           { "at": 1, "cells": ["spanning-tree edgeport", "On the port"] },
-          { "at": 2, "cells": ["spanning-tree bpduguard", "For the switch"], "tone": "reply" },
-          { "at": 3, "cells": ["show spanning-tree", "To check"] }
+          { "at": 3, "cells": ["spanning-tree bpduguard", "For the switch"], "tone": "reply" },
+          { "at": 4, "cells": ["show spanning-tree", "To check"] }
         ]
       }
     }

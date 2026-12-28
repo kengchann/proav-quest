@@ -17,26 +17,38 @@
   ],
   "scenes": [
     {
-      "say": ["This is the most important lecture for AV networks.", "Many multicast problems come from what you learn in the next few minutes."],
+      "say": [
+        "This is the most important lecture for AV networks.",
+        "King: Okay. Phone away. I'm listening.",
+        "Good! Many multicast problems come from what you learn in the next few minutes."
+      ],
       "see": { "type": "title", "big": "IGMP", "small": "Internet Group Management Protocol" }
     },
     {
       "say": [
         "When a decoder wants a stream, it sends an IGMP membership report. Most people call it a join.",
         "It says: I want the group 239.1.1.1.",
+        "King: And when it has seen enough?",
         "When it stops watching, it sends a leave message."
       ],
       "see": {
         "type": "net",
-        "nodes": [{ "id": "sw", "kind": "switch", "x": 260, "y": 210, "label": "Switch" }, { "id": "d", "kind": "decoder", "x": 600, "y": 210, "label": "Decoder" }],
+        "nodes": [
+          { "id": "sw", "kind": "switch", "x": 260, "y": 210, "label": "Switch" },
+          { "id": "d", "kind": "decoder", "x": 600, "y": 210, "label": "Decoder" }
+        ],
         "links": [{ "a": "sw", "b": "d" }],
-        "flows": [{ "path": ["d", "sw"], "text": "join 239.1.1.1", "at": 1, "to": 2, "tone": "reply" }, { "path": ["d", "sw"], "text": "leave 239.1.1.1", "at": 3, "tone": "ask" }]
+        "flows": [
+          { "path": ["d", "sw"], "text": "join 239.1.1.1", "at": 1, "to": 3, "tone": "reply" },
+          { "path": ["d", "sw"], "text": "leave 239.1.1.1", "at": 4, "tone": "ask" }
+        ]
       }
     },
     {
       "say": [
         "IGMP is a layer three protocol, and it was made for routers.",
         "But a smart switch can listen in on these messages. That is IGMP snooping.",
+        "King: A switch with big ears!",
         "The switch notes the port and the group, and sends the stream only to that port."
       ],
       "see": {
@@ -48,14 +60,15 @@
           { "id": "l", "kind": "laptop", "x": 660, "y": 320, "label": "Laptop" }
         ],
         "links": [{ "a": "e", "b": "sw" }, { "a": "sw", "b": "d" }, { "a": "sw", "b": "l" }],
-        "flows": [{ "path": ["d", "sw"], "text": "join", "at": 2, "tone": "reply" }, { "path": ["e", "sw", "d"], "text": "stream", "at": 3 }],
-        "notes": [{ "x": 360, "y": 90, "text": "port 5 wants 239.1.1.1", "at": 3, "tone": "reply" }]
+        "flows": [{ "path": ["d", "sw"], "text": "join", "at": 2, "tone": "reply", "to": 3 }, { "path": ["e", "sw", "d"], "text": "stream", "at": 4 }],
+        "notes": [{ "x": 360, "y": 90, "text": "port 5 wants 239.1.1.1", "at": 4, "tone": "reply" }]
       }
     },
     {
       "say": [
-        "The switch does not remember this forever.",
+        "But the switch does not remember this forever.",
         "Every entry has a timer: the group membership interval. A common value is 260 seconds. In our missions it is 600.",
+        "King: And when the time is over?",
         "If no new report arrives in time, the switch removes the port, and the stream stops."
       ],
       "see": {
@@ -64,14 +77,15 @@
         "head": ["Group", "Port", "Time left"],
         "rows": [
           { "at": 1, "to": 1, "cells": ["239.1.1.1", "0/5", "600 s"], "tone": "reply" },
-          { "at": 2, "to": 2, "cells": ["239.1.1.1", "0/5", "240 s"] },
-          { "at": 3, "cells": ["239.1.1.1", "0/5", "removed"], "tone": "ask" }
+          { "at": 2, "to": 3, "cells": ["239.1.1.1", "0/5", "240 s"] },
+          { "at": 4, "cells": ["239.1.1.1", "0/5", "removed"], "tone": "ask" }
         ]
       }
     },
     {
       "say": [
-        "So somebody must keep asking. That is the querier.",
+        "King: So somebody must keep asking: are you still there?",
+        "Yes! That is the querier.",
         "It regularly sends a general query to the whole VLAN: which groups do you still want?",
         "Every decoder answers with a new report, and the timers start again."
       ],
@@ -85,12 +99,12 @@
         ],
         "links": [{ "a": "sw", "b": "a" }, { "a": "sw", "b": "b" }, { "a": "sw", "b": "c" }],
         "flows": [
-          { "path": ["sw", "a"], "text": "query", "at": 2, "tone": "ask" },
-          { "path": ["a", "sw"], "text": "report", "at": 3, "tone": "reply" },
-          { "path": ["sw", "b"], "text": "query", "at": 2, "tone": "ask" },
-          { "path": ["b", "sw"], "text": "report", "at": 3, "tone": "reply" },
-          { "path": ["sw", "c"], "text": "query", "at": 2, "tone": "ask" },
-          { "path": ["c", "sw"], "text": "report", "at": 3, "tone": "reply" }
+          { "path": ["sw", "a"], "text": "query", "at": 3, "tone": "ask" },
+          { "path": ["a", "sw"], "text": "report", "at": 4, "tone": "reply" },
+          { "path": ["sw", "b"], "text": "query", "at": 3, "tone": "ask" },
+          { "path": ["b", "sw"], "text": "report", "at": 4, "tone": "reply" },
+          { "path": ["sw", "c"], "text": "query", "at": 3, "tone": "ask" },
+          { "path": ["c", "sw"], "text": "report", "at": 4, "tone": "reply" }
         ]
       }
     },
@@ -98,12 +112,16 @@
       "say": [
         "This explains a famous fault.",
         "Snooping is on, but there is no querier. Everything starts well. Then, after some minutes, all the screens freeze together.",
-        "Snooping and querier are two settings. You need both."
+        "King: That happened to me! Everybody looked at the cables.",
+        "And it was a missing setting. Snooping and querier are two settings. You need both."
       ],
       "see": {
         "type": "points",
         "title": "You need both",
-        "items": [{ "at": 1, "term": "Snooping", "text": "Learns which ports want a stream" }, { "at": 3, "term": "Querier", "text": "Keeps that knowledge fresh" }]
+        "items": [
+          { "at": 1, "term": "Snooping", "text": "Learns which ports want a stream" },
+          { "at": 4, "term": "Querier", "text": "Keeps that knowledge fresh" }
+        ]
       }
     },
     {
@@ -117,11 +135,18 @@
         "type": "table",
         "title": "After a leave message",
         "head": ["Fast leave", "The switch", "Use it when"],
-        "rows": [{ "at": 2, "cells": ["Off", "Waits first", "Several hosts share the port"] }, { "at": 3, "cells": ["On", "Stops at once", "One host on the port"], "tone": "reply" }]
+        "rows": [
+          { "at": 2, "cells": ["Off", "Waits first", "Several hosts share the port"] },
+          { "at": 3, "cells": ["On", "Stops at once", "One host on the port"], "tone": "reply" }
+        ]
       }
     },
     {
-      "say": ["You are ready for the missions.", "You will see each of these faults happen, and you will fix them on the command line."],
+      "say": [
+        "You are ready for the missions.",
+        "You will see each of these faults happen, and you will fix them on the command line.",
+        "King: Then let me at them."
+      ],
       "see": { "type": "title", "big": "Now try it", "small": "Missions 301 to 306" }
     }
   ],

@@ -17,8 +17,9 @@
   "scenes": [
     {
       "say": [
-        "You already know bits, frames and packets, and the devices that move them.",
-        "The OSI model puts all of this in order, in seven layers. Each layer has one job.",
+        "King: People keep saying to me: that's a layer two problem. And I nod, and I have no idea.",
+        "Then today is your day.",
+        "The OSI model puts everything in order, in seven layers. Each layer has one job.",
         "Engineers all over the world use it as a shared map."
       ],
       "see": { "type": "title", "big": "The OSI model", "small": "Open Systems Interconnection" }
@@ -26,14 +27,15 @@
     {
       "say": [
         "We count from the bottom. Layer one is the Physical layer.",
-        "It is the cable, the connector, and the signal: electricity, light or radio. Here, data is only bits."
+        "King: The things I can touch?",
+        "Yes. The cable, the connector, and the signal: electricity, light or radio. Here, data is only bits."
       ],
       "see": {
         "type": "layers",
         "hot": [{ "at": 1, "layers": [1] }],
         "side": [
           { "at": 1, "title": "Layer 1: Physical", "text": "Cables, connectors, signals" },
-          { "at": 2, "title": "Layer 1: Physical", "text": "Carries bits: ones and zeros" }
+          { "at": 3, "title": "Layer 1: Physical", "text": "Carries bits: ones and zeros" }
         ]
       }
     },
@@ -41,7 +43,8 @@
       "say": [
         "Layer two is the Data Link layer. This is where frames live.",
         "It moves them between devices on the same network, using MAC addresses.",
-        "A switch does most of its work here."
+        "King: MAC addresses. So this is where my switch works!",
+        "Right. A switch does most of its work here."
       ],
       "see": {
         "type": "layers",
@@ -49,7 +52,7 @@
         "side": [
           { "at": 1, "title": "Layer 2: Data Link", "text": "Frames, inside one network" },
           { "at": 2, "title": "Layer 2: Data Link", "text": "Address: MAC address" },
-          { "at": 3, "title": "Layer 2: Data Link", "text": "Device: switch" }
+          { "at": 4, "title": "Layer 2: Data Link", "text": "Device: switch" }
         ]
       }
     },
@@ -57,7 +60,8 @@
       "say": [
         "Layer three is the Network layer. This is where packets live.",
         "It moves them from one network to another, using IP addresses.",
-        "This is where a router works."
+        "King: And from one network to another, that means the router works here.",
+        "You are getting fast."
       ],
       "see": {
         "type": "layers",
@@ -72,7 +76,8 @@
     {
       "say": [
         "Layer four is the Transport layer. It adds one more header, inside the packet.",
-        "This header has port numbers. They say which program the data is for.",
+        "King: Another header? What is in this one?",
+        "Port numbers. They say which program the data is for.",
         "The two main protocols here are TCP and UDP. With TCP, each piece is called a segment, and it also gets the number that keeps the order."
       ],
       "see": {
@@ -80,8 +85,8 @@
         "hot": [{ "at": 1, "layers": [4] }],
         "side": [
           { "at": 1, "title": "Layer 4: Transport", "text": "Program to program" },
-          { "at": 2, "title": "Layer 4: Transport", "text": "Address: port number" },
-          { "at": 3, "title": "Layer 4: Transport", "text": "TCP and UDP. With TCP: segments" }
+          { "at": 3, "title": "Layer 4: Transport", "text": "Address: port number" },
+          { "at": 4, "title": "Layer 4: Transport", "text": "TCP and UDP. With TCP: segments" }
         ]
       }
     },
@@ -89,7 +94,8 @@
       "say": [
         "Layers five, six and seven are Session, Presentation and Application.",
         "Session keeps a conversation going. Presentation deals with formats and encryption. Application is what the program uses, such as web or mail.",
-        "In daily work, people often treat these three as one: the application."
+        "King: Do people really use all three in daily work?",
+        "Honestly? People often treat these three as one: the application."
       ],
       "see": {
         "type": "layers",
@@ -97,12 +103,15 @@
         "side": [
           { "at": 1, "title": "Layers 5 to 7", "text": "Session, Presentation, Application" },
           { "at": 2, "title": "Layers 5 to 7", "text": "Conversations, formats, programs" },
-          { "at": 3, "title": "Layers 5 to 7", "text": "Often treated as one" }
+          { "at": 4, "title": "Layers 5 to 7", "text": "Often treated as one" }
         ]
       }
     },
     {
-      "say": ["Now you can put a layer next to each name.", "Layer four: segment. Layer three: packet. Layer two: frame. Layer one: bits."],
+      "say": [
+        "Now you can put a name on each layer.",
+        "Layer four: segment. Layer three: packet. Layer two: frame. Layer one: bits."
+      ],
       "see": {
         "type": "table",
         "title": "Who lives where",
@@ -117,7 +126,9 @@
     },
     {
       "say": [
-        "To remember the order from the bottom, try this: Please Do Not Throw Sausage Pizza Away.",
+        "King: Seven names. How do I remember the order?",
+        "With food, of course. From the bottom: Please Do Not Throw Sausage Pizza Away.",
+        "King: I would never throw pizza away.",
         "Physical, Data Link, Network, Transport, Session, Presentation, Application."
       ],
       "see": {
@@ -128,17 +139,19 @@
     },
     {
       "say": [
-        "Why learn this? Because it tells you where to look.",
-        "No link light is a layer one problem. A wrong IP address is a layer three problem.",
-        "When an engineer says \"it is a layer two issue\", you now know what they mean."
+        "King: Nice. But why should I learn this? I only want my picture back.",
+        "Because it tells you where to look.",
+        "No link light? That is a layer one problem. A wrong IP address? That is a layer three problem.",
+        "And when an engineer says: it is a layer two issue, you now know what they mean.",
+        "King: And I nod, and this time it's true."
       ],
       "see": {
         "type": "layers",
-        "hot": [{ "at": 1, "layers": [] }, { "at": 2, "layers": [1, 3] }, { "at": 3, "layers": [2] }],
+        "hot": [{ "at": 1, "layers": [] }, { "at": 3, "layers": [1, 3] }, { "at": 4, "layers": [2] }],
         "side": [
           { "at": 1, "title": "Why it matters", "text": "It tells you where to look" },
-          { "at": 2, "title": "Layer 1 or layer 3?", "text": "No link light: 1. Wrong IP address: 3" },
-          { "at": 3, "title": "\"A layer 2 issue\"", "text": "Look at the switch, MAC addresses and VLANs" }
+          { "at": 3, "title": "Layer 1 or layer 3?", "text": "No link light: 1. Wrong IP address: 3" },
+          { "at": 4, "title": "\"A layer 2 issue\"", "text": "Look at the switch, MAC addresses and VLANs" }
         ]
       }
     }

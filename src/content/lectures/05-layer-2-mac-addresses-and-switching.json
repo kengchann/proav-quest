@@ -15,26 +15,36 @@
   ],
   "scenes": [
     {
-      "say": ["Layer two moves frames between devices on the same network.", "To do that, every device needs an address."],
+      "say": [
+        "Layer two moves frames between devices on the same network.",
+        "King: And for that, it needs to know who is who.",
+        "Right. Every device needs an address."
+      ],
       "see": { "type": "title", "big": "Layer 2: Data Link", "small": "MAC addresses and switching" }
     },
     {
       "say": [
         "Every network interface has a MAC address.",
         "It is forty-eight bits long, and we write it as six pairs of characters.",
-        "The first half usually shows the maker. The second half is different for each device."
+        "King: Oh, that strange code on the sticker!",
+        "That one. The first half usually shows the maker. The second half is different for each device."
       ],
       "see": {
         "type": "split",
         "parts": [
-          { "at": 1, "text": "02:20:00", "label": "Maker", "tone": "data", "labelAt": 3 },
-          { "at": 1, "text": ":00:00:21", "label": "This device", "tone": "reply", "labelAt": 3 }
+          { "at": 1, "text": "02:20:00", "label": "Maker", "tone": "data", "labelAt": 4 },
+          { "at": 1, "text": ":00:00:21", "label": "This device", "tone": "reply", "labelAt": 4 }
         ],
         "note": "MAC address: 48 bits"
       }
     },
     {
-      "say": ["A new switch knows nobody.", "When a frame comes in, it reads the source MAC address, and stores it together with the port.", "This list is the MAC address table."],
+      "say": [
+        "King: I take a new switch out of the box. How does it know who is on which port?",
+        "It doesn't. A new switch knows nobody.",
+        "But when a frame comes in, it reads the source MAC address, and stores it together with the port.",
+        "This list is the MAC address table."
+      ],
       "see": {
         "type": "net",
         "nodes": [
@@ -43,16 +53,17 @@
           { "id": "sw", "kind": "switch", "x": 360, "y": 220, "label": "Switch" }
         ],
         "links": [{ "a": "a", "b": "sw" }, { "a": "b", "b": "sw" }],
-        "flows": [{ "path": ["a", "sw"], "text": "from A", "at": 2, "to": 3 }],
+        "flows": [{ "path": ["a", "sw"], "text": "from A", "at": 3, "to": 4 }],
         "notes": [
-          { "x": 600, "y": 150, "text": "MAC table: empty", "at": 1, "to": 1 },
-          { "x": 600, "y": 150, "text": "MAC table", "at": 2 },
-          { "x": 600, "y": 200, "text": "A is on port 1", "at": 2, "tone": "reply" }
+          { "x": 600, "y": 150, "text": "MAC table: empty", "at": 1, "to": 2 },
+          { "x": 600, "y": 150, "text": "MAC table", "at": 3 },
+          { "x": 600, "y": 200, "text": "A is on port 1", "at": 3, "tone": "reply" }
         ]
       }
     },
     {
       "say": [
+        "King: So it learns just by listening. Clever.",
         "Next, the switch reads the destination MAC address.",
         "If it knows the port, it sends the frame only there. That is forwarding.",
         "A frame for a single receiver like this is a unicast frame. The other devices never see it."
@@ -66,13 +77,15 @@
           { "id": "c", "kind": "server", "x": 670, "y": 310, "label": "C" }
         ],
         "links": [{ "a": "a", "b": "sw" }, { "a": "sw", "b": "b" }, { "a": "sw", "b": "c" }],
-        "flows": [{ "path": ["a", "sw"], "text": "to B", "at": 1 }, { "path": ["a", "sw", "b"], "text": "to B", "at": 2, "to": 3 }]
+        "flows": [{ "path": ["a", "sw"], "text": "to B", "at": 2 }, { "path": ["a", "sw", "b"], "text": "to B", "at": 3, "to": 4 }]
       }
     },
     {
       "say": [
-        "If the switch does not know the address, it sends the frame out of every port except the one it came from.",
-        "That is flooding. When the right device answers, the switch learns its port too."
+        "King: And if it does not know the address?",
+        "Then it sends the frame out of every port except the one it came from.",
+        "King: So it shouts: is anybody here called Bob?",
+        "Nice picture! That is flooding. When the right device answers, the switch learns its port too."
       ],
       "see": {
         "type": "net",
@@ -84,14 +97,18 @@
         ],
         "links": [{ "a": "a", "b": "sw" }, { "a": "sw", "b": "b" }, { "a": "sw", "b": "c" }],
         "flows": [
-          { "path": ["a", "sw", "b"], "text": "to C?", "at": 1 },
-          { "path": ["a", "sw", "c"], "text": "to C?", "at": 1 },
-          { "path": ["c", "sw", "a"], "text": "reply", "at": 2, "tone": "reply" }
+          { "path": ["a", "sw", "b"], "text": "to C?", "at": 2, "to": 3 },
+          { "path": ["a", "sw", "c"], "text": "to C?", "at": 2, "to": 3 },
+          { "path": ["c", "sw", "a"], "text": "reply", "at": 4, "tone": "reply" }
         ]
       }
     },
     {
-      "say": ["Some frames are meant for everyone. They are called broadcasts.", "A switch floods every broadcast.", "All the devices that receive it form one broadcast domain."],
+      "say": [
+        "Some frames are meant for everyone. They are called broadcasts.",
+        "A switch floods every broadcast.",
+        "All the devices that receive it form one broadcast domain."
+      ],
       "see": {
         "type": "net",
         "nodes": [
@@ -112,15 +129,21 @@
     },
     {
       "say": [
-        "The MAC table is also a great detective tool.",
+        "And the MAC table is also a great detective tool.",
+        "King: A detective? How?",
         "It tells you which device is on which port. Two addresses on one port mean that two devices share it.",
+        "King: So nobody can hide a second box from me.",
         "You will use that in the missions."
       ],
       "see": {
         "type": "table",
         "title": "MAC address table",
         "head": ["MAC address", "Port"],
-        "rows": [{ "cells": ["02:20:00:00:00:11", "0/1"] }, { "cells": ["02:20:00:00:00:21", "0/5"], "tone": "ask" }, { "cells": ["02:20:00:00:00:22", "0/5"], "tone": "ask" }]
+        "rows": [
+          { "cells": ["02:20:00:00:00:11", "0/1"] },
+          { "cells": ["02:20:00:00:00:21", "0/5"], "tone": "ask" },
+          { "cells": ["02:20:00:00:00:22", "0/5"], "tone": "ask" }
+        ]
       }
     }
   ],

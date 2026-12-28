@@ -16,12 +16,17 @@
   ],
   "scenes": [
     {
-      "say": ["You now know how a network moves data.", "From here on, the data is pictures and sound.", "This is ProAV: professional audio and video."],
+      "say": [
+        "You now know how a network moves data.",
+        "From here on, the data is pictures and sound.",
+        "King: Finally, my world!",
+        "Yes. This is ProAV: professional audio and video."
+      ],
       "see": { "type": "title", "big": "AV over IP", "small": "Video on a normal network" }
     },
     {
       "say": [
-        "In the past, each source had its own video cable to a matrix switcher.",
+        "King: In the old days, each source had its own video cable, to a big matrix switcher. My back still hurts.",
         "With AV over IP, an encoder turns the video signal into packets.",
         "A network switch carries them, and a decoder turns them back into a picture."
       ],
@@ -40,7 +45,8 @@
     },
     {
       "say": [
-        "Video needs a lot of bandwidth.",
+        "But video needs a lot of bandwidth.",
+        "King: How much is a lot?",
         "Full HD without compression needs about three gigabits per second. 4K needs about twelve.",
         "So encoders usually compress the picture. Many systems use between a few hundred megabits and nearly one gigabit for each stream."
       ],
@@ -48,9 +54,9 @@
         "type": "bars",
         "max": 12000,
         "items": [
-          { "at": 2, "label": "Full HD, uncompressed", "value": 3000 },
-          { "at": 2, "label": "4K, uncompressed", "value": 12000 },
-          { "at": 3, "label": "Compressed stream, example", "value": 800, "tone": "reply" }
+          { "at": 3, "label": "Full HD, uncompressed", "value": 3000 },
+          { "at": 3, "label": "4K, uncompressed", "value": 12000 },
+          { "at": 4, "label": "Compressed stream, example", "value": 800, "tone": "reply" }
         ]
       }
     },
@@ -58,13 +64,15 @@
       "say": [
         "Always compare the streams with the link.",
         "A port of one gigabit can carry one stream of eight hundred megabits.",
-        "Add a second one, and it does not fit. The switch must drop packets, and both pictures break up."
+        "King: And two of them?",
+        "The second one does not fit. The switch must drop packets, and both pictures break up.",
+        "King: Both? That's not fair."
       ],
       "see": {
         "type": "bars",
         "max": 1600,
         "limit": 1000,
-        "items": [{ "at": 2, "label": "One stream", "value": 800, "tone": "reply" }, { "at": 3, "label": "Two streams", "value": 1600, "tone": "ask" }]
+        "items": [{ "at": 2, "label": "One stream", "value": 800, "tone": "reply" }, { "at": 4, "label": "Two streams", "value": 1600, "tone": "ask" }]
       }
     },
     {
@@ -88,7 +96,8 @@
       "say": [
         "This is the big difference from office traffic.",
         "An e-mail can wait a second, and nobody will notice. A live picture cannot.",
-        "AV traffic is heavy, constant, and seen by the whole audience."
+        "AV traffic is heavy, constant, and seen by the whole audience.",
+        "King: No pressure, then."
       ],
       "see": {
         "type": "table",
@@ -102,7 +111,11 @@
       }
     },
     {
-      "say": ["One question is left.", "If one camera must appear on fifty screens, do we send fifty copies?", "No. We use multicast, and that is the next lecture."],
+      "say": [
+        "King: One question is left.",
+        "King: If one camera must appear on fifty screens, do we send fifty copies?",
+        "No! We use multicast, and that is the next lecture."
+      ],
       "see": { "type": "title", "big": "One source, fifty screens?", "small": "Next: multicast" }
     }
   ],

@@ -4,9 +4,7 @@
   "part": "Part 1: Networking from zero",
   "title": "Layer 4: TCP, UDP and ports",
   "about": "Reliable or fast: why live video usually picks UDP.",
-  "before": [
-
-  ],
+  "before": [],
   "terms": [
     ["Port number", "Shows which program the data is for, such as 443 for secure web pages. Not the same as a port on a switch."],
     ["TCP", "Transmission Control Protocol: checks that everything arrives, in order."],
@@ -16,14 +14,19 @@
   ],
   "scenes": [
     {
-      "say": ["An IP address brings data to the right host.", "But a host runs many programs at once. Which one gets the data?", "That is the job of layer four."],
+      "say": [
+        "An IP address brings data to the right host.",
+        "King: But my laptop runs twenty programs at once. Which one gets the data?",
+        "That is the job of layer four."
+      ],
       "see": { "type": "title", "big": "Layer 4: Transport", "small": "TCP, UDP and ports" }
     },
     {
       "say": [
         "Layer four uses port numbers.",
         "Port 443 is for secure web pages. Port 53 is for DNS. Port 22 is for secure remote login.",
-        "Do not mix this up with the ports on a switch. Those are sockets. These are only numbers."
+        "King: Port 443? My switch only has 24 ports!",
+        "Everybody falls into that trap. The ports on a switch are sockets. These are only numbers."
       ],
       "see": {
         "type": "table",
@@ -37,15 +40,23 @@
       }
     },
     {
-      "say": ["The first big protocol is TCP.", "Before it sends any data, it opens a connection in three steps: SYN, SYN-ACK, ACK.", "We call that the three-way handshake."],
+      "say": [
+        "The first big protocol is TCP.",
+        "Before it sends any data, it opens a connection in three steps: SYN, SYN-ACK, ACK.",
+        "King: Like a phone call. Hello? Hello! Okay, let's talk.",
+        "Exactly. We call that the three-way handshake."
+      ],
       "see": {
         "type": "net",
-        "nodes": [{ "id": "a", "kind": "laptop", "x": 160, "y": 210, "label": "Client" }, { "id": "b", "kind": "server", "x": 640, "y": 210, "label": "Server" }],
+        "nodes": [
+          { "id": "a", "kind": "laptop", "x": 160, "y": 210, "label": "Client" },
+          { "id": "b", "kind": "server", "x": 640, "y": 210, "label": "Server" }
+        ],
         "links": [{ "a": "a", "b": "b" }],
         "flows": [
-          { "path": ["a", "b"], "text": "SYN", "at": 2, "tone": "ask" },
-          { "path": ["b", "a"], "text": "SYN-ACK", "at": 2, "tone": "reply", "then": true },
-          { "path": ["a", "b"], "text": "ACK", "at": 3 }
+          { "path": ["a", "b"], "text": "SYN", "at": 2, "tone": "ask", "to": 3 },
+          { "path": ["b", "a"], "text": "SYN-ACK", "at": 2, "tone": "reply", "then": true, "to": 3 },
+          { "path": ["a", "b"], "text": "ACK", "at": 4 }
         ]
       }
     },
@@ -57,7 +68,10 @@
       ],
       "see": {
         "type": "net",
-        "nodes": [{ "id": "a", "kind": "laptop", "x": 160, "y": 210, "label": "Client" }, { "id": "b", "kind": "server", "x": 640, "y": 210, "label": "Server" }],
+        "nodes": [
+          { "id": "a", "kind": "laptop", "x": 160, "y": 210, "label": "Client" },
+          { "id": "b", "kind": "server", "x": 640, "y": 210, "label": "Server" }
+        ],
         "links": [{ "a": "a", "b": "b" }],
         "flows": [
           { "path": ["a", "b"], "text": "1  2  3", "at": 1 },
@@ -68,18 +82,27 @@
       }
     },
     {
-      "say": ["The second one is UDP.", "UDP has no handshake, no confirmation and no second try. It just sends.", "That sounds bad, but it keeps the delay low."],
+      "say": [
+        "The second one is UDP.",
+        "UDP has no handshake, no confirmation and no second try. It just sends.",
+        "King: That sounds terrible! Who wants that?",
+        "It sounds bad, but it keeps the delay low."
+      ],
       "see": {
         "type": "net",
-        "nodes": [{ "id": "a", "kind": "encoder", "x": 160, "y": 210, "label": "Encoder" }, { "id": "b", "kind": "decoder", "x": 640, "y": 210, "label": "Decoder" }],
+        "nodes": [
+          { "id": "a", "kind": "encoder", "x": 160, "y": 210, "label": "Encoder" },
+          { "id": "b", "kind": "decoder", "x": 640, "y": 210, "label": "Decoder" }
+        ],
         "links": [{ "a": "a", "b": "b" }],
-        "flows": [{ "path": ["a", "b"], "text": "video", "at": 2, "to": 3 }]
+        "flows": [{ "path": ["a", "b"], "text": "video", "at": 2, "to": 4 }]
       }
     },
     {
       "say": [
         "Think of live video. A picture that arrives late is useless, because its moment has passed.",
-        "So most live audio and video uses UDP.",
+        "King: So sending it again makes no sense.",
+        "Right. That is why most live audio and video uses UDP.",
         "The price: when the network drops packets, you see or hear it at once."
       ],
       "see": {
@@ -89,12 +112,16 @@
         "rows": [
           { "at": 1, "cells": ["Checks delivery", "Yes", "No"] },
           { "at": 1, "cells": ["Delay", "Can grow", "Low"] },
-          { "at": 2, "cells": ["Good for", "Files, web, control", "Live audio and video"], "tone": "reply" }
+          { "at": 3, "cells": ["Good for", "Files, web, control", "Live audio and video"], "tone": "reply" }
         ]
       }
     },
     {
-      "say": ["Remember the difference.", "TCP is like a parcel that must be signed for. UDP is like a live radio show: if you miss a word, the show goes on."],
+      "say": [
+        "King: So how do I remember the difference?",
+        "TCP is like a parcel that must be signed for. UDP is like a live radio show: if you miss a word, the show goes on.",
+        "King: Parcel, and radio. That one stays in my head."
+      ],
       "see": {
         "type": "points",
         "title": "Remember",

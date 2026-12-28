@@ -19,14 +19,20 @@
   ],
   "scenes": [
     {
-      "say": ["An unmanaged switch just works, or it does not. You cannot ask it anything.", "A managed switch has settings, counters and logs.", "Let us see how you reach them."],
+      "say": [
+        "An unmanaged switch just works, or it does not. You cannot ask it anything.",
+        "King: Like my cat.",
+        "A managed switch is different. It has settings, counters and logs.",
+        "Let us see how you reach them."
+      ],
       "see": { "type": "title", "big": "Managing switches", "small": "Getting in, saving, watching" }
     },
     {
       "say": [
         "There are three ways in. The console port works even when the network is down.",
         "SSH gives you the command line over the network, and it is encrypted. Telnet is not encrypted, so avoid it.",
-        "And most switches have a web page. Use HTTPS for it."
+        "King: And if I just want to click?",
+        "Most switches have a web page. Use HTTPS for it."
       ],
       "see": {
         "type": "points",
@@ -34,12 +40,16 @@
         "items": [
           { "at": 1, "term": "Console port", "text": "Local, works without a network" },
           { "at": 2, "term": "SSH", "text": "Command line, encrypted" },
-          { "at": 3, "term": "HTTPS", "text": "Web page, encrypted" }
+          { "at": 4, "term": "HTTPS", "text": "Web page, encrypted" }
         ]
       }
     },
     {
-      "say": ["Give each switch a fixed IP address in a management VLAN.", "Then normal users and guests cannot even see its login page."],
+      "say": [
+        "Give each switch a fixed IP address in a management VLAN.",
+        "Then normal users and guests cannot even see its login page.",
+        "King: What they can't see, they can't touch."
+      ],
       "see": {
         "type": "net",
         "nodes": [
@@ -48,7 +58,7 @@
           { "id": "sw", "kind": "switch", "x": 600, "y": 210, "label": "Switch" }
         ],
         "links": [{ "a": "a", "b": "sw" }, { "a": "g", "b": "sw" }],
-        "flows": [{ "path": ["a", "sw"], "text": "SSH", "at": 1, "to": 2, "tone": "reply" }],
+        "flows": [{ "path": ["a", "sw"], "text": "SSH", "at": 1, "to": 3, "tone": "reply" }],
         "notes": [{ "x": 390, "y": 330, "text": "no access", "at": 2, "tone": "ask" }]
       }
     },
@@ -56,7 +66,8 @@
       "say": [
         "Now the mistake that everybody makes once.",
         "When you change a setting, it works at once. That is the running configuration.",
-        "But after a power cut, the switch loads the startup configuration. If you did not save, your work is gone.",
+        "King: Good. So I'm finished, and I go home.",
+        "Not yet! After a power cut, the switch loads the startup configuration. If you did not save, your work is gone.",
         "On M4250 switches, you save with write memory."
       ],
       "see": {
@@ -65,34 +76,45 @@
         "head": ["", "Active now?", "After a restart?"],
         "rows": [
           { "at": 2, "cells": ["Running", "Yes", "Lost, if not saved"], "tone": "ask" },
-          { "at": 3, "cells": ["Startup", "No", "Loaded"], "tone": "reply" },
-          { "at": 4, "cells": ["Save with", "write memory", ""], "tone": "data" }
+          { "at": 4, "cells": ["Startup", "No", "Loaded"], "tone": "reply" },
+          { "at": 5, "cells": ["Save with", "write memory", ""], "tone": "data" }
         ]
       }
     },
     {
       "say": [
         "Keep a backup of the configuration on another computer.",
-        "Before you update the firmware, read the release notes, make a backup, and choose a quiet moment. Never do it on show day."
+        "Before you update the firmware, read the release notes, make a backup, and choose a quiet moment. Never do it on show day.",
+        "King: Never on show day. I'll put that on a T-shirt."
       ],
       "see": {
         "type": "points",
         "title": "Backup and firmware",
-        "items": [{ "at": 1, "term": "Backup", "text": "A copy that is not on the switch" }, { "at": 2, "term": "Firmware", "text": "Release notes, backup, quiet moment" }]
+        "items": [
+          { "at": 1, "term": "Backup", "text": "A copy that is not on the switch" },
+          { "at": 2, "term": "Firmware", "text": "Release notes, backup, quiet moment" }
+        ]
       }
     },
     {
       "say": [
-        "Which device is on the other end of this cable? LLDP can tell you.",
+        "King: Here is a cable, and it goes into the wall. What is on the other end?",
+        "LLDP can tell you.",
         "Neighbours send each other their name and their port. You can draw the whole network from that.",
         "On M4250 switches, sending LLDP is off by default on a port, so you may need to turn it on."
       ],
       "see": {
         "type": "net",
-        "nodes": [{ "id": "a", "kind": "switch", "x": 190, "y": 210, "label": "Switch A" }, { "id": "b", "kind": "switch", "x": 610, "y": 210, "label": "Switch B" }],
+        "nodes": [
+          { "id": "a", "kind": "switch", "x": 190, "y": 210, "label": "Switch A" },
+          { "id": "b", "kind": "switch", "x": 610, "y": 210, "label": "Switch B" }
+        ],
         "links": [{ "a": "a", "b": "b" }],
-        "flows": [{ "path": ["a", "b"], "text": "I am A, port 10", "at": 2, "to": 3 }, { "path": ["b", "a"], "text": "I am B, port 24", "at": 2, "to": 3, "tone": "reply", "then": true }],
-        "notes": [{ "x": 400, "y": 330, "text": "show lldp remote-device all", "at": 2 }]
+        "flows": [
+          { "path": ["a", "b"], "text": "I am A, port 10", "at": 3, "to": 4 },
+          { "path": ["b", "a"], "text": "I am B, port 24", "at": 3, "to": 4, "tone": "reply", "then": true }
+        ],
+        "notes": [{ "x": 400, "y": 330, "text": "show lldp remote-device all", "at": 3 }]
       }
     },
     {

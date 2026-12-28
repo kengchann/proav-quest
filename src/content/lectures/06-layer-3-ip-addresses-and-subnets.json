@@ -14,14 +14,20 @@
   ],
   "scenes": [
     {
-      "say": ["A MAC address says who a device is.", "An IP address says where it is.", "That is what layer three needs to find the way between networks."],
+      "say": [
+        "A MAC address says who a device is.",
+        "An IP address says where it is.",
+        "King: Like my name, and my home address.",
+        "Exactly. And the home address is what layer three needs, to find the way between networks."
+      ],
       "see": { "type": "title", "big": "Layer 3: IP addresses", "small": "Who you are, and where you are" }
     },
     {
       "say": [
         "An IP version four address has four numbers with dots between them.",
         "Each number goes from 0 to 255.",
-        "There is also IP version six, with much longer addresses. In this course we use version four.",
+        "King: Is there a version six too? I saw something very long once.",
+        "There is, with much longer addresses. In this course we use version four.",
         "Addresses that start with 10, or with 192.168, are private addresses. They are only for use inside your own network."
       ],
       "see": {
@@ -36,16 +42,25 @@
       }
     },
     {
-      "say": ["An IP address has two parts.", "The first part is the network. The second part is the host.", "Think of a street name and a house number."],
+      "say": [
+        "An IP address has two parts.",
+        "The first part is the network. The second part is the host.",
+        "King: Like a street name, and a house number!",
+        "That is exactly how I explain it."
+      ],
       "see": {
         "type": "split",
-        "parts": [{ "text": "10.20.0", "label": "Network: the street", "labelAt": 2, "tone": "reply" }, { "text": ".11", "label": "Host: the house", "labelAt": 2, "tone": "data" }],
+        "parts": [
+          { "text": "10.20.0", "label": "Network: the street", "labelAt": 2, "tone": "reply" },
+          { "text": ".11", "label": "Host: the house", "labelAt": 2, "tone": "data" }
+        ],
         "note": "Two parts"
       }
     },
     {
       "say": [
-        "Where does the network part end? The subnet mask tells you.",
+        "King: But I only see four numbers. Where does the street end, and where does the house begin?",
+        "The subnet mask tells you.",
         "With the mask 255.255.255.0, the first three numbers are the network.",
         "The short way to write this is the prefix length: slash twenty-four, because the first twenty-four bits are the network."
       ],
@@ -56,7 +71,7 @@
         "rows": [
           { "cells": ["Address", "10.20.0", "11"] },
           { "at": 1, "cells": ["Mask", "255.255.255", "0"], "tone": "reply" },
-          { "at": 3, "cells": ["Short form", "/24", ""], "tone": "data" }
+          { "at": 4, "cells": ["Short form", "/24", ""], "tone": "data" }
         ]
       }
     },
@@ -64,7 +79,8 @@
       "say": [
         "All hosts with the same network part are in the same subnet.",
         "10.20.0.11 and 10.20.0.21 are neighbours. They can talk directly, through a switch.",
-        "10.30.0.21 lives in another subnet. To get there, you need a router."
+        "King: And 10.30.0.21? That looks almost the same.",
+        "Almost! But it lives in another subnet. To get there, you need a router."
       ],
       "see": {
         "type": "net",
@@ -72,18 +88,22 @@
           { "id": "a", "kind": "encoder", "x": 150, "y": 120, "label": "10.20.0.11" },
           { "id": "sw", "kind": "switch", "x": 330, "y": 220, "label": "Switch" },
           { "id": "b", "kind": "decoder", "x": 150, "y": 320, "label": "10.20.0.21" },
-          { "id": "r", "kind": "router", "x": 520, "y": 220, "label": "Router", "at": 3 },
-          { "id": "c", "kind": "display", "x": 680, "y": 220, "label": "10.30.0.21", "at": 3 }
+          { "id": "r", "kind": "router", "x": 520, "y": 220, "label": "Router", "at": 4 },
+          { "id": "c", "kind": "display", "x": 680, "y": 220, "label": "10.30.0.21", "at": 4 }
         ],
-        "links": [{ "a": "a", "b": "sw" }, { "a": "b", "b": "sw" }, { "a": "sw", "b": "r", "at": 3 }, { "a": "r", "b": "c", "at": 3 }],
-        "flows": [{ "path": ["a", "sw", "b"], "text": "direct", "at": 2, "tone": "reply" }, { "path": ["a", "sw", "r", "c"], "text": "routed", "at": 3 }]
+        "links": [{ "a": "a", "b": "sw" }, { "a": "b", "b": "sw" }, { "a": "sw", "b": "r", "at": 4 }, { "a": "r", "b": "c", "at": 4 }],
+        "flows": [
+          { "path": ["a", "sw", "b"], "text": "direct", "at": 2, "tone": "reply", "to": 3 },
+          { "path": ["a", "sw", "r", "c"], "text": "routed", "at": 4 }
+        ]
       }
     },
     {
       "say": [
         "In a slash twenty-four subnet, two addresses are reserved.",
         "The first one is the network itself. The last one is the broadcast address.",
-        "That leaves two hundred and fifty-four addresses for hosts."
+        "That leaves two hundred and fifty-four addresses for hosts.",
+        "King: That is a lot of loudspeakers."
       ],
       "see": {
         "type": "table",
@@ -98,14 +118,19 @@
     },
     {
       "say": [
-        "Two mistakes are very common.",
+        "King: What do people get wrong most often?",
+        "Two things.",
         "Two devices with the same address: that is an address conflict, and both become unreliable.",
-        "And a wrong subnet mask: then a device is wrong about who its neighbours are."
+        "King: Two houses with the same number. The postman goes crazy.",
+        "And a wrong subnet mask. Then a device is wrong about who its neighbours are."
       ],
       "see": {
         "type": "points",
         "title": "Common mistakes",
-        "items": [{ "at": 2, "term": "Conflict", "text": "Two devices use the same IP address" }, { "at": 3, "term": "Wrong mask", "text": "The device is wrong about who is local" }]
+        "items": [
+          { "at": 3, "term": "Conflict", "text": "Two devices use the same IP address" },
+          { "at": 5, "term": "Wrong mask", "text": "The device is wrong about who is local" }
+        ]
       }
     }
   ],

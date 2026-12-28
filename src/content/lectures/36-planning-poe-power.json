@@ -16,8 +16,9 @@
   "scenes": [
     {
       "say": [
-        "One cable for data and power. No power supply behind the camera, no socket in the ceiling.",
-        "PoE is wonderful, until somebody connects one device too many."
+        "King: One cable for data and power. No power supply behind the camera, no socket in the ceiling. I love PoE!",
+        "PoE is wonderful, until somebody connects one device too many.",
+        "King: Why do you look at me?"
       ],
       "see": { "type": "title", "big": "Planning PoE power", "small": "Watts are a budget too" }
     },
@@ -43,7 +44,8 @@
     {
       "say": [
         "In data sheets, the switch is called the PSE, and the device is the PD.",
-        "When you plug in a device, the switch first checks if it is made for PoE. A normal laptop gets no power, and no damage.",
+        "King: And if I plug in my laptop by mistake, does it burn?",
+        "No. The switch first checks if a device is made for PoE. A normal laptop gets no power, and no damage.",
         "Then the device can tell its class: how much power it may need.",
         "A port that gives less than the class asks for is not enough, even if the device starts."
       ],
@@ -51,9 +53,9 @@
         "type": "points",
         "title": "Before the power comes",
         "items": [
-          { "at": 2, "term": "Check", "text": "Is this a PoE device?" },
-          { "at": 3, "term": "Class", "text": "How much may it need?" },
-          { "at": 3, "term": "Power", "text": "Then the switch turns it on" }
+          { "at": 3, "term": "Check", "text": "Is this a PoE device?" },
+          { "at": 4, "term": "Class", "text": "How much may it need?" },
+          { "at": 4, "term": "Power", "text": "Then the switch turns it on" }
         ]
       }
     },
@@ -61,7 +63,8 @@
       "say": [
         "The limit of the port is the first limit. The second one is easy to forget: the budget of the whole switch.",
         "A switch with 24 ports of 30 watts would need 720 watts. Many switches have much less.",
-        "So you can use every port, but not every port at full power."
+        "So you can use every port, but not every port at full power.",
+        "King: Like my kitchen. Oven, kettle, toaster. Dark."
       ],
       "see": {
         "type": "bars",
@@ -76,7 +79,7 @@
     },
     {
       "say": [
-        "Devices do not always need the same power.",
+        "And devices do not always need the same power.",
         "A camera needs more with its infrared lights and its heater. An access point needs more when many guests use it.",
         "So never plan with the value from a quiet afternoon. Use the highest value from the data sheet."
       ],
@@ -93,7 +96,8 @@
     },
     {
       "say": [
-        "What if it is not enough? An M4250 looks at the priority of the ports.",
+        "King: What happens if it is not enough? Who loses?",
+        "An M4250 looks at the priority of the ports.",
         "There are four levels: critical, high, medium and low. Low is the default for every port.",
         "With the same priority, the lower port number comes first.",
         "So without a plan, the last device on the switch goes dark first, and that may be your main camera."
@@ -103,10 +107,10 @@
         "title": "poe priority",
         "head": ["Level", "Example"],
         "rows": [
-          { "at": 2, "cells": ["crit", "the main camera"], "tone": "ask" },
-          { "at": 2, "cells": ["high", "Wi-Fi for the crew"], "tone": "data" },
-          { "at": 2, "cells": ["medium", "a touch panel"] },
-          { "at": 2, "cells": ["low", "an advertising screen"] }
+          { "at": 3, "cells": ["crit", "the main camera"], "tone": "ask" },
+          { "at": 3, "cells": ["high", "Wi-Fi for the crew"], "tone": "data" },
+          { "at": 3, "cells": ["medium", "a touch panel"] },
+          { "at": 3, "cells": ["low", "an advertising screen"] }
         ]
       }
     },
@@ -127,7 +131,8 @@
       "say": [
         "So make a list. Every device, its highest need, and its priority.",
         "Add up the watts for each switch, and compare the sum with the budget.",
-        "If it is too much, move some devices to another switch, or give them a power supply of their own."
+        "King: And if it's too much?",
+        "Then move some devices to another switch, or give them a power supply of their own."
       ],
       "see": {
         "type": "points",

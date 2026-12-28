@@ -15,7 +15,11 @@
   ],
   "scenes": [
     {
-      "say": ["PTP wants to be exact to a microsecond. But between the clocks there are switches.", "And in a switch, a message may have to wait."],
+      "say": [
+        "PTP wants to be exact to a microsecond. But between the clocks there are switches.",
+        "King: And a switch is a box where things wait.",
+        "That is exactly the problem. A message may have to wait."
+      ],
       "see": { "type": "title", "big": "PTP and your switches", "small": "Where does the time go?" }
     },
     {
@@ -41,7 +45,8 @@
       "say": [
         "A delay that changes all the time is called jitter.",
         "The follower cannot see it. It believes the message, and sets its clock a little wrong. The next time, it is wrong in another way.",
-        "So the sound clicks when the video runs, although there is room on the cable."
+        "King: So my sound clicks when the video runs, although there is room on the cable?",
+        "Yes. That confuses many people."
       ],
       "see": {
         "type": "bars",
@@ -53,9 +58,11 @@
     },
     {
       "say": [
+        "King: Okay, what can the switch do about it?",
         "The first answer is a transparent clock.",
         "The switch looks at the time when the message comes in, and again when it goes out.",
-        "It writes the difference into the message, in the correction field. The follower takes it into account."
+        "It writes the difference into the message, in the correction field. The follower takes it into account.",
+        "King: So the switch writes on the envelope: sorry, you waited here for a moment."
       ],
       "see": {
         "type": "net",
@@ -65,8 +72,8 @@
           { "id": "a", "kind": "speaker", "x": 670, "y": 210, "label": "Follower" }
         ],
         "links": [{ "a": "c", "b": "s" }, { "a": "s", "b": "a" }],
-        "flows": [{ "path": ["c", "s"], "text": "time", "at": 1, "to": 2 }, { "path": ["s", "a"], "text": "time + wait", "at": 3, "tone": "reply" }],
-        "notes": [{ "x": 270, "y": 160, "text": "in", "at": 2, "tone": "reply" }, { "x": 530, "y": 160, "text": "out", "at": 2, "tone": "reply" }]
+        "flows": [{ "path": ["c", "s"], "text": "time", "at": 2, "to": 3 }, { "path": ["s", "a"], "text": "time + wait", "at": 4, "tone": "reply", "to": 5 }],
+        "notes": [{ "x": 270, "y": 160, "text": "in", "at": 3, "tone": "reply" }, { "x": 530, "y": 160, "text": "out", "at": 3, "tone": "reply" }]
       }
     },
     {
@@ -111,7 +118,8 @@
     {
       "say": [
         "One more thing: PTP messages are usually multicast. Version 2 uses the group 224.0.1.129.",
-        "So everything that you know about IGMP counts here too. Without a querier, the switch forgets the ports.",
+        "King: Multicast? Then I need a querier!",
+        "You really listened. Everything that you know about IGMP counts here too. Without a querier, the switch forgets the ports.",
         "Then the devices do not hear each other, and each one becomes its own grandmaster."
       ],
       "see": {
@@ -119,8 +127,8 @@
         "title": "PTP is multicast",
         "items": [
           { "at": 1, "term": "Group", "text": "224.0.1.129" },
-          { "at": 2, "term": "Needs", "text": "IGMP snooping with a querier, in this VLAN" },
-          { "at": 3, "term": "If not", "text": "Every device leads" }
+          { "at": 3, "term": "Needs", "text": "IGMP snooping with a querier, in this VLAN" },
+          { "at": 4, "term": "If not", "text": "Every device leads" }
         ]
       }
     },

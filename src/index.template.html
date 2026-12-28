@@ -26,7 +26,7 @@
 
 <section class="learn" id="learn" aria-label="Lectures">
   <h2>Networking and ProAV, from zero</h2>
-  <p>Short lectures with a voice and moving pictures. No network knowledge needed. Start with lecture 1, then use what you learned in the missions.</p>
+  <p>Short lectures with King, who asks, and Carol, who explains. Pause a picture to move the packets yourself. No network knowledge needed. Start with lecture 1, then use what you learned in the missions.</p>
   <div class="row"><button class="btn main" id="lecgo" type="button"></button></div>
   <p class="dim" id="lecdone"></p>
   <div id="leclist"></div>
@@ -111,7 +111,13 @@
     <button class="x" id="vclose" type="button" aria-label="Close lecture">×</button>
   </div>
   <div class="vstage" id="vstage"></div>
-  <p class="vsay" id="vsay"></p>
+  <div class="vhand" id="vhand">
+    <button class="btn" id="vhopback" type="button" aria-label="One step back">◀</button>
+    <button class="btn" id="vgrab" type="button">Pause and move it yourself</button>
+    <p id="vhop" role="status"></p>
+    <button class="btn main" id="vhopon" type="button" aria-label="One step on">▶</button>
+  </div>
+  <div class="vtalk" id="vtalk"><div class="who" id="vcarol"></div><p class="vsay" id="vsay"></p><div class="who" id="vking"></div></div>
   <div class="vbar">
     <input id="vseek" type="range" min="0" step="0.1" value="0" aria-label="Position in the lecture">
     <button class="btn main" id="vplay" type="button"></button>
@@ -121,6 +127,7 @@
     <button class="btn" id="vspeed" type="button" title="Speed"></button>
     <button class="btn" id="vvoice" type="button"></button>
     <button class="btn" id="vfull" type="button">Full screen</button>
+    <p id="vnote" role="status" hidden></p>
   </div>
   <details><summary>Terms in this lecture</summary><dl class="terms" id="vterms"></dl></details>
 </dialog>

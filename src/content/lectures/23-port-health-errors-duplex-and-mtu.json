@@ -4,9 +4,7 @@
   "part": "Part 2: Building real networks",
   "title": "Port health: errors, duplex and MTU",
   "about": "Reading the counters of a port, and when to use jumbo frames.",
-  "before": [
-
-  ],
+  "before": [],
   "terms": [
     ["CRC error", "A frame arrived damaged. The frame check sequence did not match."],
     ["Drop", "A good packet that the switch threw away, usually because a queue was full."],
@@ -18,26 +16,35 @@
   ],
   "scenes": [
     {
-      "say": ["The link light is on, but the picture stutters.", "A link can be up and still be sick.", "The counters of the port tell you more."],
+      "say": [
+        "King: Carol, the link light is on. But the picture stutters!",
+        "That happens. A link can be up and still be sick.",
+        "The counters of the port tell you more."
+      ],
       "see": { "type": "title", "big": "Port health", "small": "Up is not the same as healthy" }
     },
     {
       "say": [
         "Each frame ends with a frame check sequence. The receiver uses it to check for damage.",
         "If it does not match, the switch throws the frame away and counts a CRC error.",
-        "CRC errors mean a layer one problem: a bad cable, a dirty fibre, or a broken connector or SFP module."
+        "King: And what do I do, when I see CRC errors?",
+        "Think of layer one: a bad cable, a dirty fibre, or a broken connector or SFP module."
       ],
       "see": {
         "type": "net",
-        "nodes": [{ "id": "a", "kind": "encoder", "x": 150, "y": 210, "label": "Encoder" }, { "id": "sw", "kind": "switch", "x": 600, "y": 210, "label": "Switch" }],
+        "nodes": [
+          { "id": "a", "kind": "encoder", "x": 150, "y": 210, "label": "Encoder" },
+          { "id": "sw", "kind": "switch", "x": 600, "y": 210, "label": "Switch" }
+        ],
         "links": [{ "a": "a", "b": "sw" }],
-        "notes": [{ "x": 375, "y": 130, "text": "bad cable", "at": 3, "tone": "ask" }, { "x": 600, "y": 130, "text": "CRC error", "at": 2, "tone": "ask" }],
-        "flows": [{ "path": ["a", "sw"], "text": "damaged", "at": 2, "to": 3, "tone": "ask" }]
+        "notes": [{ "x": 375, "y": 130, "text": "bad cable", "at": 4, "tone": "ask" }, { "x": 600, "y": 130, "text": "CRC error", "at": 2, "tone": "ask" }],
+        "flows": [{ "path": ["a", "sw"], "text": "damaged", "at": 2, "to": 4, "tone": "ask" }]
       }
     },
     {
       "say": [
-        "Drops are different. A drop is a good packet that the switch threw away.",
+        "King: And drops? Is that the same thing?",
+        "No. A drop is a good packet that the switch threw away.",
         "Usually the queue was full, because of congestion. That is not a bad cable, but too much traffic."
       ],
       "see": {
@@ -45,14 +52,15 @@
         "title": "Errors or drops?",
         "head": ["Counter", "Meaning", "Look at"],
         "rows": [
-          { "at": 1, "cells": ["CRC errors", "Damaged frames", "Cable, fibre, module"], "tone": "ask" },
-          { "at": 2, "cells": ["Drops", "Queue was full", "Bandwidth, QoS"], "tone": "data" }
+          { "at": 2, "cells": ["CRC errors", "Damaged frames", "Cable, fibre, module"], "tone": "ask" },
+          { "at": 3, "cells": ["Drops", "Queue was full", "Bandwidth, QoS"], "tone": "data" }
         ]
       }
     },
     {
       "say": [
-        "Counters add up since the last reset. A big number may be a year old.",
+        "King: I see nine thousand errors here. Should I panic?",
+        "Not yet. Counters add up since the last reset. A big number may be a year old.",
         "So clear the counters, wait a few minutes, and look again.",
         "Only a number that grows is a problem today."
       ],
@@ -60,9 +68,9 @@
         "type": "points",
         "title": "Read counters correctly",
         "items": [
-          { "at": 2, "term": "1", "text": "Clear the counters" },
-          { "at": 2, "term": "2", "text": "Wait a few minutes" },
-          { "at": 3, "term": "3", "text": "Does the number grow?" }
+          { "at": 3, "term": "1", "text": "Clear the counters" },
+          { "at": 3, "term": "2", "text": "Wait a few minutes" },
+          { "at": 4, "term": "3", "text": "Does the number grow?" }
         ]
       }
     },
@@ -70,7 +78,8 @@
       "say": [
         "Another classic is the duplex mismatch.",
         "One side is set by hand to full duplex. The other side negotiates, gets no answer, and falls back to half duplex.",
-        "The link is up, but slow and full of errors. Leave both sides on auto-negotiation."
+        "King: So one talks all the time, and the other one waits for silence.",
+        "Yes! The link is up, but slow and full of errors. Leave both sides on auto-negotiation."
       ],
       "see": {
         "type": "net",
@@ -80,7 +89,7 @@
         ],
         "links": [{ "a": "a", "b": "sw" }],
         "notes": [{ "x": 400, "y": 130, "text": "mismatch", "at": 2, "tone": "ask" }],
-        "flows": [{ "path": ["a", "sw"], "text": "data", "at": 2, "to": 3 }, { "path": ["sw", "a"], "text": "collision", "at": 3, "tone": "ask" }]
+        "flows": [{ "path": ["a", "sw"], "text": "data", "at": 2, "to": 4 }, { "path": ["sw", "a"], "text": "collision", "at": 4, "tone": "ask" }]
       }
     },
     {
@@ -98,7 +107,8 @@
       "say": [
         "Last, the MTU, the maximum transmission unit. It is the largest packet that a link accepts, normally 1500 bytes.",
         "Some systems use jumbo frames of about 9000 bytes, to send the same data with fewer packets.",
-        "Every device on the way must accept them. If one does not, small pings work, but large packets disappear."
+        "King: Bigger is better, right?",
+        "Only if every device on the way accepts them. If one does not, small pings work, but large packets disappear."
       ],
       "see": {
         "type": "bars",

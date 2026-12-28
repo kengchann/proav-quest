@@ -18,7 +18,8 @@
     {
       "say": [
         "One cable between two switches is a risk. If it breaks, half the building is offline.",
-        "So you add a second path. That is called redundancy.",
+        "King: Easy. I add a second cable.",
+        "Good thinking. That is called redundancy.",
         "But at layer two, a second path can also be a danger."
       ],
       "see": { "type": "title", "big": "Loops and STP", "small": "The spare cable problem" }
@@ -26,8 +27,9 @@
     {
       "say": [
         "Here are three switches, connected in a ring.",
-        "If one link breaks, traffic can go the other way. Good.",
-        "But the ring is also a loop: a path that leads back to where it started."
+        "If one link breaks, traffic can go the other way.",
+        "King: That looks good to me.",
+        "It is good. But the ring is also a loop: a path that leads back to where it started."
       ],
       "see": {
         "type": "net",
@@ -37,14 +39,16 @@
           { "id": "c", "kind": "switch", "x": 630, "y": 300, "label": "Switch C" }
         ],
         "links": [{ "a": "a", "b": "b" }, { "a": "b", "b": "c" }, { "a": "c", "b": "a" }],
-        "notes": [{ "x": 400, "y": 220, "text": "a loop", "at": 3, "tone": "ask" }]
+        "notes": [{ "x": 400, "y": 220, "text": "a loop", "at": 4, "tone": "ask" }]
       }
     },
     {
       "say": [
         "Remember that a switch floods every broadcast.",
+        "King: Oh no. I think I see it coming.",
         "In a loop, each switch floods it to the next one, again and again. A frame has no counter that would stop it.",
-        "The copies multiply until every link is full. This is a broadcast storm, and it can take down the network in seconds."
+        "The copies multiply until every link is full. This is a broadcast storm, and it can take down the network in seconds.",
+        "King: In seconds? With one cable? I'm scared now."
       ],
       "see": {
         "type": "net",
@@ -55,15 +59,15 @@
         ],
         "links": [{ "a": "a", "b": "b" }, { "a": "b", "b": "c" }, { "a": "c", "b": "a" }],
         "flows": [
-          { "path": ["a", "b", "c", "a"], "text": "broadcast", "at": 1, "to": 3, "tone": "ask" },
-          { "path": ["a", "c", "b", "a"], "text": "broadcast", "at": 2, "to": 3, "tone": "ask" },
-          { "path": ["c", "a", "b", "c"], "text": "broadcast", "at": 3, "tone": "ask" }
+          { "path": ["a", "b", "c", "a"], "text": "broadcast", "at": 1, "to": 5, "tone": "ask" },
+          { "path": ["a", "c", "b", "a"], "text": "broadcast", "at": 3, "to": 5, "tone": "ask" },
+          { "path": ["c", "a", "b", "c"], "text": "broadcast", "at": 4, "tone": "ask", "to": 5 }
         ]
       }
     },
     {
       "say": [
-        "The answer is the Spanning Tree Protocol, or STP.",
+        "Don't be. The answer is the Spanning Tree Protocol, or STP.",
         "The switches talk to each other, find the loop, and block one port.",
         "The cable stays connected, but it carries no normal traffic. The loop is gone."
       ],
@@ -80,7 +84,11 @@
       }
     },
     {
-      "say": ["If a working link breaks, STP opens the blocked port.", "So you keep the spare path, without the loop."],
+      "say": [
+        "King: So the second cable was for nothing?",
+        "No! If a working link breaks, STP opens the blocked port.",
+        "So you keep the spare path, without the loop."
+      ],
       "see": {
         "type": "net",
         "nodes": [
@@ -89,13 +97,14 @@
           { "id": "c", "kind": "switch", "x": 630, "y": 300, "label": "Switch C" }
         ],
         "links": [{ "a": "a", "b": "b" }, { "a": "a", "b": "c", "off": true }, { "a": "b", "b": "c" }],
-        "notes": [{ "x": 610, "y": 190, "text": "broken", "at": 1, "tone": "ask" }, { "x": 400, "y": 280, "text": "open now", "at": 1, "tone": "reply" }],
-        "flows": [{ "path": ["a", "b", "c"], "text": "data", "at": 2, "tone": "reply" }]
+        "notes": [{ "x": 610, "y": 190, "text": "broken", "at": 2, "tone": "ask" }, { "x": 400, "y": 280, "text": "open now", "at": 2, "tone": "reply" }],
+        "flows": [{ "path": ["a", "b", "c"], "text": "data", "at": 3, "tone": "reply" }]
       }
     },
     {
       "say": [
-        "How do they agree? They send small messages called BPDUs.",
+        "King: But who decides which port is blocked?",
+        "The switches do. They send small messages called BPDUs.",
         "First they choose one switch as the centre of the tree: the root bridge.",
         "Each switch has a bridge ID, made of a priority and its MAC address. The lowest bridge ID wins.",
         "Then every other switch keeps its best path to the root, and blocks what would make a loop."
@@ -108,23 +117,24 @@
           { "id": "c", "kind": "switch", "x": 630, "y": 300, "label": "Switch C", "sub": "priority 32768" }
         ],
         "links": [{ "a": "a", "b": "b" }, { "a": "a", "b": "c" }, { "a": "b", "b": "c", "off": true }],
-        "notes": [{ "x": 400, "y": 30, "text": "root bridge", "at": 2, "tone": "reply" }, { "x": 540, "y": 88, "text": "priority 4096", "at": 3 }],
-        "flows": [{ "path": ["a", "b"], "text": "BPDU", "at": 1, "to": 2 }, { "path": ["a", "c"], "text": "BPDU", "at": 1, "to": 2 }]
+        "notes": [{ "x": 400, "y": 30, "text": "root bridge", "at": 3, "tone": "reply" }, { "x": 540, "y": 88, "text": "priority 4096", "at": 4 }],
+        "flows": [{ "path": ["a", "b"], "text": "BPDU", "at": 1, "to": 3 }, { "path": ["a", "c"], "text": "BPDU", "at": 1, "to": 3 }]
       }
     },
     {
       "say": [
         "By default, every switch has the same bridge priority: 32768. Then the lowest MAC address wins, and that may be an old switch in a corner.",
-        "So choose the root yourself. Give your central switch a lower priority, such as 4096.",
+        "King: The dusty one behind the bar is the boss?",
+        "If you do nothing, maybe! So choose the root yourself. Give your central switch a lower priority, such as 4096.",
         "STP is on by default on M4250 switches. Leave it on, unless the design of your system clearly says otherwise."
       ],
       "see": {
         "type": "points",
         "title": "Good practice",
         "items": [
-          { "at": 2, "term": "Choose the root", "text": "Lower priority on the central switch" },
-          { "at": 3, "term": "Leave STP on", "text": "It protects you from one wrong cable" },
-          { "at": 3, "term": "Look at it", "text": "show spanning-tree" }
+          { "at": 3, "term": "Choose the root", "text": "Lower priority on the central switch" },
+          { "at": 4, "term": "Leave STP on", "text": "It protects you from one wrong cable" },
+          { "at": 4, "term": "Look at it", "text": "show spanning-tree" }
         ]
       }
     }

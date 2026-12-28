@@ -17,14 +17,15 @@
     {
       "say": [
         "With QoS, the sound goes first. That is good, but it is not a promise.",
-        "What if too many important streams come at the same time?",
-        "AVB, Audio Video Bridging, has another idea. It books a place, before the sound begins."
+        "King: What if too many important streams come at the same time? Ten ambulances?",
+        "Then you need another idea. AVB, Audio Video Bridging, books a place, before the sound begins."
       ],
       "see": { "type": "title", "big": "AVB", "small": "Book first, then play" }
     },
     {
       "say": [
         "In AVB, the sender is called the talker, and the receiver is the listener.",
+        "King: Like you and me.",
         "The talker announces: I have a stream, and it needs this much bandwidth.",
         "The listener answers: I want it. This protocol is MSRP."
       ],
@@ -38,8 +39,8 @@
         ],
         "links": [{ "a": "m", "b": "a" }, { "a": "a", "b": "b" }, { "a": "b", "b": "x" }],
         "flows": [
-          { "path": ["m", "a", "b", "x"], "text": "I have a stream", "at": 2, "to": 2 },
-          { "path": ["x", "b", "a", "m"], "text": "I want it", "at": 3, "tone": "reply" }
+          { "path": ["m", "a", "b", "x"], "text": "I have a stream", "at": 3 },
+          { "path": ["x", "b", "a", "m"], "text": "I want it", "at": 4, "tone": "reply" }
         ]
       }
     },
@@ -47,18 +48,20 @@
       "say": [
         "On the way, each switch looks at its ports. Is there still room for this stream?",
         "If yes, it books the bandwidth. From now on, nobody else can take it.",
-        "If there is no room, the listener gets no stream. That is better than a stream that clicks for everybody."
+        "King: Like a table in a restaurant. And if the place is full?",
+        "Then the listener gets no stream. That is better than a stream that clicks for everybody."
       ],
       "see": {
         "type": "table",
         "title": "What each switch decides",
         "head": ["Room on the port?", "Answer"],
-        "rows": [{ "at": 2, "cells": ["Yes", "booked, the sound plays"], "tone": "reply" }, { "at": 3, "cells": ["No", "refused, no sound"], "tone": "ask" }]
+        "rows": [{ "at": 2, "cells": ["Yes", "booked, the sound plays"], "tone": "reply" }, { "at": 4, "cells": ["No", "refused, no sound"], "tone": "ask" }]
       }
     },
     {
       "say": [
-        "AVB does not take the whole cable. By default, it can book up to 75 percent.",
+        "King: So my sound books the whole cable, and the office gets nothing?",
+        "No, AVB does not take the whole cable. By default, it can book up to 75 percent.",
         "The rest stays free for normal traffic, such as the files of the office.",
         "And normal traffic may also use what is booked, while nobody needs it."
       ],
@@ -66,7 +69,7 @@
         "type": "bars",
         "max": 100,
         "unit": "percent of the link",
-        "items": [{ "label": "AVB may book up to", "value": 75, "tone": "reply", "at": 1 }, { "label": "Always free for others", "value": 25, "at": 2 }]
+        "items": [{ "label": "AVB may book up to", "value": 75, "tone": "reply", "at": 2 }, { "label": "Always free for others", "value": 25, "at": 3 }]
       }
     },
     {
@@ -87,7 +90,8 @@
     {
       "say": [
         "So AVB has a price: every switch on the way must support it.",
-        "A switch without AVB in the middle means no reservation, and no sound.",
+        "King: One old switch in the middle?",
+        "That means no reservation, and no sound.",
         "And AVB works at layer 2. It stays inside its VLAN, and no router passes it on."
       ],
       "see": {
@@ -99,13 +103,13 @@
           { "id": "x", "kind": "speaker", "x": 710, "y": 210, "label": "Listener" }
         ],
         "links": [{ "a": "m", "b": "a" }, { "a": "a", "b": "b" }, { "a": "b", "b": "x" }],
-        "notes": [{ "x": 610, "y": 150, "text": "silent", "at": 2, "tone": "ask" }]
+        "notes": [{ "x": 610, "y": 150, "text": "silent", "at": 3, "tone": "ask" }]
       }
     },
     {
       "say": [
-        "You may see the name Milan on loudspeakers and mixers.",
-        "Milan is a set of rules on top of AVB. The makers agreed on it, so that their devices understand each other.",
+        "King: I see the name Milan on loudspeakers and mixers. Is that a city, or a protocol?",
+        "Neither, here. Milan is a set of rules on top of AVB. The makers agreed on it, so that their devices understand each other.",
         "For the network, Milan needs the same as AVB."
       ],
       "see": { "type": "title", "big": "Milan", "small": "AVB, with rules for all makers" }

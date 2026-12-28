@@ -17,9 +17,10 @@
   "scenes": [
     {
       "say": [
-        "In the past, every microphone needed its own cable, all the way to the mixer.",
-        "A big show had a cable as thick as an arm.",
-        "With audio over IP, one thin network cable carries hundreds of channels."
+        "King: In the past, every microphone needed its own cable, all the way to the mixer.",
+        "King: A big show had a cable as thick as my arm!",
+        "With audio over IP, one thin network cable carries hundreds of channels.",
+        "King: My arm says thank you."
       ],
       "see": { "type": "title", "big": "Audio over IP", "small": "Sound on a normal network" }
     },
@@ -46,6 +47,7 @@
       "say": [
         "The sound travels in flows. A flow is a stream of packets that carries some channels.",
         "Normally a flow is unicast: it goes from one sender to one receiver.",
+        "King: And if the whole building should hear it?",
         "If many receivers need the same channels, you can choose multicast. Then you need IGMP snooping and a querier, as for video."
       ],
       "see": {
@@ -54,7 +56,7 @@
         "head": ["Flow", "For", "Needs"],
         "rows": [
           { "at": 2, "cells": ["Unicast", "one receiver", "nothing special"] },
-          { "at": 3, "cells": ["Multicast", "many receivers", "IGMP snooping, querier"], "tone": "data" }
+          { "at": 4, "cells": ["Multicast", "many receivers", "IGMP snooping, querier"], "tone": "data" }
         ]
       }
     },
@@ -62,7 +64,8 @@
       "say": [
         "The most important number is the latency: the time from the sender to the receiver.",
         "You set it on the receiver. A usual value in Dante is one millisecond, one thousandth of a second.",
-        "If a packet needs longer than that, it is too late. The speaker has nothing to play, and you hear a click."
+        "King: And if a packet is slower than that?",
+        "Then it is too late. The speaker has nothing to play, and you hear a click."
       ],
       "see": {
         "type": "bars",
@@ -72,7 +75,7 @@
         "items": [
           { "label": "Quiet network", "value": 0.2, "tone": "reply", "at": 1 },
           { "label": "Set in the receiver", "value": 1, "tone": "data", "at": 2 },
-          { "label": "Packet in a long queue", "value": 1.4, "tone": "ask", "at": 3 }
+          { "label": "Packet in a long queue", "value": 1.4, "tone": "ask", "at": 4 }
         ]
       }
     },
@@ -99,18 +102,19 @@
       "say": [
         "Two things around Dante surprise people.",
         "First, energy saving. A port with Energy Efficient Ethernet, EEE, rests and wakes up again. That disturbs the clocks, so turn it off.",
+        "King: A port that takes naps. I understand it, but not in my show.",
         "Second, the clock. Dante uses PTP, and one device is the clock leader for all others."
       ],
       "see": {
         "type": "points",
         "title": "For every Dante network",
-        "items": [{ "at": 2, "term": "EEE", "text": "Off, on every port with sound" }, { "at": 3, "term": "Clock", "text": "One leader for all devices" }]
+        "items": [{ "at": 2, "term": "EEE", "text": "Off, on every port with sound" }, { "at": 4, "term": "Clock", "text": "One leader for all devices" }]
       }
     },
     {
       "say": [
-        "What if a device does not speak Dante?",
-        "AES67 is a standard that many systems understand. It is like a common language for sound over IP.",
+        "King: What if a device does not speak Dante?",
+        "Then there is AES67, a standard that many systems understand. It is like a common language for sound over IP.",
         "Many Dante devices have an AES67 mode. You must turn it on.",
         "AES67 needs PTP version 2, and Dante devices send it as multicast."
       ],
@@ -126,7 +130,10 @@
       }
     },
     {
-      "say": ["So for sound over IP, remember three words: clock, latency, and priority.", "You know the clock already. Next comes the priority."],
+      "say": [
+        "So for sound over IP, remember three words: clock, latency, and priority.",
+        "You know the clock already. Next comes the priority."
+      ],
       "see": { "type": "title", "big": "Clock, latency, priority", "small": "Next: QoS for sound" }
     }
   ],

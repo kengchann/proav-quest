@@ -16,9 +16,9 @@
   "scenes": [
     {
       "say": [
-        "On Monday, you fix a black screen. Everybody is happy.",
-        "On Tuesday, the same screen is black again. Nobody touched it.",
-        "What happened during the night?"
+        "King: On Monday, I fixed a black screen. Everybody was happy.",
+        "King: On Tuesday, the same screen is black again. And nobody touched it!",
+        "Let me guess. So what happened during the night?"
       ],
       "see": { "type": "title", "big": "The fix that went away", "small": "Saving, backups, change control" }
     },
@@ -41,7 +41,8 @@
     {
       "say": [
         "So that was the night. The power failed for a moment, and the switch started with its old file.",
-        "The fix was good. But nobody saved it.",
+        "King: But my fix was good!",
+        "It was. But nobody saved it.",
         "The command is write memory. It copies the running configuration into the file."
       ],
       "see": {
@@ -50,12 +51,12 @@
           { "id": "a", "kind": "switch", "x": 170, "y": 210, "label": "Running" },
           { "id": "b", "kind": "server", "x": 630, "y": 210, "label": "Startup" }
         ],
-        "links": [{ "a": "a", "b": "b", "at": 3 }],
-        "flows": [{ "path": ["a", "b"], "text": "write memory", "at": 3 }],
+        "links": [{ "a": "a", "b": "b", "at": 4 }],
+        "flows": [{ "path": ["a", "b"], "text": "write memory", "at": 4 }],
         "notes": [
           { "x": 170, "y": 120, "text": "new settings", "at": 1, "tone": "reply" },
-          { "x": 630, "y": 120, "text": "old settings", "at": 1, "to": 2, "tone": "ask" },
-          { "x": 630, "y": 120, "text": "new settings", "at": 3, "tone": "reply" }
+          { "x": 630, "y": 120, "text": "old settings", "at": 1, "to": 3, "tone": "ask" },
+          { "x": 630, "y": 120, "text": "new settings", "at": 4, "tone": "reply" }
         ]
       }
     },
@@ -63,12 +64,13 @@
       "say": [
         "Now you want to change something. First, make a backup: a copy of a state that worked.",
         "You can keep one on the switch, as the backup configuration.",
-        "But if the switch itself breaks, that copy is gone too. So put a second one on a laptop or a server, with the date in its name."
+        "King: Then I'm safe.",
+        "Only half. If the switch itself breaks, that copy is gone too. So put a second one on a laptop or a server, with the date in its name."
       ],
       "see": {
         "type": "points",
         "title": "Two places for a backup",
-        "items": [{ "at": 2, "term": "On the switch", "text": "fast to use" }, { "at": 3, "term": "On a server", "text": "survives a broken switch" }]
+        "items": [{ "at": 2, "term": "On the switch", "text": "fast to use" }, { "at": 4, "term": "On a server", "text": "survives a broken switch" }]
       }
     },
     {
@@ -89,7 +91,9 @@
     },
     {
       "say": [
-        "Large companies have a whole process for this. They call it change control. You need only four questions.",
+        "Large companies have a whole process for this. They call it change control.",
+        "King: Oh no. Forms, and meetings.",
+        "You need only four questions.",
         "Why do we change this? When? How do we test it? And how do we go back?",
         "If you cannot answer the last one, you are not ready."
       ],
@@ -97,10 +101,10 @@
         "type": "points",
         "title": "Four questions before a change",
         "items": [
-          { "at": 2, "term": "Why?", "text": "the reason" },
-          { "at": 2, "term": "When?", "text": "with enough time after it" },
-          { "at": 2, "term": "What is the test?", "text": "the picture, not the command" },
-          { "at": 3, "term": "How do we go back?", "text": "the rollback" }
+          { "at": 4, "term": "Why?", "text": "the reason" },
+          { "at": 4, "term": "When?", "text": "with enough time after it" },
+          { "at": 4, "term": "What is the test?", "text": "the picture, not the command" },
+          { "at": 5, "term": "How do we go back?", "text": "the rollback" }
         ]
       }
     },
@@ -108,7 +112,8 @@
       "say": [
         "There is also a time when the answer is simply no. It is called a change freeze.",
         "After the last test, nobody changes anything until the show is over. Not even something small.",
-        "Friday evening is also a bad moment. If it goes wrong, nobody is there."
+        "King: And Friday evening, just before I go home?",
+        "Also a bad moment. If it goes wrong, nobody is there."
       ],
       "see": {
         "type": "table",
@@ -116,8 +121,8 @@
         "head": ["Moment", "Good?"],
         "rows": [
           { "at": 2, "cells": ["After the last test", "no"], "tone": "ask" },
-          { "at": 3, "cells": ["Friday evening", "no"], "tone": "ask" },
-          { "at": 3, "cells": ["A quiet morning, with time to test", "yes"], "tone": "reply" }
+          { "at": 4, "cells": ["Friday evening", "no"], "tone": "ask" },
+          { "at": 4, "cells": ["A quiet morning, with time to test", "yes"], "tone": "reply" }
         ]
       }
     },
@@ -125,7 +130,8 @@
       "say": [
         "And if somebody changed something anyway? Compare the running configuration with the startup configuration, or with your backup.",
         "The difference is your list of suspects. It is usually short.",
-        "Change, test, save. And always know the way back."
+        "King: Change, test, save. And always know the way back.",
+        "I could not say it better."
       ],
       "see": {
         "type": "points",
