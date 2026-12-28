@@ -1,0 +1,59 @@
+{
+  "mission": 902,
+  "title": "A way back",
+  "scenes": [
+    {
+      "say": "Before you change something, make sure that you can go back. That is the first rule of change control.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "Before a change",
+          "items": [
+            { "term": "Check", "text": "Is all that works also saved?" },
+            { "term": "Backup", "text": "Keep a copy of that state" },
+            { "term": "Plan", "text": "How do I go back?" }
+          ]
+        }
+      }
+    },
+    {
+      "say": "The switch can keep a second file, called backup-config. You copy the startup configuration into it.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "server", "x": 200, "y": 210, "label": "startup-config" },
+            { "id": "b", "kind": "server", "x": 600, "y": 210, "label": "backup-config" }
+          ],
+          "links": [{ "a": "a", "b": "b" }],
+          "flows": [{ "path": ["a", "b"], "text": "copy" }]
+        }
+      },
+      "try": "copy nvram:startup-config nvram:backup-config"
+    },
+    {
+      "say": "Notice where the copy comes from: the saved file, not the running configuration. So save first. If you do not, the backup is old before you even begin.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Order", "Result"],
+          "rows": [
+            { "cells": ["save, copy, change", "you can go back"], "tone": "reply" },
+            { "cells": ["copy, save, change", "an old backup"], "tone": "ask" },
+            { "cells": ["change, save, copy", "no way back"], "tone": "ask" }
+          ]
+        }
+      },
+      "try": "changes"
+    }
+  ],
+  "quiz": {
+    "q": "What does the backup file on the switch get?",
+    "options": ["The saved startup configuration", "The running configuration", "Both of them"],
+    "answer": 0,
+    "why": "The command copies startup-config. Anything that you did not save first is missing in the backup."
+  }
+}

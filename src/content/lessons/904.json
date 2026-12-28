@@ -1,0 +1,61 @@
+{
+  "mission": 904,
+  "title": "Give the port a job",
+  "scenes": [
+    {
+      "say": "A video port needs the right VLAN, the right PVID, IGMP snooping, and more. Six ports by hand means a lot of typing, and a lot of chances for a mistake.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["By hand", "With a profile"],
+          "rows": [
+            { "cells": ["vlan pvid 20", "Video"] },
+            { "cells": ["vlan participation include 20", ""] },
+            { "cells": ["vlan participation exclude 1", ""] },
+            { "cells": ["set igmp 20", ""] }
+          ]
+        }
+      }
+    },
+    {
+      "say": "A network profile puts all these settings under one name. You choose the ports, and you say what they are for.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "p", "kind": "server", "x": 140, "y": 210, "label": "Profile Video" },
+            { "id": "s", "kind": "switch", "x": 400, "y": 210, "label": "Switch" },
+            { "id": "a", "kind": "display", "x": 660, "y": 100, "label": "Port 0/1" },
+            { "id": "b", "kind": "display", "x": 660, "y": 320, "label": "Port 0/2" }
+          ],
+          "links": [{ "a": "p", "b": "s" }, { "a": "s", "b": "a" }, { "a": "s", "b": "b" }],
+          "flows": [{ "path": ["p", "s", "a"], "text": "VLAN 20" }, { "path": ["p", "s", "b"], "text": "VLAN 20" }]
+        }
+      },
+      "try": "profile Video 0/1-0/4"
+    },
+    {
+      "say": "Leave out one kind of port: the link to another switch. It carries many VLANs. With a profile for one device, it would carry only one.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Port", "What it needs"],
+          "rows": [
+            { "cells": ["to a display", "one VLAN: a profile"], "tone": "reply" },
+            { "cells": ["to a touch panel", "one VLAN: a profile"], "tone": "reply" },
+            { "cells": ["to another switch", "all VLANs, tagged"], "tone": "ask" }
+          ]
+        }
+      }
+    }
+  ],
+  "quiz": {
+    "q": "You apply the profile Video to the port that leads to the other switch. What can happen?",
+    "options": ["The link gets faster", "Nothing", "The other VLANs, and maybe your own access, stop there"],
+    "answer": 2,
+    "why": "That link carries several VLANs. A profile for a video device leaves only the video VLAN on it."
+  }
+}

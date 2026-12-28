@@ -55,6 +55,12 @@ Nothing here has been tried on a real switch. When you try something, write down
 | 44 | A device with a smaller need may still start when a bigger one did not fit (805, 806) | Not in the manual |
 | 45 | `show poe port info` shows Other Fault and Power Denied for a port without enough power (805, 806) | Only "Power Denied Counter" is in the example (p. 1484). The words in the table are a guess |
 | 46 | The names Critical, High and Medium in `show poe port configuration` | Only "Low" is in the example (p. 1482) |
+| 47 | The lines of `show logging buffered`: severity, time, name and text, such as "Link Down: 0/4" (905) | The manual gives only the names of the heading fields (p. 305). The layout of a line, the texts and the severity 5 for a link change are a guess |
+| 48 | `write memory` answers "Configuration Saved!" and asks nothing. `reload` and `copy` also ask nothing (901, 902, 906) | A real switch asks for a confirmation, except with `write memory confirm` (p. 331). The text of the answer is not in the manual |
+| 49 | The backup of a switch is a file, and it counts only after it is copied to startup-config and the switch restarts (902, 906) | The copies are in the table (p. 316, 317). `reload` "uses the stored configuration" (p. 331) |
+| 50 | The order of the lines in `show running-config` | From the example (p. 289), but the game shows fewer lines, and only settings that it knows |
+| 51 | The control page, the profiles Video and Control and what they set (904, 906) are made for this game | The CLI manual has no command for network profiles. That the AV web page has templates with ports, VLAN and name is in the [Dante guide](https://www.downloads.netgear.com/files/GDC/Managed_Switches/Documents/Configuring-Dante.pdf). Which settings each template writes is not confirmed |
+| 52 | A community `public` with write access on the switch (905) | Made up for the story. It is not said to be a default |
 
 Some settings are **on by default** on a real switch, and the missions say that they are off: IGMP Plus (p. 778), fast leave auto-assignment (p. 771), Auto-Trunk (p. 539), Auto-LAG (p. 669), proxy ARP (p. 920, mission 502), broadcast storm control (p. 655) and the PTP transparent clock (p. 594, missions 602, 603 and 606). With them on, several of these faults would not happen in the first place.
 
@@ -203,6 +209,7 @@ These are choices, not claims about the switch. Later missions rely on them.
 | NDI: sending | One unicast copy for each receiver, at a fixed bit rate, or one multicast stream. The game does not simulate the return traffic, such as tally and control | 803, 804, 806 |
 | `ndi` and `setndi` | Commands of the game. On real devices, these settings are in the app or on the web page of the device | 803, 804, 806 |
 | Untagged frames from a device | They enter the port's PVID, but only if the port is a member of that VLAN | 202, 306 |
+| Restart | Takes 90 seconds, and all ports of the switch are down in that time. A real switch usually takes longer. The log in memory starts empty | 901 to 906 |
 
 ## 5. Wording that is the game's own
 
@@ -246,6 +253,7 @@ Not settled:
   - PoE standards, 15.4, 30, 60 and 90 W at the switch: [NETGEAR](https://kb.netgear.com/209/What-is-PoE-Power-over-Ethernet).
   - The budgets of 110 W and 65 W in the missions are made up. They are not the values of a real model.
   - Not from a source: planning a link to about three quarters. It is a common habit.
+- **Change control, profiles and monitoring lectures.** Severities 0 to 7, port 514 and the default severity 2 for a logging host are in the manual (p. 297, 300). SNMP trap port 162 is there too (p. 165). Checked on the web in December 2026: severities in [RFC 5424](https://datatracker.ietf.org/doc/html/rfc5424), profile templates in [NETGEAR's overview](https://kb.netgear.com/000070430/Overview-of-preconfigured-AV-profile-templates). Polling, traps, SNMP version 3 and the advice about change control come from general knowledge.
 - **Default type of a new LAG.** Page 683 says in its text that a new port-channel is static, and lists "Default: Disabled" for static mode right below. The lecture only says to check the type.
 - **General facts** (how STP, RSTP, LACP, OSPF, NAT, QoS and Wi-Fi work) come from general knowledge. STP timers, RSTP port states, one flow per LAG member, DSCP and CoS ranges, longest prefix match and the 2.4 GHz channels were also checked against vendor documentation. The rest was not.
 - **Recovery time of RSTP** ("often less than a second, up to a few seconds") depends on the network.

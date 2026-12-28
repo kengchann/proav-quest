@@ -1,0 +1,217 @@
+{
+  "id": 906,
+  "rev": 1,
+  "chapter": "control-room",
+  "title": "The Friday change",
+  "xp": 200,
+  "boss": true,
+  "story": [
+    "Saturday, 08:10. The conference starts at 09:00, and the whole wall is dark. \"It was only a small clean-up,\" says the message from Friday evening. \"All saved. Have a nice weekend!\"",
+    "All saved. So a restart alone does not help you this time.",
+    "But on Wednesday, before the job began, somebody careful made a backup on each switch. On Thursday, PANEL-2 came to port 0/7 of WALL-SW2. It has no settings yet."
+  ],
+  "facts": [
+    "DEC-1 to DEC-4 are on ports 0/1 to 0/4 of WALL-SW2, and PANEL-1 is on 0/5. Port 0/10 is the link to FOH-SW1.",
+    "FOH-SW1 was not changed on Friday.",
+    "The backup of WALL-SW2 is from Wednesday, when everything worked. Read it before you use it.",
+    "PANEL-2 on port 0/7 needs the profile Control.",
+    "The monitoring server is 10.10.0.50, on FOH-SW1. It wants the messages of both switches, from severity 0 to 5. FOH-SW1 already sends them.",
+    "The control page shows both switches."
+  ],
+  "setup": {
+    "clock": "08:10",
+    "profiles": [
+      {
+        "name": "Video",
+        "vlan": 20,
+        "about": "For encoders and displays: VLAN 20, IGMP snooping, querier and fast leave",
+        "video": {
+          "snooping": true,
+          "fastLeave": true,
+          "membership": 260,
+          "maxResponse": 120,
+          "mrouterExpiry": 0,
+          "reportSuppression": false,
+          "reportFlood": false,
+          "excludeMrouter": false,
+          "plus": false
+        }
+      },
+      { "name": "Control", "vlan": 10, "about": "For touch panels and controllers: VLAN 10" }
+    ],
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Control", "20": "AV-Video" },
+        "access": { "20": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": true,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20] }
+        },
+        "portConfig": { "0/10": { "member": [1, 10, 20], "tagged": [10, 20], "desc": "Link to the other switch" } },
+        "mon": { "syslog": true, "hosts": [{ "ip": "10.10.0.50", "port": 514, "sev": 5 }] },
+        "files": { "startup": {  }, "backup": {  } },
+        "log": [{ "time": "Fri 18:47", "sev": 5, "text": "Link Up: 0/10" }]
+      },
+      {
+        "name": "WALL-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Control", "20": "AV-Video" },
+        "access": { "10": ["0/1-0/5"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "igmp": { "global": true, "vlans": {  }, "querier": { "global": false, "address": "0.0.0.0", "interval": 60, "vlans": [] } },
+        "portConfig": { "0/10": { "member": [1, 10], "tagged": [10], "desc": "cleaned up" } },
+        "files": {
+          "startup": {  },
+          "backup": {
+            "access": { "10": ["0/5"], "20": ["0/1-0/4"] },
+            "portConfig": { "0/10": { "member": [1, 10, 20], "tagged": [10, 20], "desc": "Link to the other switch" } },
+            "igmp": {
+              "global": true,
+              "vlans": {
+                "20": {
+                  "snooping": true,
+                  "fastLeave": true,
+                  "membership": 260,
+                  "maxResponse": 120,
+                  "mrouterExpiry": 0,
+                  "reportSuppression": false,
+                  "reportFlood": false,
+                  "excludeMrouter": false,
+                  "plus": false
+                }
+              },
+              "querier": { "global": false, "address": "0.0.0.0", "interval": 60, "vlans": [] }
+            }
+          }
+        },
+        "log": [{ "time": "Fri 18:49", "sev": 5, "text": "The switch has started." }]
+      }
+    ],
+    "links": [{ "a": ["FOH-SW1", "0/10"], "b": ["WALL-SW2", "0/10"] }],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:90:00:00:20:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 200 }]
+      },
+      {
+        "name": "ENC-2",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/2",
+        "ip": "10.20.0.12",
+        "mac": "02:90:00:00:20:12",
+        "sends": [{ "group": "239.1.1.2", "mbps": 200 }]
+      },
+      {
+        "name": "MON-SRV",
+        "kind": "server",
+        "sw": "FOH-SW1",
+        "port": "0/9",
+        "ip": "10.10.0.50",
+        "mac": "02:90:00:00:10:50",
+        "screen": "Monitoring server"
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "WALL-SW2",
+        "port": "0/1",
+        "ip": "10.20.0.21",
+        "mac": "02:90:00:00:20:21",
+        "wants": "239.1.1.1",
+        "screen": "Wall 1"
+      },
+      {
+        "name": "DEC-2",
+        "kind": "decoder",
+        "sw": "WALL-SW2",
+        "port": "0/2",
+        "ip": "10.20.0.22",
+        "mac": "02:90:00:00:20:22",
+        "wants": "239.1.1.2",
+        "screen": "Wall 2"
+      },
+      {
+        "name": "DEC-3",
+        "kind": "decoder",
+        "sw": "WALL-SW2",
+        "port": "0/3",
+        "ip": "10.20.0.23",
+        "mac": "02:90:00:00:20:23",
+        "wants": "239.1.1.1",
+        "screen": "Wall 3"
+      },
+      {
+        "name": "DEC-4",
+        "kind": "decoder",
+        "sw": "WALL-SW2",
+        "port": "0/4",
+        "ip": "10.20.0.24",
+        "mac": "02:90:00:00:20:24",
+        "wants": "239.1.1.2",
+        "screen": "Wall 4"
+      },
+      { "name": "PANEL-1", "kind": "panel", "sw": "WALL-SW2", "port": "0/5", "ip": "10.10.0.31", "mac": "02:90:00:00:10:31", "screen": "Stage panel" },
+      { "name": "PANEL-2", "kind": "panel", "sw": "WALL-SW2", "port": "0/7", "ip": "10.10.0.32", "mac": "02:90:00:00:10:32", "screen": "Bar panel" }
+    ]
+  },
+  "goals": [
+    { "type": "held", "text": "All four displays play for 5 minutes without a break", "minutes": 5 },
+    { "type": "profiled", "text": "Both panels have the profile Control", "sw": "WALL-SW2", "ports": ["0/5", "0/7"], "profile": "Control" },
+    {
+      "type": "syslog",
+      "text": "Both switches send severity 0 to 5 to the monitoring server",
+      "switches": ["FOH-SW1", "WALL-SW2"],
+      "ip": "10.10.0.50",
+      "severity": 5
+    },
+    { "type": "saved", "text": "Everything on WALL-SW2 is saved", "sw": "WALL-SW2" }
+  ],
+  "commands": [
+    "connect WALL-SW2",
+    "enable",
+    "changes",
+    "show backup-config",
+    "write memory",
+    "copy nvram:backup-config nvram:startup-config",
+    "reload",
+    "profile Control 0/7",
+    "wait 5m"
+  ],
+  "hints": [
+    "On WALL-SW2, compare `show running-config` with `show backup-config`. The displays and the link to FOH-SW1 lost VLAN 20 on Friday.",
+    "The wall is dark anyway, so a restart costs nothing now. Copy the backup over the startup configuration, and restart. Then add what is newer than Wednesday: the profile on port 0/7, and the log.",
+    "`connect WALL-SW2`, `enable`, `copy nvram:backup-config nvram:startup-config`, `reload`, `profile Control 0/7`, `enable`, `configure`, `logging host 10.10.0.50 ipv4 514 5`, `logging syslog`, `exit`, `write memory`, `wait 5m`."
+  ],
+  "debrief": [
+    "The backup saved the morning. You could also repair each port by hand, and with six ports that is possible. With sixty ports and fifty minutes, it is not.",
+    "But a backup is a photo of one day. Everything newer is not in it. So you asked what came after Wednesday, and added it: one panel, and the log.",
+    "What would have prevented this? No changes just before an event. A second person who knows about the change. A test after it: not \"the command worked\", but \"the wall plays\". And a written way back. This is what people mean by change control."
+  ],
+  "askCustomer": ["What was the last change, when was it, and who tested it afterwards?", "What was added after the date of the backup?"]
+}

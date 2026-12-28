@@ -1,10 +1,10 @@
 {
   "id": 14,
-  "order": 36,
+  "order": 39,
   "part": "Part 3: From networks to ProAV",
   "title": "Troubleshooting with the OSI model",
   "about": "One method for every fault: start at the bottom.",
-  "before": [103, 305, 306, 506, 606, 706, 806],
+  "before": [103, 305, 306, 506, 606, 706, 806, 906],
   "terms": [
     ["Bottom-up", "Troubleshooting from layer 1 towards layer 7."],
     ["Symptom", "What people see, such as a black screen."],

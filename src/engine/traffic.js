@@ -52,6 +52,8 @@ function settle(lab) {
     // The path changed: what was learned from other switches is wrong now, and every display is asked again at once.
     if (r.moved) { lab.memberships = lab.memberships.filter(m => endpointsAt(lab, m.sw, m.port).length); lab.endpoints.forEach(ep => report(lab, ep)); }
   }
+  // A switch that has started again: every device behind it asks for its video.
+  for (const sw of Object.values(lab.switches)) if (sw.back && sw.back <= lab.now) { sw.back = 0; lab.nextQuery = null; lab.endpoints.forEach(ep => report(lab, ep)); }
   if (!lab.booted) { lab.booted = true; lab.endpoints.forEach(ep => report(lab, ep)); }
   const now = activeQueriers(lab), fresh = now.filter(k => !lab.queriers.includes(k));
   lab.queriers = now;
@@ -138,7 +140,7 @@ export function simulate(before, seconds = 0) {
   };
   look();
   while (lab.now < end) {
-    lab.now = Math.min(end, lab.nextQuery ?? Infinity, ...lab.memberships.map(m => m.expires), ...lab.links.filter(l => l.from > lab.now).map(l => l.from), ...lab.endpoints.filter(e => e.heal > lab.now).map(e => e.heal), ...lab.endpoints.filter(e => e.power && e.power.at > lab.now).map(e => e.power.at));
+    lab.now = Math.min(end, lab.nextQuery ?? Infinity, ...Object.values(lab.switches).map(s => s.back).filter(t => t > lab.now), ...lab.memberships.map(m => m.expires), ...lab.links.filter(l => l.from > lab.now).map(l => l.from), ...lab.endpoints.filter(e => e.heal > lab.now).map(e => e.heal), ...lab.endpoints.filter(e => e.power && e.power.at > lab.now).map(e => e.power.at));
     look();
   }
   return { lab, events, ...result };

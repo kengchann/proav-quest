@@ -1,0 +1,74 @@
+{
+  "mission": 901,
+  "title": "Two configurations",
+  "scenes": [
+    {
+      "say": "A switch has two lists of settings. The running configuration works right now. The startup configuration is a file, and the switch reads it when it starts.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Name", "Where it is", "After a power cut"],
+          "rows": [
+            { "cells": ["running-config", "in memory", "gone"], "tone": "ask" },
+            { "cells": ["startup-config", "saved file", "still there"], "tone": "reply" }
+          ]
+        }
+      },
+      "try": "show running-config"
+    },
+    {
+      "say": "Each command that you type changes only the running configuration. It works at once, so it looks finished. It is not.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "A fix has three steps",
+          "items": [
+            { "term": "1. Change", "text": "it works at once" },
+            { "term": "2. Test", "text": "look at the picture" },
+            { "term": "3. Save", "text": "write memory" }
+          ]
+        }
+      }
+    },
+    {
+      "say": "The command is write memory. It copies the running configuration over the startup configuration.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "server", "x": 200, "y": 210, "label": "running-config" },
+            { "id": "b", "kind": "server", "x": 600, "y": 210, "label": "startup-config" }
+          ],
+          "links": [{ "a": "a", "b": "b" }],
+          "flows": [{ "path": ["a", "b"], "text": "write memory" }]
+        }
+      },
+      "try": "write memory"
+    },
+    {
+      "say": "A restart is the proof. But it stops everything on that switch for a minute or more. So choose the moment well.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "The command reload",
+          "items": [
+            { "term": "It does", "text": "restart the switch" },
+            { "term": "It loses", "text": "all that is not saved" },
+            { "term": "Not now", "text": "during a show" }
+          ]
+        }
+      },
+      "try": "reload"
+    }
+  ],
+  "quiz": {
+    "q": "You fix a port, and the picture is back. Then the power fails for a minute. What happens to your fix?",
+    "options": ["It stays, because the picture was good", "It is gone, unless you saved it", "The switch asks you about it"],
+    "answer": 1,
+    "why": "The fix was in the running configuration. The switch starts with the startup configuration, so only saved settings come back."
+  }
+}

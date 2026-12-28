@@ -1,0 +1,161 @@
+{
+  "id": 37,
+  "order": 36,
+  "part": "Part 3: From networks to ProAV",
+  "title": "Saving, backups and change control",
+  "about": "Why a fix disappears overnight, and how to always have a way back.",
+  "before": [901, 902, 903, 906],
+  "terms": [
+    ["Running configuration", "The settings that work right now. They are in memory, and a restart loses them."],
+    ["Startup configuration", "The saved settings. The switch reads them when it starts."],
+    ["Backup", "A copy of a state that worked, so that you can go back."],
+    ["Rollback", "Going back to an earlier state."],
+    ["Change control", "A change has a reason, a time, a test and a way back."],
+    ["Change freeze", "A time when nobody may change anything."]
+  ],
+  "scenes": [
+    {
+      "say": [
+        "On Monday, you fix a black screen. Everybody is happy.",
+        "On Tuesday, the same screen is black again. Nobody touched it.",
+        "What happened during the night?"
+      ],
+      "see": { "type": "title", "big": "The fix that went away", "small": "Saving, backups, change control" }
+    },
+    {
+      "say": [
+        "A switch has two lists of settings. The first one is the running configuration. It works right now, but it is only in memory.",
+        "The second one is the startup configuration. It is a file on the switch.",
+        "When the switch starts, it reads the file. It knows nothing about the old memory."
+      ],
+      "see": {
+        "type": "table",
+        "title": "One switch, two lists",
+        "head": ["Name", "Where", "After a restart"],
+        "rows": [
+          { "at": 1, "cells": ["Running configuration", "memory", "gone"], "tone": "ask" },
+          { "at": 2, "cells": ["Startup configuration", "file", "still there"], "tone": "reply" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "So that was the night. The power failed for a moment, and the switch started with its old file.",
+        "The fix was good. But nobody saved it.",
+        "The command is write memory. It copies the running configuration into the file."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "switch", "x": 170, "y": 210, "label": "Running" },
+          { "id": "b", "kind": "server", "x": 630, "y": 210, "label": "Startup" }
+        ],
+        "links": [{ "a": "a", "b": "b", "at": 3 }],
+        "flows": [{ "path": ["a", "b"], "text": "write memory", "at": 3 }],
+        "notes": [
+          { "x": 170, "y": 120, "text": "new settings", "at": 1, "tone": "reply" },
+          { "x": 630, "y": 120, "text": "old settings", "at": 1, "to": 2, "tone": "ask" },
+          { "x": 630, "y": 120, "text": "new settings", "at": 3, "tone": "reply" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Now you want to change something. First, make a backup: a copy of a state that worked.",
+        "You can keep one on the switch, as the backup configuration.",
+        "But if the switch itself breaks, that copy is gone too. So put a second one on a laptop or a server, with the date in its name."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Two places for a backup",
+        "items": [{ "at": 2, "term": "On the switch", "text": "fast to use" }, { "at": 3, "term": "On a server", "text": "survives a broken switch" }]
+      }
+    },
+    {
+      "say": [
+        "Going back is called a rollback. You copy the backup over the startup configuration, and you restart the switch.",
+        "Remember that a restart stops every device on that switch, often for some minutes.",
+        "And remember that the backup is a photo of one day. Everything that came later is missing."
+      ],
+      "see": {
+        "type": "points",
+        "title": "A rollback",
+        "items": [
+          { "at": 1, "term": "1. Copy", "text": "backup over startup" },
+          { "at": 1, "term": "2. Restart", "text": "the switch reads the old state" },
+          { "at": 3, "term": "3. Compare", "text": "what is newer than the backup?" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Large companies have a whole process for this. They call it change control. You need only four questions.",
+        "Why do we change this? When? How do we test it? And how do we go back?",
+        "If you cannot answer the last one, you are not ready."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Four questions before a change",
+        "items": [
+          { "at": 2, "term": "Why?", "text": "the reason" },
+          { "at": 2, "term": "When?", "text": "with enough time after it" },
+          { "at": 2, "term": "What is the test?", "text": "the picture, not the command" },
+          { "at": 3, "term": "How do we go back?", "text": "the rollback" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "There is also a time when the answer is simply no. It is called a change freeze.",
+        "After the last test, nobody changes anything until the show is over. Not even something small.",
+        "Friday evening is also a bad moment. If it goes wrong, nobody is there."
+      ],
+      "see": {
+        "type": "table",
+        "title": "When to change something",
+        "head": ["Moment", "Good?"],
+        "rows": [
+          { "at": 2, "cells": ["After the last test", "no"], "tone": "ask" },
+          { "at": 3, "cells": ["Friday evening", "no"], "tone": "ask" },
+          { "at": 3, "cells": ["A quiet morning, with time to test", "yes"], "tone": "reply" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "And if somebody changed something anyway? Compare the running configuration with the startup configuration, or with your backup.",
+        "The difference is your list of suspects. It is usually short.",
+        "Change, test, save. And always know the way back."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Remember",
+        "items": [
+          { "at": 1, "term": "Compare", "text": "what is different?" },
+          { "at": 3, "term": "Change, test, save", "text": "in this order" },
+          { "at": 3, "term": "Way back", "text": "before you begin" }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "A fix worked, and after a power cut it is gone. Why?",
+      "options": ["The switch is broken", "It was only in the running configuration", "The cable was moved"],
+      "answer": 1,
+      "why": "A switch starts with its startup configuration. A change that nobody saved is lost."
+    },
+    {
+      "q": "What do you do before a change?",
+      "options": ["Restart the switch", "Update the software", "Save the good state and make a backup"],
+      "answer": 2,
+      "why": "Then you have a way back. If the good state was never saved, the backup would be old."
+    },
+    {
+      "q": "The backup is from Monday, and today is Friday. What is missing in it?",
+      "options": ["Everything that was added since Monday", "Nothing", "The names of the ports"],
+      "answer": 0,
+      "why": "A backup is a photo of one day. After a rollback, you must add the newer settings again."
+    }
+  ]
+}

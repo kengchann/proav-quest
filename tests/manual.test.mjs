@@ -62,6 +62,14 @@ for (const [line, modes, page] of [
 // Chapter 6: PTP.
 for (const [line, modes, page] of [['ptp clock e2e-transparent', ['config', 'if'], 594], ['no ptp clock e2e-transparent', ['config', 'if'], 595], ['show ptp clock e2e-transparent', DEEP, 595]]) test('manual p. ' + page + ': ' + line, () => assert.deepEqual(worksAt(601, line), modes));
 
+// Chapter 9: configuration files, logs and SNMP.
+for (const [line, modes, page] of [
+  ['show running-config', ['priv'], 286], ['show running-config interface 0/1', ['priv'], 288], ['show startup-config', ['priv'], 288], ['write memory', ['priv'], 331], ['write memory confirm', ['priv'], 331], ['reload', ['priv'], 331],
+  ['copy system:running-config nvram:startup-config', ['priv'], 317], ['copy nvram:startup-config nvram:backup-config', ['priv'], 317],
+  ['logging syslog', ['config'], 301], ['logging host 10.10.0.50 ipv4', ['config'], 300], ['logging host 10.10.0.50 ipv4 514 5', ['config'], 300], ['show logging', ['priv'], 303], ['show logging buffered', ['priv'], 305], ['show logging hosts', ['priv'], 305],
+  ['snmp-server community meridian-ro ro', ['config'], 163], ['no snmp-server community public', ['config'], 164], ['snmp-server host 10.10.0.50 traps version 2 meridian-ro', ['config'], 165], ['no snmp-server host 10.10.0.50 traps version 2', ['config'], 165], ['show snmp', ['priv'], 178]
+]) test('manual p. ' + page + ': ' + line, () => assert.deepEqual(worksAt(905, line), modes));
+
 test('PoE commands say so when a switch gives no power', () => { for (const l of ['show poe port info all', 'show poe port info 0/1']) assert.match(errorOf(begin(mission(101)), l), /does not give power/); });
 
 test('manual p. 327: ping works at the > and # prompts', () => {

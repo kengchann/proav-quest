@@ -1,0 +1,111 @@
+{
+  "id": 901,
+  "rev": 1,
+  "chapter": "control-room",
+  "title": "The fix that went away",
+  "xp": 100,
+  "story": [
+    "07:30. \"We had this problem yesterday,\" says the owner of the Grand Meridian. \"Your colleague fixed it in five minutes. Now it is back.\"",
+    "The stage display works. The balcony display is black, exactly like yesterday.",
+    "Last night there was a power cut. It lasted for one minute."
+  ],
+  "facts": [
+    "All video of this hall is in VLAN 20. ENC-1 is on port 0/1, DEC-1 on port 0/5, and DEC-2 on port 0/6.",
+    "A switch has two configurations. running-config works right now. startup-config is saved, and the switch reads it when it starts.",
+    "`write memory` copies the first one over the second one. `reload` restarts the switch.",
+    "A display asks for its picture again within a minute. So after a change, use `wait 1m`.",
+    "A real switch asks if you are sure before it saves or restarts. This one does it at once."
+  ],
+  "setup": {
+    "clock": "07:30",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Control", "20": "AV-Video" },
+        "access": { "10": ["0/6"], "20": ["0/1-0/5"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": true,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20] }
+        },
+        "files": { "startup": {  } },
+        "log": [{ "time": "02:14:40", "sev": 5, "text": "The switch has started." }]
+      }
+    ],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:90:00:00:20:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 200 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "FOH-SW1",
+        "port": "0/5",
+        "ip": "10.20.0.21",
+        "mac": "02:90:00:00:20:21",
+        "wants": "239.1.1.1",
+        "screen": "Stage"
+      },
+      {
+        "name": "DEC-2",
+        "kind": "decoder",
+        "sw": "FOH-SW1",
+        "port": "0/6",
+        "ip": "10.20.0.22",
+        "mac": "02:90:00:00:20:22",
+        "wants": "239.1.1.1",
+        "screen": "Balcony"
+      }
+    ]
+  },
+  "goals": [
+    { "type": "clean", "text": "Both displays play" },
+    { "type": "saved", "text": "The working configuration is saved", "sw": "FOH-SW1" },
+    { "type": "restarted", "text": "The switch has restarted, and both displays still play", "sw": "FOH-SW1" }
+  ],
+  "commands": [
+    "streams",
+    "enable",
+    "show vlan port all",
+    "show running-config",
+    "show startup-config",
+    "write memory",
+    "configure",
+    "interface 0/6",
+    "vlan participation include 20",
+    "wait 1m"
+  ],
+  "hints": [
+    "Start with the port of the black display. `show vlan port all` shows the VLAN of each port. Compare 0/5 and 0/6.",
+    "Port 0/6 must use VLAN 20, as a member and as its PVID, and leave VLAN 10. When the picture is back, you are only half done: save it. The command is in What you know.",
+    "`enable`, `configure`, `interface 0/6`, `vlan participation include 20`, `vlan pvid 20`, `vlan participation exclude 10`, `exit`, `exit`, `wait 1m`, `write memory`, `reload`."
+  ],
+  "debrief": [
+    "Yesterday's fix was right. It was only in the running configuration, and nobody saved it. The power cut restarted the switch, and the switch went back to its last saved settings.",
+    "So a fix has three steps: change it, test it, save it. Saving is the step that people forget, because everything already works.",
+    "You then proved it with a restart. Do that before the show or after it, never during it: every device on the switch goes dark until it has started again."
+  ],
+  "askCustomer": ["Did anything lose power or restart since it last worked?", "After the last change, did somebody save the configuration?"]
+}

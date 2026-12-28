@@ -1,0 +1,156 @@
+{
+  "id": 38,
+  "order": 37,
+  "part": "Part 3: From networks to ProAV",
+  "title": "Network profiles: give each port a job",
+  "about": "Many settings under one name, and what is really inside.",
+  "before": [904, 906],
+  "terms": [
+    ["Network profile", "A set of port settings with a name, such as Video or Dante."],
+    ["Template", "A profile that the maker of the switch prepared. You add the VLAN and the ports."],
+    ["Web interface", "The pages of the switch that you open in a browser."],
+    ["Uplink", "The link to another switch. It carries many VLANs."],
+    ["Consistency", "All ports with the same job have the same settings."]
+  ],
+  "scenes": [
+    {
+      "say": [
+        "Imagine forty ports for video. Each one needs a VLAN, a PVID, and some more settings.",
+        "That is hundreds of commands. And one typing mistake is enough for one black screen.",
+        "There is a better way: network profiles."
+      ],
+      "see": { "type": "title", "big": "Network profiles", "small": "Give each port a job" }
+    },
+    {
+      "say": [
+        "A network profile is a set of port settings with a name.",
+        "You do not say: VLAN 20, untagged, PVID 20, snooping on. You say: this port is for video.",
+        "The switch then writes all the settings for you."
+      ],
+      "see": {
+        "type": "table",
+        "title": "The same thing, said in two ways",
+        "head": ["You say", "The switch sets"],
+        "rows": [
+          { "at": 2, "cells": ["This port is for video", "VLAN and PVID"], "tone": "reply" },
+          { "at": 3, "cells": ["", "IGMP snooping"] },
+          { "at": 3, "cells": ["", "the querier"] }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Switches made for AV often have templates in their web interface. A template is a profile that the maker prepared.",
+        "There are templates for sound with Dante, for NDI, and for other kinds of video.",
+        "You choose a template, you type a VLAN number, you tap the ports, and you apply it."
+      ],
+      "see": {
+        "type": "points",
+        "title": "How you use a template",
+        "items": [
+          { "at": 3, "term": "1. Template", "text": "for example, sound with Dante" },
+          { "at": 3, "term": "2. VLAN", "text": "its number and its name" },
+          { "at": 3, "term": "3. Ports", "text": "only the ports with this job" },
+          { "at": 3, "term": "4. Apply", "text": "and save" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "What is inside a template for sound? Mostly things that you already know.",
+        "QoS, so that clock and sound go first. IGMP snooping, so that streams go only where they should.",
+        "For a real switch, read its manual, because the list is different from model to model."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Often inside",
+        "items": [
+          { "at": 2, "term": "QoS", "text": "clock and sound go first" },
+          { "at": 2, "term": "IGMP snooping", "text": "streams only where they are wanted" },
+          { "at": 1, "term": "VLAN", "text": "one network for this job" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Be careful with one kind of port: the uplink, the link to another switch.",
+        "It must carry all VLANs, with tags. A profile for one device leaves only one VLAN on it.",
+        "Then everything behind it goes dark, and maybe you lose your own access to the switch too."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "p", "kind": "laptop", "x": 110, "y": 210, "label": "You" },
+          { "id": "a", "kind": "switch", "x": 310, "y": 210, "label": "Switch 1" },
+          { "id": "b", "kind": "switch", "x": 550, "y": 210, "label": "Switch 2" },
+          { "id": "d", "kind": "display", "x": 700, "y": 90, "label": "Display" },
+          { "id": "s", "kind": "speaker", "x": 700, "y": 330, "label": "Speaker" }
+        ],
+        "links": [
+          { "a": "p", "b": "a" },
+          { "a": "a", "b": "b", "to": 2 },
+          { "a": "a", "b": "b", "at": 3, "off": true },
+          { "a": "b", "b": "d" },
+          { "a": "b", "b": "s" }
+        ],
+        "flows": [{ "path": ["a", "b", "d"], "text": "video", "at": 2 }, { "path": ["a", "b", "s"], "text": "sound", "at": 2, "tone": "reply" }],
+        "notes": [{ "x": 430, "y": 160, "text": "uplink", "at": 1, "tone": "ask" }]
+      }
+    },
+    {
+      "say": [
+        "The biggest advantage is not speed. It is consistency: all ports with the same job have the same settings.",
+        "If thirty-nine ports work and one does not, compare that one with the others.",
+        "Without profiles, each port can be a little different, and you must read them all."
+      ],
+      "see": {
+        "type": "table",
+        "title": "Which port is wrong?",
+        "head": ["Port", "Profile", "Works"],
+        "rows": [
+          { "at": 2, "cells": ["0/1", "Video", "yes"], "tone": "reply" },
+          { "at": 2, "cells": ["0/2", "Video", "yes"], "tone": "reply" },
+          { "at": 2, "cells": ["0/3", "none", "no"], "tone": "ask" },
+          { "at": 2, "cells": ["0/4", "Video", "yes"], "tone": "reply" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "A profile does not think for you. A wrong device on the right profile still does not work.",
+        "So keep a small plan: which port, which job, which profile. Write it also into the description of the port.",
+        "Then the next person does not have to guess. And that person may be you."
+      ],
+      "see": {
+        "type": "table",
+        "title": "A small plan",
+        "head": ["Port", "Job", "Profile"],
+        "rows": [
+          { "at": 2, "cells": ["0/1 to 0/4", "displays", "Video"] },
+          { "at": 2, "cells": ["0/5 to 0/6", "touch panels", "Control"] },
+          { "at": 2, "cells": ["0/10", "uplink", "none, all VLANs"], "tone": "data" }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "What is a network profile?",
+      "options": ["A photo of the network", "A set of port settings with a name", "A list of users"],
+      "answer": 1,
+      "why": "You choose the job of the port, and the switch writes the settings."
+    },
+    {
+      "q": "Which port should not get a profile for one device?",
+      "options": ["The port of a display", "The port of a touch panel", "The uplink to another switch"],
+      "answer": 2,
+      "why": "The uplink carries many VLANs. With such a profile, it would carry only one."
+    },
+    {
+      "q": "One of forty video ports does not work. How do profiles help you?",
+      "options": ["You see which port is different from the others", "They repair the port", "They restart the display"],
+      "answer": 0,
+      "why": "Ports with the same job should look the same. The one that is different is the first one to check."
+    }
+  ]
+}

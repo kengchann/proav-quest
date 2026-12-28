@@ -37,6 +37,7 @@ export function missionProblems(m, chapters) {
       for (const p of list.flatMap(expandPorts)) need(has(sw.name, p), sw.name + ': VLAN ' + id + ' uses port ' + p + ', which does not exist');
     }
   }
+  for (const p of s.profiles || []) need(isText(p.name) && !/\s/.test(p.name) && isText(p.about) && s.switches.every(x => p.vlan === 1 || (x.vlans || {})[p.vlan]), 'a profile needs a name of one word, "about", and a VLAN that every switch has');
   for (const e of s.endpoints) need(has(e.sw, e.port), e.name + ' is on ' + e.sw + ' port ' + e.port + ', which does not exist');
   for (const l of s.links || []) for (const x of [l.a, l.b]) need(has(...x), 'a link uses ' + x.join(' port ') + ', which does not exist');
   const names = s.endpoints.map(e => e.name);
@@ -62,7 +63,11 @@ export function missionProblems(m, chapters) {
     if (g.type === 'clock') for (const n of [...g.names, g.leader, ...(g.backup ? [g.backup] : [])]) need(ptp.includes(n), 'the clock goal names ' + n + ', which has no PTP clock');
     for (const x of g.ends || []) need(has(...x), 'the ' + g.type + ' goal uses ' + x.join(' port ') + ', which does not exist');
     for (const n of [...(g.between || []), ...(g.sw ? [g.sw] : [])]) need(s.switches.some(x => x.name === n), 'the ' + g.type + ' goal names switch ' + n + ', which does not exist');
-    for (const p of g.sw ? g.ports || [] : []) need(has(g.sw, p), 'the ' + g.type + ' goal uses ' + g.sw + ' port ' + p + ', which does not exist');
+    for (const p of g.sw ? Array.isArray(g.ports) ? g.ports : Object.keys(g.ports || {}) : []) need(has(g.sw, p), 'the ' + g.type + ' goal uses ' + g.sw + ' port ' + p + ', which does not exist');
+    const files = n => !!s.switches.find(x => x.name === n)?.files, reads = n => files(n) && !!s.switches.find(x => x.name === n).mgmt;
+    if (['saved', 'restarted', 'safe'].includes(g.type)) need(g.sw ? files(g.sw) : s.switches.every(x => files(x.name)), 'the ' + g.type + ' goal needs a switch with "files"');
+    if (g.type === 'profiled') need((s.profiles || []).some(p => p.name === g.profile), 'the profiled goal names profile ' + g.profile + ', which does not exist');
+    if (['syslog', 'snmp'].includes(g.type)) need((g.switches || [g.sw]).every(reads) && s.endpoints.some(e => e.ip === g.ip), 'the ' + g.type + ' goal needs switches with "files" and "mgmt", and a server with the address ' + g.ip);
     if (g.type === 'awake') need(s.endpoints.find(e => e.name === g.name)?.power?.at > 0, 'the awake goal needs a device with power.at and power.later');
     if (g.type === 'ping') need(!!s.switches.find(x => x.name === g.from)?.mgmt, 'the ping goal starts from ' + g.from + ', which has no mgmt address');
   }

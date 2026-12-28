@@ -1,0 +1,129 @@
+{
+  "id": 903,
+  "rev": 1,
+  "chapter": "control-room",
+  "title": "Who touched it?",
+  "xp": 110,
+  "story": [
+    "20:40, the interval. \"The left screen was fine in the first half,\" says the stage manager. \"Nobody touched anything.\"",
+    "Somebody always touched something. The house technician remembers now: \"I only cleaned up a bit. And I set up the new touch panel at the bar. That one works, please leave it alone!\"",
+    "You have 20 minutes. A restart would bring the old state back. But all of it."
+  ],
+  "facts": [
+    "Before the show, everything was tested and saved. So each difference between running-config and startup-config was made today, during the show.",
+    "`changes` shows these differences. On a real switch, you compare `show running-config` with `show startup-config`.",
+    "The new touch panel PANEL-1 is on port 0/9. It must stay in VLAN 10.",
+    "ENC-1 and ENC-2 feed the screens. All video is in VLAN 20."
+  ],
+  "setup": {
+    "clock": "20:40",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Control", "20": "AV-Video" },
+        "access": { "10": ["0/3", "0/9"], "20": ["0/1-0/2", "0/4-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": true,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20] }
+        },
+        "portConfig": { "0/4": { "desc": "free, old camera" }, "0/9": { "desc": "Bar panel" } },
+        "files": { "startup": { "access": { "20": ["0/1-0/6"] }, "portConfig": {  } } },
+        "log": [{ "time": "20:12:51", "sev": 5, "text": "Link Up: 0/9" }, { "time": "17:20:03", "sev": 5, "text": "The switch has started." }]
+      }
+    ],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:90:00:00:20:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 200 }]
+      },
+      {
+        "name": "ENC-2",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/2",
+        "ip": "10.20.0.12",
+        "mac": "02:90:00:00:20:12",
+        "sends": [{ "group": "239.1.1.2", "mbps": 200 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "FOH-SW1",
+        "port": "0/3",
+        "ip": "10.20.0.21",
+        "mac": "02:90:00:00:20:21",
+        "wants": "239.1.1.1",
+        "screen": "Left screen"
+      },
+      {
+        "name": "DEC-2",
+        "kind": "decoder",
+        "sw": "FOH-SW1",
+        "port": "0/5",
+        "ip": "10.20.0.22",
+        "mac": "02:90:00:00:20:22",
+        "wants": "239.1.1.2",
+        "screen": "Right screen"
+      },
+      { "name": "PANEL-1", "kind": "panel", "sw": "FOH-SW1", "port": "0/9", "ip": "10.10.0.31", "mac": "02:90:00:00:10:31", "screen": "Bar panel" }
+    ]
+  },
+  "goals": [
+    { "type": "answer", "text": "Send the port that the technician broke", "value": "0/3" },
+    { "type": "clean", "text": "Both screens play" },
+    {
+      "type": "saved",
+      "text": "The panel on port 0/9 is still in VLAN 10, and everything is saved",
+      "sw": "FOH-SW1",
+      "ports": { "0/3": 20, "0/9": 10 }
+    }
+  ],
+  "commands": [
+    "streams",
+    "enable",
+    "changes",
+    "show running-config",
+    "show startup-config",
+    "show running-config interface 0/3",
+    "write memory",
+    "configure",
+    "interface 0/3",
+    "wait 1m"
+  ],
+  "hints": [
+    "Type `enable` and `changes`. Read each line, and ask: which of these ports has a screen that is dark now?",
+    "Port 0/3 was moved from VLAN 20 to VLAN 10. Put only that port back. The change on 0/9 is wanted, so do not restart the switch.",
+    "`submit 0/3`, `enable`, `configure`, `interface 0/3`, `vlan participation include 20`, `vlan pvid 20`, `vlan participation exclude 10`, `exit`, `exit`, `wait 1m`, `write memory`."
+  ],
+  "debrief": [
+    "You did not have to search the whole network. You asked one question: what is different from the last state that worked? Three ports were different, and only one of them had a dark screen.",
+    "A restart would have fixed the screen and broken the panel. It also stops every device for a moment. Take back the one change that hurt, and keep the rest.",
+    "And no, nobody lied. \"I only cleaned up\" does not feel like a change. So do not ask who touched it. Ask what is different."
+  ],
+  "askCustomer": [
+    "What is different from the last time it worked, even if it seems unimportant?",
+    "Is there a time when nobody may change the network, for example from the last test until the end of the show?"
+  ]
+}

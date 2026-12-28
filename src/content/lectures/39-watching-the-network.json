@@ -1,0 +1,177 @@
+{
+  "id": 39,
+  "order": 38,
+  "part": "Part 3: From networks to ProAV",
+  "title": "Watching the network: logs, syslog and SNMP",
+  "about": "How a switch tells you about a problem before the customer does.",
+  "before": [905, 906],
+  "terms": [
+    ["Log", "The diary of the switch: one line for each event, with its time."],
+    ["Severity", "How serious a message is, from 0 (emergency) to 7 (debug). A lower number is more serious."],
+    ["Syslog", "Sends the log messages of many devices to one server."],
+    ["SNMP", "Simple Network Management Protocol: a program reads numbers from devices."],
+    ["Polling", "The program asks each device again and again."],
+    ["Trap", "An alarm that the device sends by itself."],
+    ["Community", "The word that opens a device for SNMP version 1 and 2. It is not encrypted."],
+    ["SNTP", "Simple Network Time Protocol: the switch gets the right time from a server."]
+  ],
+  "scenes": [
+    {
+      "say": [
+        "The phone rings. The lobby screen was black this morning. When you arrive, everything works.",
+        "You were not there. But somebody was: the switch.",
+        "Let us find out how to ask it."
+      ],
+      "see": { "type": "title", "big": "The switch saw everything", "small": "Logs, syslog and SNMP" }
+    },
+    {
+      "say": [
+        "A switch keeps a log. That is its diary: one line for each event, with the time.",
+        "A link went down. A link came up. Somebody logged in. A fan stopped.",
+        "If the same port appears again and again, you know where to look."
+      ],
+      "see": {
+        "type": "table",
+        "title": "A log, newest line first",
+        "head": ["Time", "Message"],
+        "rows": [
+          { "at": 2, "cells": ["08:31:44", "Link Up: 0/4"], "tone": "reply" },
+          { "at": 2, "cells": ["08:31:12", "Link Down: 0/4"], "tone": "ask" },
+          { "at": 3, "cells": ["08:17:30", "Link Up: 0/4"], "tone": "reply" },
+          { "at": 3, "cells": ["08:16:02", "Link Down: 0/4"], "tone": "ask" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Each message has a severity, from 0 to 7. And here is the trap for beginners: a lower number is more serious.",
+        "0 is an emergency. 3 is an error, and 4 is a warning. 5 is only a notice.",
+        "7 is debug. That is so much detail that nobody reads it."
+      ],
+      "see": {
+        "type": "table",
+        "title": "Severity",
+        "head": ["Number", "Name"],
+        "rows": [
+          { "at": 2, "cells": ["0", "emergency"], "tone": "ask" },
+          { "at": 2, "cells": ["3", "error"], "tone": "ask" },
+          { "at": 2, "cells": ["4", "warning"], "tone": "data" },
+          { "at": 2, "cells": ["5", "notice"], "tone": "reply" },
+          { "at": 3, "cells": ["7", "debug"] }
+        ]
+      }
+    },
+    {
+      "say": [
+        "The log in the memory of the switch has a weakness. A restart clears it, exactly when you need it most.",
+        "With syslog, each switch sends its messages to one server. They stay there.",
+        "You choose how serious a message must be. If you choose only 0 to 2, you never hear about a link that goes down."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "switch", "x": 140, "y": 90, "label": "Switch 1" },
+          { "id": "b", "kind": "switch", "x": 140, "y": 220, "label": "Switch 2" },
+          { "id": "c", "kind": "switch", "x": 140, "y": 340, "label": "Switch 3" },
+          { "id": "s", "kind": "server", "x": 620, "y": 220, "label": "Syslog server" }
+        ],
+        "links": [{ "a": "a", "b": "s", "at": 2 }, { "a": "b", "b": "s", "at": 2 }, { "a": "c", "b": "s", "at": 2 }],
+        "flows": [
+          { "path": ["a", "s"], "text": "log", "at": 2, "to": 3 },
+          { "path": ["b", "s"], "text": "log", "at": 2, "to": 3 },
+          { "path": ["c", "s"], "text": "log", "at": 2, "to": 3 }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Now you have messages of three switches. Which came first? That works only if all clocks are right.",
+        "So let each switch get its time from a server, with SNTP.",
+        "It is a small step, and it saves you hours later."
+      ],
+      "see": {
+        "type": "table",
+        "title": "Without the right time",
+        "head": ["Switch", "Its time", "Message"],
+        "rows": [
+          { "at": 1, "cells": ["Switch 1", "Jan 1, 00:42", "Link Down"], "tone": "ask" },
+          { "at": 1, "cells": ["Switch 2", "Dec 28, 08:16", "Link Down"], "tone": "reply" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "A log tells you about events. For numbers, there is SNMP. A program asks each switch: how full is this port? How warm are you?",
+        "It asks again and again, for example every five minutes. That is called polling. So you get a curve, and you see that a link becomes fuller each week.",
+        "And the switch can also call by itself. That message is a trap."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "switch", "x": 160, "y": 210, "label": "Switch" },
+          { "id": "s", "kind": "server", "x": 640, "y": 210, "label": "Monitoring" }
+        ],
+        "links": [{ "a": "a", "b": "s" }],
+        "flows": [
+          { "path": ["s", "a"], "text": "how full?", "at": 1, "to": 2, "tone": "ask" },
+          { "path": ["a", "s"], "text": "43 percent", "at": 1, "to": 2, "then": true },
+          { "path": ["a", "s"], "text": "trap", "at": 3, "tone": "reply" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "One warning. In SNMP versions 1 and 2, a word opens the door. It is called the community, and it is not encrypted.",
+        "Everybody tries the word public first. So choose your own word, and let it only read.",
+        "Where you can, use version 3. It has users, passwords and encryption."
+      ],
+      "see": {
+        "type": "table",
+        "title": "Who may do what",
+        "head": ["Setting", "Safe?"],
+        "rows": [
+          { "at": 2, "cells": ["public, may change everything", "no"], "tone": "ask" },
+          { "at": 2, "cells": ["your own word, may only read", "better"], "tone": "data" },
+          { "at": 3, "cells": ["version 3, with encryption", "yes"], "tone": "reply" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Do not watch everything. A hundred alarms each day are the same as none.",
+        "Begin with four things: a link that goes down, an uplink that gets full, the PoE budget, and the temperature.",
+        "Then the switch calls you. And you call the customer, not the other way round."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Begin with these",
+        "items": [
+          { "at": 2, "term": "Links", "text": "down, or up and down" },
+          { "at": 2, "term": "Uplinks", "text": "how full they are" },
+          { "at": 2, "term": "PoE", "text": "how much is left" },
+          { "at": 2, "term": "Temperature", "text": "too warm in the rack?" }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "Which message is more serious?",
+      "options": ["Severity 5", "Severity 7", "Severity 2"],
+      "answer": 2,
+      "why": "A lower number is more serious. 0 is an emergency, and 7 is only debug."
+    },
+    {
+      "q": "Why do you send the log to a syslog server?",
+      "options": ["It stays there, also when the switch restarts", "It makes the switch faster", "It repairs the links"],
+      "answer": 0,
+      "why": "The log in the memory of the switch is lost at a restart. The server also shows all switches in one list."
+    },
+    {
+      "q": "What is a trap?",
+      "options": ["A wrong cable", "An alarm that the device sends by itself", "A question from the monitoring program"],
+      "answer": 1,
+      "why": "With polling, the program asks. With a trap, the device calls without being asked."
+    }
+  ]
+}

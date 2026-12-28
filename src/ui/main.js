@@ -3,6 +3,7 @@ import { S, lab, changed, onChange, nextHint, resetMission, setLessonOpener, chi
 import { renderAll } from './brief.js';
 import { startTerminal, welcome, print, renderPrompt } from './terminal.js';
 import { startPhone, setView, useCommand } from './phone.js';
+import { startBoard, renderBoard } from './board.js';
 import { openLesson, startLessons } from './lessons.js';
 import { startLectures, renderLectures, openLecture } from './lectures.js';
 
@@ -22,9 +23,11 @@ function renderPage() {
 onChange(renderAll);
 onChange(renderLectures);
 onChange(renderPage);
+onChange(renderBoard);
 setLessonOpener(openLesson);
 startTerminal();
 startPhone();
+startBoard();
 startLessons(focusConsole);
 startLectures(() => goPage('play'));
 $('pages').addEventListener('click', ev => { const b = ev.target.closest('[data-page]'); if (b) goPage(b.dataset.page); });

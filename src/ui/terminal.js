@@ -46,6 +46,9 @@ const said = { none: 'froze', ok: 'picture is back', degraded: 'is breaking up',
 export function submitLine() {
   const line = input.value;
   input.value = ''; histAt = -1; tabLeaves = false;
+  typeLine(line);
+}
+export function typeLine(line) {
   echo(line);
   if (line.trim()) {
     S.hist.push(line); if (S.hist.length > 200) S.hist.shift();
@@ -65,6 +68,7 @@ export function submitLine() {
   out.scrollTop = out.scrollHeight;
 }
 function finish(xp) {
+  for (const d of document.querySelectorAll('dialog[open]')) d.close();   // the control page can finish a mission too
   $('donexp').textContent = '+' + xp + ' XP';
   $('donemsg').replaceChildren(...debriefNodes(mission()));
   const next = nextMission();

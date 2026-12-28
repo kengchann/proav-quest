@@ -32,7 +32,7 @@ test('a full word wins over a longer word that starts the same way', () => {
 });
 test('incomplete, unknown and wrong-mode commands each say what is going on', () => {
   assert.match(errorOf(start(), 'show'), /needs more/);
-  assert.match(errorOf(start(), 'show running-config'), /not in this simulator.*may still have it/);
+  assert.match(errorOf(start(), 'show bootvar'), /not in this simulator.*may still have it/);
   assert.match(errorOf(start(), 'configure'), /works in privileged mode/);
   assert.match(errorOf(at('enable'), 'set igmp querier'), /works in Config mode/);
   assert.match(errorOf(at('enable'), 'set igmp querier 20'), /works in VLAN mode/);

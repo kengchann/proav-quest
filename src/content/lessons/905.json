@@ -1,0 +1,76 @@
+{
+  "mission": 905,
+  "title": "Let the switch call you",
+  "scenes": [
+    {
+      "say": "A switch writes down what happens: a link goes down, somebody logs in, a fan stops. This is the log. But it stays in the switch, and a restart clears it.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "title": "A lower number is more serious",
+          "head": ["Severity", "Name", "Example"],
+          "rows": [
+            { "cells": ["2", "critical", "too hot"], "tone": "ask" },
+            { "cells": ["4", "warning", "look at this soon"], "tone": "data" },
+            { "cells": ["5", "notice", "a link went down"], "tone": "reply" }
+          ]
+        }
+      },
+      "try": "show logging buffered"
+    },
+    {
+      "say": "With syslog, the switch also sends each message to a server. There you see all switches in one list, even after a restart.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "switch", "x": 150, "y": 110, "label": "Switch 1" },
+            { "id": "b", "kind": "switch", "x": 150, "y": 310, "label": "Switch 2" },
+            { "id": "s", "kind": "server", "x": 620, "y": 210, "label": "Syslog server" }
+          ],
+          "links": [{ "a": "a", "b": "s" }, { "a": "b", "b": "s" }],
+          "flows": [{ "path": ["a", "s"], "text": "log" }, { "path": ["b", "s"], "text": "log" }]
+        }
+      },
+      "try": "show logging hosts"
+    },
+    {
+      "say": "SNMP works in two directions. The server asks the switch for numbers, again and again. And the switch can send an alarm by itself, called a trap.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "switch", "x": 160, "y": 210, "label": "Switch" },
+            { "id": "s", "kind": "server", "x": 640, "y": 210, "label": "Monitoring" }
+          ],
+          "links": [{ "a": "a", "b": "s" }],
+          "flows": [{ "path": ["s", "a"], "text": "How full is 0/10?", "tone": "ask" }, { "path": ["a", "s"], "text": "trap", "tone": "reply", "then": true }]
+        }
+      },
+      "try": "show snmp"
+    },
+    {
+      "say": "A community is a word that opens the switch for SNMP. Many people know the word public. So never leave it there, and give the server a community that may only read.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Community", "May", "Good?"],
+          "rows": [
+            { "cells": ["public", "read and change", "an open door"], "tone": "ask" },
+            { "cells": ["your own word", "only read", "yes"], "tone": "reply" }
+          ]
+        }
+      }
+    }
+  ],
+  "quiz": {
+    "q": "A syslog server gets severity 0 to 2. A link goes down, which is severity 5. What does the server see?",
+    "options": ["Nothing", "The message, a little later", "Only the port number"],
+    "answer": 0,
+    "why": "5 is less serious than 2, so the switch does not send it. Set the host to severity 5 if you want to know about links."
+  }
+}

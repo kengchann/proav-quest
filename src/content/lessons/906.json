@@ -1,0 +1,61 @@
+{
+  "mission": 906,
+  "title": "Change control",
+  "scenes": [
+    {
+      "say": "Most faults are not broken devices. Somebody changed something. Change control means: a change has a reason, a time, a test, and a way back.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "Write down before a change",
+          "items": [
+            { "term": "Why", "text": "the reason" },
+            { "term": "When", "text": "not just before an event" },
+            { "term": "Test", "text": "how do I see that it works?" },
+            { "term": "Way back", "text": "which backup, how long?" }
+          ]
+        }
+      }
+    },
+    {
+      "say": "To go back, copy the backup over the startup configuration. Then restart. The switch reads the old settings as if nothing had happened.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "server", "x": 150, "y": 210, "label": "backup-config" },
+            { "id": "b", "kind": "server", "x": 400, "y": 210, "label": "startup-config" },
+            { "id": "c", "kind": "switch", "x": 650, "y": 210, "label": "Running" }
+          ],
+          "links": [{ "a": "a", "b": "b" }, { "a": "b", "b": "c" }],
+          "flows": [{ "path": ["a", "b"], "text": "copy" }, { "path": ["b", "c"], "text": "reload", "tone": "reply", "then": true }]
+        }
+      },
+      "try": "copy nvram:backup-config nvram:startup-config"
+    },
+    {
+      "say": "A backup is a photo of one day. What came later is not in it. So read it first, and make a list of what is missing.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Day", "What happened", "In the backup?"],
+          "rows": [
+            { "cells": ["Wednesday", "backup", "yes"], "tone": "reply" },
+            { "cells": ["Thursday", "a new panel", "no"], "tone": "ask" },
+            { "cells": ["Friday", "the bad change", "no, luckily"], "tone": "ask" }
+          ]
+        }
+      },
+      "try": "show backup-config"
+    }
+  ],
+  "quiz": {
+    "q": "You go back to a backup from last month. What must you check first?",
+    "options": ["The colour of the cables", "What was added after the backup", "If the switch is still under warranty"],
+    "answer": 1,
+    "why": "Everything newer than the backup is missing in it. Make that list first, and add those settings again."
+  }
+}

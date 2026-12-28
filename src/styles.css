@@ -164,6 +164,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 .terms{margin:0;display:grid;grid-template-columns:minmax(110px,1fr) 3fr;gap:8px 16px}
 .terms dt{font-weight:600}.terms dd{margin:0;color:var(--dim)}
 #lecture{width:min(960px,calc(100vw - 20px))}
+#board{width:min(860px,calc(100vw - 20px));padding:16px}
 #lecture:fullscreen{width:100vw;height:100vh;max-width:none;max-height:none;border:0;border-radius:0}
 #lecture details{padding:0 16px 12px}
 .vstage{container-type:inline-size;background:var(--deep);border-block:1px solid var(--line);aspect-ratio:800/440;max-height:54vh;width:100%;display:grid;place-items:center;padding:10px;overflow:auto}
@@ -261,3 +262,20 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
   .dots{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* the control page */
+#board h3{margin-top:14px}
+.bswitches{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.bswitches button{min-height:48px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);text-align:left;line-height:1.25}
+.bswitches button[aria-pressed=true]{border-color:var(--amber);background:var(--raise)}
+.bswitches small{display:block;color:var(--dim)}
+.bstate{font-weight:600}.bstate.warn{color:var(--amber)}.bstate.good{color:var(--teal)}
+.bports{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin:12px 0 8px}
+.bports button{display:grid;align-content:start;gap:1px;min-height:104px;padding:8px 10px;border-radius:8px;border:2px solid var(--line);background:var(--panel);text-align:left;font-size:13px;line-height:1.35}
+.bports button[aria-pressed=true]{border-color:var(--amber);background:var(--raise)}
+.bports b{font-size:16px}.bports b i{font-style:normal;color:var(--dim)}.bports .up b i{color:var(--teal)}
+.bports span{color:var(--dim);overflow-wrap:anywhere}.bports em{font-style:normal;font-weight:600}
+.bprofiles{display:grid;gap:8px;margin:10px 0}
+.bprofiles div{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:8px;background:var(--panel)}
+.bprofiles b{display:block}.bprofiles small{color:var(--dim)}
+.blog{list-style:none;padding:0;font:13px/1.6 var(--mono);color:var(--dim)}

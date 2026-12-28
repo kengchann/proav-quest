@@ -6,6 +6,8 @@ import { portUp, vlanOf, powered, poeDraw, reachFrom, portRate, thresholdOf } fr
 import { queries, subscribers, rates, answers, heardQuerier, neighbour, stpState } from '../traffic.js';
 import { faces, faceUp, pimWorks, igmpWorks, routedTo } from '../routing.js';
 import { maskBits, rangeOf, ipText } from '../ip.js';
+import { configOf, configText, configBlocks, SEVERITIES, NO_FILES } from '../control.js';
+import { clockText } from '../state.js';
 import { corrects } from '../clock.js';
 import { QUEUES } from '../audio.js';
 import { NO_PTP, NO_QOS, NO_AVB, NO_BUDGET } from './config.js';
@@ -58,7 +60,22 @@ const queueOut = qosShow((ctx, p, x) => (p ? row('Interface', p) : 'Global Confi
   table([['Queue Id', 'Minimum Bandwidth', 'Maximum Bandwidth', 'Scheduler Type', 'Queue Management Type']], Array.from({ length: QUEUES }, (_, q) => [q, 0, 0, x.strict.includes(q) ? 'Strict' : 'Weighted', 'Tail Drop'])));
 const avbShow = fn => ctx => ctx.sw.avb ? { out: fn(ctx) } : NO_AVB;
 
+const fileShow = fn => (ctx, args) => { if (!ctx.sw.files) return NO_FILES; const r = fn(ctx, args); return typeof r === 'string' ? { out: r } : r; };
+const showFile = which => fileShow(({ sw }) => sw.files[which].ports ? configText(sw.files[which], sw.model) : { err: 'There is no ' + which + '-config on ' + sw.name + ' yet.' });
+
 export const SHOW = [
+  { modes: ['priv'], words: 'show running-config', about: 'All settings that work right now, as commands. Only what is not a default', run: fileShow(({ sw }) => configText(configOf(sw), sw.model)) },
+  { modes: ['priv'], words: 'show running-config interface <port>', about: 'The same, for one port', run: fileShow(({ sw }, [p]) => sw.ports[p] ? ['interface ' + p, ...(configBlocks(configOf(sw)).find(([t]) => t === 'interface ' + p)?.[1] || []), 'exit'].join('\n') : noPort(sw, p)) },
+  { modes: ['priv'], words: 'show startup-config', about: 'The saved settings, which the switch reads when it starts', run: showFile('startup') },
+  { modes: ['priv'], words: 'show backup-config', about: 'The copy that somebody kept on the switch', run: showFile('backup') },
+  { modes: ['priv'], words: 'show logging', about: 'Where log messages go', run: fileShow(({ sw }) => [row('Logging Client Local Port', 514), row('Console Logging', 'enabled'), row('Console Logging Severity Filter', 'error'),
+    row('Buffered Logging', 'enabled'), row('Buffered Logging Severity Filter', 'notice'), row('Syslog Logging', sw.mon.syslog ? 'enabled' : 'disabled')].join('\n')) },
+  { modes: ['priv'], words: 'show logging buffered', about: 'The log in the memory of the switch, newest line first. A restart clears it', run: fileShow(({ lab, sw }) => [row('Buffered (In-Memory) Logging', 'enabled'), row('Buffered Log Count', sw.log.length), '',
+    ...sw.log.map(l => '<' + l.sev + '> ' + (l.time || clockText(lab, l.at)) + '  ' + SEVERITIES[l.sev].padEnd(9) + '  ' + l.text)].join('\n')) },
+  { modes: ['priv'], words: 'show logging hosts', about: 'The syslog servers', run: fileShow(({ sw }) => table([['Index', 'IP Address/Hostname', 'Severity', 'Port', 'Status', 'Mode']], sw.mon.hosts.map((h, i) => [i + 1, h.ip, SEVERITIES[h.sev], h.port, 'Active', 'udp']))) },
+  { modes: ['priv'], words: 'show snmp', about: 'Who may read the switch with SNMP, and who gets its traps', run: fileShow(({ sw }) => table([['Community-String', 'Community-Access', 'IP Address']], sw.mon.communities.map(c => [c.name, c.access === 'ro' ? 'Read only' : 'Read write', 'All'])) + '\n\n' +
+    table([['Target Address', 'Type', 'Community', 'Version', 'UDP Port']], sw.mon.traps.map(t => [t.ip, 'Trap', t.name, 2, 162]))) },
+
   { modes, words: 'show igmpsnooping', about: 'IGMP snooping: is it on, and for which VLANs', run: ({ sw }) => ({ out: [
     row('Admin Mode', onOff(sw.igmp.global)),
     row('Interfaces Enabled for IGMP Snooping', 'None'),

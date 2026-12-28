@@ -45,7 +45,7 @@ function renderWall() {
 export function debriefNodes(m) {
   const ask = mk('ul');
   ask.append(...m.askCustomer.map(q => mk('li', '', q)));
-  return [...m.debrief.map(t => mk('p', '', t)), mk('h3', '', 'What to ask a real customer'), ask];
+  return [...m.debrief.map(t => rich('p', t)), mk('h3', '', 'What to ask a real customer'), ask];
 }
 function renderMission() {
   const m = mission(), c = chapter(), met = goalStates(), shown = S.hint[m.id] || 0, done = !!S.done[m.id];
@@ -64,7 +64,7 @@ function renderMission() {
     return b;
   }));
   $('mtitle').textContent = m.title;
-  $('story').replaceChildren(...m.story.map(t => mk('p', '', t)));
+  $('story').replaceChildren(...m.story.map(t => rich('p', t)));
   $('facts').replaceChildren(...m.facts.map(t => rich('li', t)));
   $('before').replaceChildren(...DATA.lectures.filter(l => l.before.includes(m.id)).map(l => {
     const b = mk('button', '', (S.watched[l.id] ? '✓ ' : '▶ ') + l.number + '. ' + l.title); b.type = 'button'; b.dataset.id = l.id;

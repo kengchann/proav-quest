@@ -1,5 +1,5 @@
 // Commands that belong to the game, not to a switch. They work in every mode and must be typed in full.
-import { clockText } from '../state.js';
+import { clockText, expandPorts } from '../state.js';
 import { table } from './table.js';
 import { activeMembers, newDrill } from '../tree.js';
 import { hasLink } from '../reach.js';
@@ -8,7 +8,8 @@ import { isHost } from '../ip.js';
 import { timed, TIME_LIMIT } from '../clock.js';
 import { listeners, SYSTEMS } from '../audio.js';
 import { viewers, finds, setMode } from '../video.js';
-import { evaluate, moveEndpoint, changeSource, repatch } from '../traffic.js';
+import { applyProfile, configOf, configDiff, unsaved, NO_FILES } from '../control.js';
+import { evaluate, moveEndpoint, changeSource, repatch, replugged } from '../traffic.js';
 
 const LOOKS = { ok: 'playing', degraded: 'breaking up', flooding: 'playing' };
 export const looks = (status, had) => LOOKS[status] || (had ? 'FROZEN' : 'no picture');
@@ -145,6 +146,20 @@ export const GAME = [
     if (lab.endpoints.some(e => e.sw === sw && e.port === to) || lab.links.some(l => [l.a, l.b].some(e => e[0] === sw && e[1] === to))) return { err: 'Port ' + to + ' is already in use.' };
     repatch(lab, end, to);
     return { out: 'At ' + sw + ', the cable is now in port ' + to + '.' };
+  } },
+  { words: 'changes', about: 'Compare the running configuration of this switch with the saved one', run: ({ sw }) => {
+    if (!sw.files) return NO_FILES;
+    const d = configDiff(configOf(sw), sw.files.startup), show = (title, l) => l.length ? [title, ...l.map(x => '  ' + x)] : [];
+    return { out: d.unsaved.length + d.missing.length ? [...show('Only in running-config (a restart loses this):', d.unsaved), ...show('Only in startup-config (a restart brings this back):', d.missing)].join('\n') : 'No difference. Everything on ' + sw.name + ' is saved.' };
+  } },
+  { words: 'profile <name> <name>', usage: 'profile <profile> <ports>', about: 'What the Apply button of the control page does: profile Video 0/1-0/4', run: ({ lab, sw }, [name, text]) => {
+    if (!lab.profiles) return { err: 'This mission has no control page.' };
+    const p = lab.profiles.find(x => x.name.toLowerCase() === name.toLowerCase()), ports = [...new Set(text.split(',').flatMap(expandPorts))], bad = ports.find(x => !sw.ports[x]);
+    if (!p) return { err: 'No profile called ' + name + '. Here: ' + lab.profiles.map(x => x.name).join(', ') };
+    if (!ports.length || bad) return { err: 'There is no port ' + (bad || text) + ' on ' + sw.name + '.' };
+    applyProfile(sw, p, ports);
+    for (const x of ports) replugged(lab, sw.name, x);
+    return { out: sw.name + ': ' + ports.join(', ') + (ports.length > 1 ? ' now have' : ' now has') + ' the profile ' + p.name + ' (VLAN ' + p.vlan + ').' + (unsaved(sw) ? ' This is not saved yet.' : '') };
   } },
   { words: 'pull <port>', about: 'Unplug a cable between two switches, at the switch you are on', run: ({ lab }, [p]) => cable(lab, p, true) },
   { words: 'plug <port>', about: 'Put that cable back', run: ({ lab }, [p]) => cable(lab, p, false) },

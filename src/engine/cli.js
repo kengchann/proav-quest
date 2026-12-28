@@ -2,6 +2,7 @@
 import { clone } from './state.js';
 import { simulate } from './traffic.js';
 import { maskOf } from './ip.js';
+import { SEVERITIES } from './control.js';
 import { SHOW } from './commands/show.js';
 import { CONFIG } from './commands/config.js';
 import { GAME } from './commands/game.js';
@@ -29,12 +30,13 @@ const PARAM = {
   '<time>': t => { const m = t.match(/^(\d{1,5})(s|m|h)$/i); return m ? +m[1] * { s: 1, m: 60, h: 3600 }[m[2].toLowerCase()] : undefined; },
   '<number>': t => /^\d{1,5}$/.test(t) ? +t : undefined,
   '<dscp>': t => { const n = /^\d{1,2}$/.test(t) ? +t : DSCP_NAMES[t.toLowerCase()]; return n <= 63 ? n : undefined; },
+  '<sev>': t => /^[0-7]$/.test(t) ? +t : SEVERITIES.includes(t.toLowerCase()) ? SEVERITIES.indexOf(t.toLowerCase()) : undefined,
   '<mw>': t => /^\d{1,6}$/.test(t) ? +t : undefined,
   '<name>': t => t,
   '<text>': t => t
 };
 const isParam = w => w !== undefined && w[0] === '<';
-const PARAM_HELP = { '<vlan>': 'VLAN number, 1 to 4093', '<ip>': 'IP address', '<mask>': 'subnet mask, for example 255.255.255.0 or /24', '<port>': 'port, for example 0/5', '<range>': 'port or ports, for example 0/5 or 0/1-0/4', '<time>': 'time: 30s, 10m or 1h', '<number>': 'number', '<dscp>': 'DSCP value, 0 to 63, or a name such as ef or af41', '<mw>': 'power in milliwatts, 3000 to 32000', '<name>': 'name', '<text>': 'your answer' };
+const PARAM_HELP = { '<vlan>': 'VLAN number, 1 to 4093', '<ip>': 'IP address', '<mask>': 'subnet mask, for example 255.255.255.0 or /24', '<port>': 'port, for example 0/5', '<range>': 'port or ports, for example 0/5 or 0/1-0/4', '<time>': 'time: 30s, 10m or 1h', '<number>': 'number', '<dscp>': 'DSCP value, 0 to 63, or a name such as ef or af41', '<sev>': 'severity, 0 (emergency) to 7 (debug), or its name', '<mw>': 'power in milliwatts, 3000 to 32000', '<name>': 'name', '<text>': 'your answer' };
 
 // Follow the typed words through a list of commands. Short forms work when only one word fits.
 function follow(cmds, typed) {

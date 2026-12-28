@@ -1,5 +1,6 @@
 // Layer 2: which port has a link, which VLAN a device is in, and how far a frame gets.
 import { cableAt, cableUp, farOf } from './tree.js';
+import { booting } from './control.js';
 
 export const endpointsAt = (lab, sw, port) => lab.endpoints.filter(e => e.sw === sw && e.port === port);
 export const linkAt = (lab, sw, port) => {
@@ -39,11 +40,11 @@ export function fed(lab, name) {
 }
 export function portUp(lab, sw, port) {
   const { admin, guarded } = lab.switches[sw].ports[port];
-  if (!admin || guarded) return false;
+  if (!admin || guarded || booting(lab, sw)) return false;
   if (lab.tree && port.startsWith('lag')) return !!farOf(lab, sw, port);
   if (lab.tree && cableAt(lab, sw, port)) return cableUp(lab, sw, port);
   const far = linkAt(lab, sw, port);
-  if (far) return lab.switches[far[0]].ports[far[1]].admin;
+  if (far) return lab.switches[far[0]].ports[far[1]].admin && !booting(lab, far[0]);
   return endpointsAt(lab, sw, port).some(ep => powered(lab, ep));
 }
 export const hasLink = (lab, ep) => portUp(lab, ep.sw, ep.port);

@@ -59,6 +59,7 @@
       <button class="btn" id="lessonbtn" type="button">Watch the lesson</button>
       <button class="btn" id="hintbtn" type="button"></button>
       <button class="btn" id="reset" type="button">Reset mission</button>
+      <button class="btn main" id="boardbtn" type="button" hidden>Open the control page</button>
     </div>
     <button class="btn main phone-only" id="gototerm" type="button">Open the terminal</button>
   </section>
@@ -122,6 +123,21 @@
     <button class="btn" id="vfull" type="button">Full screen</button>
   </div>
   <details><summary>Terms in this lecture</summary><dl class="terms" id="vterms"></dl></details>
+</dialog>
+
+<dialog id="board" aria-labelledby="btitle">
+  <div class="lhead">
+    <div><p>Control page of this game, not of a real switch</p><h2 id="btitle"></h2></div>
+    <button class="x" id="bclose" type="button" aria-label="Close the control page">×</button>
+  </div>
+  <div class="bswitches" id="bswitches" role="group" aria-label="Switch"></div>
+  <p class="bstate" id="bstate" role="status"></p>
+  <div class="bports" id="bports" role="group" aria-label="Ports. Tap one or more"></div>
+  <p class="dim" id="bpick"></p>
+  <div class="bprofiles" id="bprofiles"></div>
+  <div class="row"><button class="btn main" id="bsave" type="button">Save the configuration</button></div>
+  <h3>Newest log messages</h3>
+  <ul class="blog" id="blog"></ul>
 </dialog>
 
 <dialog id="done" aria-labelledby="donet">

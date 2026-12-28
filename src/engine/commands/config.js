@@ -3,6 +3,7 @@ import { expandPorts, MAX_POE } from '../state.js';
 import { newQueues, QUEUES } from '../audio.js';
 import { replugged } from '../traffic.js';
 import { PRIORITIES, fed } from '../reach.js';
+import { configOf, restart, BOOT_TIME, NO_FILES } from '../control.js';
 import { newFace, newPool, sameNet, isHost } from '../ip.js';
 
 const mode = (m, ports = []) => ({ lab }) => { lab.console.mode = m; lab.console.ports = ports; return {}; };
@@ -131,6 +132,23 @@ const gptp = on => needAvb(({ sw }) => {
 });
 const msrpAll = on => needAvb(({ sw }) => { sw.avb.msrp = on; });
 const msrpPort = on => needAvb(ctx => { for (const p of ctx.lab.console.ports) ctx.sw.ports[p].msrp = on; });
+// Configuration files, syslog and SNMP: only where the mission has them.
+const needFiles = fn => (ctx, args) => ctx.sw.files ? fn(ctx, args) || {} : NO_FILES;
+const saveAll = needFiles(({ sw }) => { sw.files.startup = configOf(sw); return { out: 'Configuration Saved!' }; });
+const copyFile = (from, to) => needFiles(({ sw }) => {
+  if (!sw.files[from].ports) return { err: 'There is no ' + from + '-config on ' + sw.name + ' yet.' };
+  sw.files[to] = structuredClone(sw.files[from]);
+  return { out: 'Copied ' + from + '-config to ' + to + '-config.' };
+});
+const logHost = needFiles(({ sw }, [ip, port = 514, sev = 2]) => {
+  const old = sw.mon.hosts.find(h => h.ip === ip);
+  if (!old && sw.mon.hosts.length === 8) return { err: 'A switch can have eight logging hosts.' };
+  if (old) Object.assign(old, { port, sev }); else sw.mon.hosts.push({ ip, port, sev });
+});
+const community = access => needFiles(({ sw }, [name]) => {
+  const n = unquote(name).slice(0, 30);
+  sw.mon.communities = [...sw.mon.communities.filter(c => c.name !== n), { name: n, access }];
+});
 const unquote = t => t.replace(/^"|"$/g, '');
 const ALL = ['user', 'priv', 'vlan', 'config', 'if', 'ifvlan', 'pool'];
 const UP = { user: 'user', priv: 'user', vlan: 'priv', config: 'priv', if: 'config', ifvlan: 'config', pool: 'config' };
@@ -138,6 +156,12 @@ const UP = { user: 'user', priv: 'user', vlan: 'priv', config: 'priv', if: 'conf
 export const CONFIG = [
   { modes: ['user'], words: 'enable', about: 'Go to privileged mode, where you can make changes', run: mode('priv') },
   { modes: ['priv'], words: 'configure', about: 'Go to Config mode', run: mode('config') },
+  { modes: ['priv'], words: 'write memory', about: 'Save the running configuration, so that it is still there after a restart', run: saveAll },
+  { modes: ['priv'], words: 'write memory confirm', about: 'The same, without the question that a real switch asks first', run: saveAll },
+  { modes: ['priv'], words: 'copy system:running-config nvram:startup-config', about: 'The long form of write memory', run: saveAll },
+  { modes: ['priv'], words: 'copy nvram:startup-config nvram:backup-config', about: 'Keep a copy of the saved configuration on the switch', run: copyFile('startup', 'backup') },
+  { modes: ['priv'], words: 'copy nvram:backup-config nvram:startup-config', about: 'Bring that copy back. It counts after a reload', run: copyFile('backup', 'startup') },
+  { modes: ['priv'], words: 'reload', about: 'Restart the switch. Everything stops for a moment, and what is not saved is lost', run: needFiles(({ lab, sw }) => { restart(lab, sw); return { out: sw.name + ' restarts. A real switch asks first if you are sure.', wait: BOOT_TIME }; }) },
   { modes: ['priv'], words: 'vlan database', about: 'Go to VLAN mode', run: mode('vlan') },
   { modes: ALL, words: 'exit', about: 'Go back one mode', run: ctx => mode(UP[ctx.lab.console.mode])(ctx) },
   { modes: ALL.slice(1), words: '^z', about: 'Ctrl-Z: back to privileged mode, or from there to user mode', run: ctx => mode(ctx.lab.console.mode === 'priv' ? 'user' : 'priv')(ctx) },
@@ -228,6 +252,21 @@ export const CONFIG = [
     { modes: ['config', 'if'], words: 'no cos-queue strict ' + q, about: 'These queues share the port with the others again', run: strict(false) }]),
   { modes: ['if'], words: 'green-mode eee', about: 'Let the port save energy when little is sent (Energy Efficient Ethernet)', run: saving(true) },
   { modes: ['if'], words: 'no green-mode eee', about: 'Keep the port awake all the time', run: saving(false) },
+  { modes: ['config'], words: 'logging syslog', about: 'Send log messages to the logging hosts', run: needFiles(({ sw }) => { sw.mon.syslog = true; }) },
+  { modes: ['config'], words: 'no logging syslog', about: 'Stop sending them', run: needFiles(({ sw }) => { sw.mon.syslog = false; }) },
+  { modes: ['config'], words: 'logging host <ip> ipv4', about: 'A syslog server. It gets severity 0 to 2, on port 514', run: logHost },
+  { modes: ['config'], words: 'logging host <ip> ipv4 <number>', about: 'The same, with the port of the server', run: logHost },
+  { modes: ['config'], words: 'logging host <ip> ipv4 <number> <sev>', about: 'The same, with the least important severity to send: logging host 10.10.0.50 ipv4 514 5', run: logHost },
+  { modes: ['config'], words: 'logging host remove <number>', about: 'Forget a server. The number is the index in show logging hosts', run: needFiles(({ sw }, [n]) => sw.mon.hosts[n - 1] ? void sw.mon.hosts.splice(n - 1, 1) : { err: 'There is no logging host ' + n + '.' }) },
+  { modes: ['config'], words: 'snmp-server community <name>', about: 'A password word for SNMP. Without more words, it may only read', run: community('ro') },
+  ...[['ro', 'read'], ['rw', 'read and change']].map(([a, may]) => ({ modes: ['config'], words: 'snmp-server community <name> ' + a, about: 'An SNMP community that may ' + may, run: community(a) })),
+  { modes: ['config'], words: 'no snmp-server community <name>', about: 'Remove an SNMP community', run: needFiles(({ sw }, [name]) => {
+    const n = unquote(name), { mon } = sw;
+    if (!mon.communities.some(c => c.name === n)) return { err: 'There is no community ' + n + ' on ' + sw.name + '.' };
+    mon.communities = mon.communities.filter(c => c.name !== n);
+  }) },
+  { modes: ['config'], words: 'snmp-server host <ip> traps version 2 <name>', about: 'Send SNMP traps to this program, with this community', run: needFiles(({ sw }, [ip, name]) => { sw.mon.traps = [...sw.mon.traps.filter(t => t.ip !== ip), { ip, name: unquote(name).slice(0, 20) }]; }) },
+  { modes: ['config'], words: 'no snmp-server host <ip> traps version 2', about: 'Stop sending traps to it', run: needFiles(({ sw }, [ip]) => { sw.mon.traps = sw.mon.traps.filter(t => t.ip !== ip); }) },
   { modes: ['config'], words: 'dot1as', about: 'AVB: turn 802.1AS on, the clock of AVB', run: gptp(true) },
   { modes: ['config'], words: 'no dot1as', about: 'Turn 802.1AS off', run: gptp(false) },
   { modes: ['config'], words: 'msrp', about: 'AVB: let the switch reserve bandwidth for streams', run: msrpAll(true) },

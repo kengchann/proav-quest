@@ -3,6 +3,7 @@
 import { newTree, newDrill, refreshTree } from './tree.js';
 import { newL3, newFace, newPool } from './ip.js';
 import { newQueues } from './audio.js';
+import { configOf, newMonitor } from './control.js';
 
 export const clone = x => JSON.parse(JSON.stringify(x));
 
@@ -23,6 +24,13 @@ export const noChange = () => ({ at: null, name: null, left: [] });
 export const MAX_POE = 32000;
 
 function makeSwitch(spec) {
+  const sw = buildSwitch(spec);
+  if (!spec.files) return sw;
+  // files: the saved configurations. "startup" and "backup" say what is different there; without "backup", that file is empty.
+  const file = change => configOf(buildSwitch({ ...spec, ...change }));
+  return { ...sw, back: 0, log: clone(spec.log || []), files: { startup: file(spec.files.startup), backup: spec.files.backup ? file(spec.files.backup) : {}, boots: 0 } };
+}
+function buildSwitch(spec) {
   const ports = {};
   for (const name of expandPorts(spec.ports)) {
     ports[name] = { admin: true, speed: spec.speed || 1000, desc: '', pvid: 1, member: [1], tagged: [], fastLeave: false,
@@ -50,7 +58,7 @@ function makeSwitch(spec) {
   for (const [p, change] of Object.entries(spec.portConfig || {})) Object.assign(ports[p], clone(change));
   // ready: ports that already trust DSCP and serve queues 5 and 6 first
   for (const p of (spec.qos?.ready || []).flatMap(expandPorts)) Object.assign(ports[p], { trust: 'ip-dscp', strict: [5, 6] });
-  return { name: spec.name, model: spec.model, ports, vlans, igmp: clone(spec.igmp), ...(spec.mgmt && { mgmt: clone(spec.mgmt) }),
+  return { name: spec.name, model: spec.model, ports, vlans, igmp: clone(spec.igmp), ...(spec.files && { mon: { ...newMonitor(), ...clone(spec.mon || {}) } }), ...(spec.mgmt && { mgmt: clone(spec.mgmt) }),
     ...(spec.poe && spec.poe.budget && { power: { budget: spec.poe.budget, threshold: 90 } }), ...(spec.version && { version: spec.version }), ...(spec.mac && { mac: spec.mac }),
     ...(spec.stp && { stp: { on: true, priority: 32768, guard: false, ...clone(spec.stp) } }), ...(spec.guest && { guest: true }),
     ...(spec.l3 && { l3: newL3(clone(spec.l3)) }), ...(spec.ptp && { ptp: { on: spec.ptp.on !== false } }),
@@ -66,6 +74,7 @@ export function makeLab(mission) {
     now: 0,                       // seconds since the mission began
     startClock: s.clock || '18:00',
     switches,
+    ...(s.profiles && { profiles: clone(s.profiles) }),   // the network profiles of the control page
     links: clone(s.links || []),  // [{ a: [switch, port], b: [switch, port] }]
     endpoints: s.endpoints.map(e => Object.assign({ sends: [], wants: null, had: false, status: null, ...((e.ptp || e.plays) && { sound: null }), ...(e.power && { on: null }), ...(stp && e.wants && { route: '', heal: 0 }), ...(l3 && { ip: '', mask: '', gw: '', dhcp: 0, server: '' }) }, clone(e))),
     memberships: [],              // { sw, vlan, group, port, expires }
@@ -104,6 +113,8 @@ export function usableLab(got, model) {
     refreshTree(got);
   }
   for (const { l3 } of Object.values(got.switches)) if (l3 && !(Object.values(l3.vlans).every(f => sameShape(f, newFace())) && Object.values(l3.dhcp.pools).every(p => sameShape(p, newPool())))) return false;
+  // The saved configurations must hold everything that a switch has.
+  for (const s of Object.values(got.switches)) if (s.files && ![s.files.startup, ...(Object.keys(s.files.backup).length ? [s.files.backup] : [])].every(c => c && Object.values(c.ports || {}).every(p => sameShape(p, { admin: true, desc: '', pvid: 1, member: [], tagged: [] })) && sameShape(c, configOf(model.switches[s.name])))) return false;
   const { sw, mode, ports } = got.console, here = Object.hasOwn(got.switches, sw) && got.switches[sw];
   // Inside a VLAN interface or a DHCP pool, "ports" holds the VLAN or the name of the pool.
   const place = mode === 'ifvlan' ? here?.l3?.vlans : mode === 'pool' ? here?.l3?.dhcp.pools : here?.ports;

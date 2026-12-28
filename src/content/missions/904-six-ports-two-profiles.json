@@ -1,0 +1,186 @@
+{
+  "id": 904,
+  "rev": 1,
+  "chapter": "control-room",
+  "title": "Six ports, two profiles",
+  "xp": 110,
+  "story": [
+    "09:00. The gallery opens today: four displays and two touch panels, all on a switch that came out of its box this morning.",
+    "\"Six ports, and six commands on each one,\" says the new technician. \"And I only need one wrong number.\"",
+    "There is a better way. Give the port a job, not a list of settings."
+  ],
+  "facts": [
+    "On WALL-SW2, DEC-1 to DEC-4 are on ports 0/1 to 0/4, and PANEL-1 and PANEL-2 are on 0/5 and 0/6.",
+    "Port 0/10 is the link to FOH-SW1. It is ready. Do not give it a profile.",
+    "A network profile is a set of port settings with a name. Many AV switches have them in their web page.",
+    "Tap \"Open the control page\". Choose a switch, tap the ports, and apply a profile. The page is made for this game, and a real one looks different."
+  ],
+  "setup": {
+    "clock": "09:00",
+    "profiles": [
+      {
+        "name": "Video",
+        "vlan": 20,
+        "about": "For encoders and displays: VLAN 20, IGMP snooping, querier and fast leave",
+        "video": {
+          "snooping": true,
+          "fastLeave": true,
+          "membership": 260,
+          "maxResponse": 120,
+          "mrouterExpiry": 0,
+          "reportSuppression": false,
+          "reportFlood": false,
+          "excludeMrouter": false,
+          "plus": false
+        }
+      },
+      { "name": "Control", "vlan": 10, "about": "For touch panels and controllers: VLAN 10" }
+    ],
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Control", "20": "AV-Video" },
+        "access": { "20": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": true,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20] }
+        },
+        "portConfig": { "0/10": { "member": [1, 10, 20], "tagged": [10, 20], "desc": "Link to the other switch" } },
+        "files": { "startup": {  } },
+        "log": [{ "time": "08:41:12", "sev": 5, "text": "Link Up: 0/10" }]
+      },
+      {
+        "name": "WALL-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Control", "20": "AV-Video" },
+        "access": {  },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "igmp": { "global": false, "vlans": {  }, "querier": { "global": false, "address": "0.0.0.0", "interval": 60, "vlans": [] } },
+        "portConfig": { "0/10": { "member": [1, 10, 20], "tagged": [10, 20], "desc": "Link to the other switch" } },
+        "files": { "startup": {  } },
+        "log": [{ "time": "08:41:12", "sev": 5, "text": "Link Up: 0/10" }, { "time": "08:40:30", "sev": 5, "text": "The switch has started." }]
+      }
+    ],
+    "links": [{ "a": ["FOH-SW1", "0/10"], "b": ["WALL-SW2", "0/10"] }],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:90:00:00:20:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 200 }]
+      },
+      {
+        "name": "ENC-2",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/2",
+        "ip": "10.20.0.12",
+        "mac": "02:90:00:00:20:12",
+        "sends": [{ "group": "239.1.1.2", "mbps": 200 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "WALL-SW2",
+        "port": "0/1",
+        "ip": "10.20.0.21",
+        "mac": "02:90:00:00:20:21",
+        "wants": "239.1.1.1",
+        "screen": "Gallery 1"
+      },
+      {
+        "name": "DEC-2",
+        "kind": "decoder",
+        "sw": "WALL-SW2",
+        "port": "0/2",
+        "ip": "10.20.0.22",
+        "mac": "02:90:00:00:20:22",
+        "wants": "239.1.1.2",
+        "screen": "Gallery 2"
+      },
+      {
+        "name": "DEC-3",
+        "kind": "decoder",
+        "sw": "WALL-SW2",
+        "port": "0/3",
+        "ip": "10.20.0.23",
+        "mac": "02:90:00:00:20:23",
+        "wants": "239.1.1.1",
+        "screen": "Gallery 3"
+      },
+      {
+        "name": "DEC-4",
+        "kind": "decoder",
+        "sw": "WALL-SW2",
+        "port": "0/4",
+        "ip": "10.20.0.24",
+        "mac": "02:90:00:00:20:24",
+        "wants": "239.1.1.2",
+        "screen": "Gallery 4"
+      },
+      {
+        "name": "PANEL-1",
+        "kind": "panel",
+        "sw": "WALL-SW2",
+        "port": "0/5",
+        "ip": "10.10.0.31",
+        "mac": "02:90:00:00:10:31",
+        "screen": "Entrance panel"
+      },
+      {
+        "name": "PANEL-2",
+        "kind": "panel",
+        "sw": "WALL-SW2",
+        "port": "0/6",
+        "ip": "10.10.0.32",
+        "mac": "02:90:00:00:10:32",
+        "screen": "Office panel"
+      }
+    ]
+  },
+  "goals": [
+    {
+      "type": "profiled",
+      "text": "The four display ports have the profile Video",
+      "sw": "WALL-SW2",
+      "ports": ["0/1", "0/2", "0/3", "0/4"],
+      "profile": "Video"
+    },
+    { "type": "profiled", "text": "The two panel ports have the profile Control", "sw": "WALL-SW2", "ports": ["0/5", "0/6"], "profile": "Control" },
+    { "type": "saved", "text": "All four displays play, and WALL-SW2 is saved", "sw": "WALL-SW2" }
+  ],
+  "commands": ["connect WALL-SW2", "profile Video 0/1-0/4", "profile Control 0/5-0/6", "streams", "enable", "show running-config", "write memory"],
+  "hints": [
+    "Open the control page and choose WALL-SW2. Which ports have displays, and which have panels?",
+    "Tap ports 0/1 to 0/4 and apply Video. Then tap 0/5 and 0/6 and apply Control. The page then says that something is not saved.",
+    "You can also type it: `connect WALL-SW2`, `profile Video 0/1-0/4`, `profile Control 0/5-0/6`, `enable`, `write memory`."
+  ],
+  "debrief": [
+    "Look at show running-config now. The profile wrote the same settings that you know from the command line: VLAN, PVID, IGMP snooping, querier and fast leave. A profile is not magic. It is a list that somebody wrote once, and tested.",
+    "All ports with the same job now have the same settings. That makes mistakes easy to see: the port that looks different is the one to check.",
+    "Be careful with the port to the other switch. If you give it a profile for one device, it carries only one VLAN, and you may lose the switch behind it. And the web page also needs its save button."
+  ],
+  "askCustomer": ["Which port has which job: video, sound, control, or a link to another switch?", "Do you set up the switches with profiles, or port by port?"]
+}

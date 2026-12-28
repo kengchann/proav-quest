@@ -6,6 +6,7 @@ import { listeners, firstAllWay, reservedAllWay, awakeAllWay } from './audio.js'
 import { snoops } from './spread.js';
 import { clone } from './state.js';
 import { ipNum, sameNet } from './ip.js';
+import { unsaved, profileOf } from './control.js';
 import { talks } from './routing.js';
 import { queries, evaluate, answers } from './traffic.js';
 
@@ -28,6 +29,8 @@ const rootFor = (lab, name) => Object.values(lab.switches).every(s => s.guest ||
 
 // "homes" says which VLAN each device must still be in, so nobody solves a routing mission by moving a device.
 const atHome = (lab, g) => Object.entries(g.homes || {}).every(([name, vlan]) => vlanOf(lab, device(lab, name)) === vlan);
+
+const onlyIn = (p, vlan) => p.pvid === vlan && p.member.length === 1 && p.member[0] === vlan && !p.tagged.length;
 
 export const GOALS = {
   // the console is past user mode
@@ -98,6 +101,19 @@ export const GOALS = {
   poweredup: { needs: ['names'], test: (lab, g) => lab.endpoints.every(e => !e.power?.at || lab.now >= e.power.at) && g.names.every(n => hasLink(lab, device(lab, n))) },
   // both ends of a link send this VLAN with a tag, and still carry the VLAN they use without one
   trunk: { needs: ['vlan', 'ends'], test: (lab, g) => g.ends.every(([sw, port]) => { const p = lab.switches[sw].ports[port]; return p.admin && p.member.includes(g.vlan) && p.tagged.includes(g.vlan) && p.member.includes(p.pvid) && p.pvid !== g.vlan; }) },
+  // everything plays, and every switch (or only "sw") would start with what it runs now. "ports": { "0/9": 10 } are settings that must still be there, "host" a logging host
+  saved: { needs: [], test: (lab, g) => evaluate(lab).streams.every(s => s.status === 'ok') && Object.values(lab.switches).filter(s => !g.sw || s.name === g.sw).every(s => !unsaved(s)) &&
+    Object.entries(g.ports || {}).every(([p, vlan]) => onlyIn(lab.switches[g.sw].ports[p], vlan)) && (!g.host || lab.switches[g.sw].mon.hosts.some(h => h.ip === g.host)) },
+  // the switch has started again, and everything plays
+  restarted: { needs: ['sw'], test: (lab, g) => { const s = lab.switches[g.sw]; return s.files.boots > 0 && !s.back && evaluate(lab).streams.every(x => x.status === 'ok'); } },
+  // the backup file has these VLANs on these ports: the settings from before the change
+  safe: { needs: ['sw', 'ports'], test: (lab, g) => { const { backup } = lab.switches[g.sw].files; return !!backup.ports && Object.entries(g.ports).every(([p, vlan]) => onlyIn(backup.ports[p], vlan)); } },
+  // these ports have the settings of a network profile, however somebody made them
+  profiled: { needs: ['sw', 'ports', 'profile'], test: (lab, g) => g.ports.every(p => lab.switches[g.sw].ports[p].admin && profileOf(lab, g.sw, p)?.name === g.profile) },
+  // these switches send their log to this server, down to this severity, and they can reach it
+  syslog: { needs: ['switches', 'ip', 'severity'], test: (lab, g) => g.switches.every(n => { const { mon } = lab.switches[n]; return mon.syslog && mon.hosts.some(h => h.ip === g.ip && h.port === 514 && h.sev >= g.severity) && answers(lab, n, g.ip); }) },
+  // the monitoring program can read this switch and gets its traps, and nobody can change the switch with a community
+  snmp: { needs: ['sw', 'ip', 'community'], test: (lab, g) => { const { communities: all, traps } = lab.switches[g.sw].mon; return all.some(c => c.name === g.community) && all.every(c => c.access === 'ro' && c.name !== 'public') && traps.some(t => t.ip === g.ip && t.name === g.community) && answers(lab, g.sw, g.ip); } },
   // answered with "submit"; the game remembers the right answer
   answer: { needs: ['value'], test: () => false },
   // a querier is running for this VLAN on at least one switch

@@ -1,0 +1,54 @@
+{
+  "mission": 903,
+  "title": "What is different?",
+  "scenes": [
+    {
+      "say": "Something worked, and now it does not. Do not ask what is wrong. Ask what is different.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "Better questions",
+          "items": [
+            { "term": "Not", "text": "Who touched it?" },
+            { "term": "Better", "text": "What is different from before?" },
+            { "term": "Best", "text": "Show me both configurations" }
+          ]
+        }
+      }
+    },
+    {
+      "say": "If the last good state was saved, you have it in the startup configuration. Compare it with the running configuration. In this game, changes does that for you.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Port 0/3", "VLAN"],
+          "rows": [{ "cells": ["startup-config", "20"], "tone": "reply" }, { "cells": ["running-config", "10"], "tone": "ask" }]
+        }
+      },
+      "try": "changes"
+    },
+    {
+      "say": "Not every difference is a mistake. Some are wanted. Find the one that fits the fault, and take back only that one.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Difference", "Fault?", "What you do"],
+          "rows": [
+            { "cells": ["screen moved to VLAN 10", "yes", "take it back"], "tone": "ask" },
+            { "cells": ["new touch panel", "no", "keep it"], "tone": "reply" },
+            { "cells": ["new description", "no", "read it"], "tone": "data" }
+          ]
+        }
+      }
+    }
+  ],
+  "quiz": {
+    "q": "Two changes were made since the last save. One is wanted, one is a mistake. Why not just restart?",
+    "options": ["A restart never helps", "A restart takes back both, and stops everything for a moment", "A restart saves the mistake"],
+    "answer": 1,
+    "why": "A restart goes back to the whole saved state. The good change is lost too. So take back only the mistake, and then save."
+  }
+}

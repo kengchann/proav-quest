@@ -1,0 +1,142 @@
+{
+  "id": 905,
+  "rev": 1,
+  "chapter": "control-room",
+  "title": "The switch that never called",
+  "xp": 120,
+  "story": [
+    "11:00. \"Twice this week, the lobby screen was black in the morning,\" says the owner. \"When you come, it works. Always.\"",
+    "The switch knows why. It wrote it down each time. But nobody reads the log of a switch when everything works.",
+    "The hotel bought a monitoring server last year. It is switched on, and it has never received one message."
+  ],
+  "facts": [
+    "The monitoring server is 10.10.0.50, on port 0/9. The switch reaches it.",
+    "A log message has a severity, from 0 (emergency) to 7 (debug). A lower number is more serious. A link that goes up or down is severity 5 here, notice.",
+    "A logging host gets only messages up to the severity that you set. Without a number, it gets 0 to 2.",
+    "SNMP uses a community, a word that works like a password. The server uses the community meridian-ro. It only has to read.",
+    "On this switch, somebody left a community called public, which may read and change everything."
+  ],
+  "setup": {
+    "clock": "11:00",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Control", "20": "AV-Video" },
+        "access": { "20": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": true,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20] }
+        },
+        "files": { "startup": {  } },
+        "mon": { "communities": [{ "name": "public", "access": "rw" }] },
+        "log": [
+          { "time": "10:58:07", "sev": 5, "text": "Link Up: 0/9" },
+          { "time": "08:31:44", "sev": 5, "text": "Link Up: 0/4" },
+          { "time": "08:31:12", "sev": 5, "text": "Link Down: 0/4" },
+          { "time": "08:17:30", "sev": 5, "text": "Link Up: 0/4" },
+          { "time": "08:16:02", "sev": 5, "text": "Link Down: 0/4" },
+          { "time": "08:02:55", "sev": 5, "text": "Link Up: 0/4" },
+          { "time": "08:01:10", "sev": 5, "text": "Link Down: 0/4" },
+          { "time": "07:45:00", "sev": 5, "text": "Link Up: 0/5" }
+        ]
+      }
+    ],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:90:00:00:20:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 200 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "FOH-SW1",
+        "port": "0/4",
+        "ip": "10.20.0.21",
+        "mac": "02:90:00:00:20:21",
+        "wants": "239.1.1.1",
+        "screen": "Lobby"
+      },
+      {
+        "name": "DEC-2",
+        "kind": "decoder",
+        "sw": "FOH-SW1",
+        "port": "0/5",
+        "ip": "10.20.0.22",
+        "mac": "02:90:00:00:20:22",
+        "wants": "239.1.1.1",
+        "screen": "Restaurant"
+      },
+      {
+        "name": "MON-SRV",
+        "kind": "server",
+        "sw": "FOH-SW1",
+        "port": "0/9",
+        "ip": "10.10.0.50",
+        "mac": "02:90:00:00:10:50",
+        "screen": "Monitoring server"
+      }
+    ]
+  },
+  "goals": [
+    { "type": "answer", "text": "Send the port that loses its link again and again", "value": "0/4" },
+    {
+      "type": "syslog",
+      "text": "The monitoring server gets all log messages from severity 0 to 5",
+      "switches": ["FOH-SW1"],
+      "ip": "10.10.0.50",
+      "severity": 5
+    },
+    {
+      "type": "snmp",
+      "text": "The server can read the switch and gets its traps, and nobody can change the switch with a community",
+      "sw": "FOH-SW1",
+      "ip": "10.10.0.50",
+      "community": "meridian-ro"
+    },
+    { "type": "saved", "text": "The new settings for the server are saved", "sw": "FOH-SW1", "host": "10.10.0.50" }
+  ],
+  "commands": [
+    "enable",
+    "show logging buffered",
+    "show logging hosts",
+    "show snmp",
+    "write memory",
+    "configure",
+    "logging host 10.10.0.50 ipv4 514 5",
+    "logging syslog",
+    "snmp-server community meridian-ro ro"
+  ],
+  "hints": [
+    "Type `enable` and `show logging buffered`. The newest line is at the top. Which port appears again and again?",
+    "You need two things for the log: a logging host, with severity 5, and syslog switched on. For SNMP you need three: the new community, a host for the traps, and no community public any more.",
+    "`submit 0/4`, `enable`, `configure`, `logging host 10.10.0.50 ipv4 514 5`, `logging syslog`, `snmp-server community meridian-ro ro`, `no snmp-server community public`, `snmp-server host 10.10.0.50 traps version 2 meridian-ro`, `exit`, `write memory`."
+  ],
+  "debrief": [
+    "Port 0/4 loses its link for a minute or so, every morning around eight. Think of a loose plug, a damaged cable, or somebody who moves a table. Look at the cable first. The log does not fix it, but it tells you where to stand.",
+    "The log in the switch is lost at a restart. A syslog server keeps the messages of all switches in one place, in the right order. For that, all switches need the right time, so set up SNTP too.",
+    "The community public with write access was an open door: with that word, anybody in the network could change the switch. SNMP version 2 also sends its community without encryption. Where you can, use version 3, which has users and encryption."
+  ],
+  "askCustomer": ["At what time does it happen, and who or what is there at that time?", "Is there a monitoring system, and does somebody get its messages?"]
+}

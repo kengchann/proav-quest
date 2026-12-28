@@ -1,0 +1,124 @@
+{
+  "id": 902,
+  "rev": 1,
+  "chapter": "control-room",
+  "title": "Before you touch it",
+  "xp": 110,
+  "story": [
+    "16:15. The bar wants a picture too. A new display, DEC-3, is already on the wall, with its cable in port 0/8. The show starts at 18:00.",
+    "\"You can change what you like,\" says the technical manager. \"But if it goes wrong, I want the old state back in one minute. Show me how you do that. First.\"",
+    "Nobody has kept a backup on this switch so far."
+  ],
+  "facts": [
+    "The display is on port 0/8, which is in VLAN 10. It needs VLAN 20.",
+    "`copy nvram:startup-config nvram:backup-config` makes a second copy of the saved configuration, on the switch.",
+    "It copies startup-config, not running-config. So first ask yourself: is everything that works now also saved?",
+    "`changes` compares the running configuration with the saved one. It is a command of this game, not of a real switch."
+  ],
+  "setup": {
+    "clock": "16:15",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Control", "20": "AV-Video" },
+        "access": { "10": ["0/8"], "20": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": true,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20] }
+        },
+        "files": { "startup": { "access": { "10": ["0/6", "0/8"], "20": ["0/1-0/5"] } } },
+        "log": [{ "time": "11:02:19", "sev": 5, "text": "Link Up: 0/8" }]
+      }
+    ],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:90:00:00:20:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 200 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "FOH-SW1",
+        "port": "0/5",
+        "ip": "10.20.0.21",
+        "mac": "02:90:00:00:20:21",
+        "wants": "239.1.1.1",
+        "screen": "Stage"
+      },
+      {
+        "name": "DEC-2",
+        "kind": "decoder",
+        "sw": "FOH-SW1",
+        "port": "0/6",
+        "ip": "10.20.0.22",
+        "mac": "02:90:00:00:20:22",
+        "wants": "239.1.1.1",
+        "screen": "Balcony"
+      },
+      {
+        "name": "DEC-3",
+        "kind": "decoder",
+        "sw": "FOH-SW1",
+        "port": "0/8",
+        "ip": "10.20.0.23",
+        "mac": "02:90:00:00:20:23",
+        "wants": "239.1.1.1",
+        "screen": "Bar"
+      }
+    ]
+  },
+  "goals": [
+    {
+      "type": "safe",
+      "text": "The backup on the switch holds everything that worked before your change",
+      "sw": "FOH-SW1",
+      "ports": { "0/5": 20, "0/6": 20, "0/8": 10 }
+    },
+    { "type": "clean", "text": "All three displays play" },
+    { "type": "saved", "text": "The new configuration is saved", "sw": "FOH-SW1" }
+  ],
+  "commands": [
+    "enable",
+    "changes",
+    "show startup-config",
+    "write memory",
+    "copy nvram:startup-config nvram:backup-config",
+    "show backup-config",
+    "configure",
+    "interface 0/8",
+    "wait 1m"
+  ],
+  "hints": [
+    "Before the backup, type `enable` and `changes`. Something works right now that nobody ever saved.",
+    "The order is: save, copy the saved file to the backup, then change port 0/8, test, and save again. Do not copy again after the change, or the old state is gone.",
+    "`enable`, `write memory`, `copy nvram:startup-config nvram:backup-config`, `configure`, `interface 0/8`, `vlan participation include 20`, `vlan pvid 20`, `vlan participation exclude 10`, `exit`, `exit`, `wait 1m`, `write memory`."
+  ],
+  "debrief": [
+    "The balcony display worked, but its setting was never saved. A backup without a check would have kept a broken state. You looked first, and that made the difference.",
+    "Now there is a way back: copy the backup over the startup configuration, and restart. In one minute, everything is as it was at 16:15.",
+    "A copy on the switch does not help when the switch itself breaks. For real work, also copy the file to a laptop or a server, with the date in its name."
+  ],
+  "askCustomer": ["If this change goes wrong, how do you go back, and who decides that?", "Where is the last backup of this switch, and from which day is it?"]
+}
