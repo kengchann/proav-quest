@@ -1,7 +1,7 @@
 // The lab page: choose a network and a level, tap the map, and check the repair. Buttons type commands into the terminal,
 // so everything that a button does can be learned as a command.
 import { $, mk, rich, toast } from './dom.js';
-import { S, inLab, bench, benchSite, ticket, newTicket, resetBench, labHint, labCheck, giveUp, faultsLeft, changed, save } from './game.js';
+import { S, inLab, bench, benchSite, ticket, newTicket, resetBench, labHint, labCheck, giveUp, faultsLeft, changed } from './game.js';
 import { welcome, typeLine, renderPrompt } from './terminal.js';
 import { drawMap, wayOnMap } from './netmap.js';
 import { LEVELS, mapLinks, symptoms, reportOf } from '../engine/tickets.js';
@@ -125,5 +125,4 @@ export function startBenchPage() {
   for (const b of document.querySelectorAll('[data-wait]')) b.addEventListener('click', () => { typeLine('wait ' + b.dataset.wait); replyText = ''; });
   // The clock on the wall runs while the page is open, and stops when the ticket is solved.
   setInterval(() => { if (!inLab() || document.hidden || S.bench.state === 'done') return; S.bench.spent++; showTimer(); }, 1000);
-  addEventListener('pagehide', save);
 }
