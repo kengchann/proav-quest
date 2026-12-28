@@ -7,5 +7,6 @@
   { "id": "clock-tower", "number": 6, "title": "The Clock Tower", "about": "PTP, the clock leader and transparent clocks: why sound over a network needs one time." },
   { "id": "sound-stage", "number": 7, "title": "The Sound Stage", "about": "Dante, AES67, AVB and QoS: how sound gets through a busy network without a click." },
   { "id": "video-wall", "number": 8, "title": "The Video Wall", "about": "Stream sizes, NDI, 10G uplinks and the PoE budget: making sure that everything fits." },
-  { "id": "control-room", "number": 9, "title": "The Control Room", "about": "Saved settings, backups, network profiles, logs and SNMP: changing a network without breaking the show." }
+  { "id": "control-room", "number": 9, "title": "The Control Room", "about": "Saved settings, backups, network profiles, logs and SNMP: changing a network without breaking the show." },
+  { "id": "show-day", "number": 10, "title": "Show Day", "about": "Damaged cables, stacks and silent faults: finding what is wrong, and what will be wrong tonight." }
 ]

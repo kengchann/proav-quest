@@ -4,7 +4,7 @@
   "part": "Part 2: Building real networks",
   "title": "Link aggregation: LAG and LACP",
   "about": "Several cables that work as one link, and what that does not do.",
-  "before": [404, 405, 406],
+  "before": [404, 405, 406, 1003, 1005],
   "terms": [
     ["LAG", "Link aggregation group: several links that work as one logical link."],
     ["Port-channel", "Another name for a LAG. NETGEAR commands use this word."],

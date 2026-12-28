@@ -1,10 +1,10 @@
 {
   "id": 13,
-  "order": 26,
+  "order": 27,
   "part": "Part 3: From networks to ProAV",
   "title": "IGMP: snooping, querier and fast leave",
   "about": "How a switch learns who is watching, and when they stop.",
-  "before": [301, 302, 303, 304, 505, 604, 804],
+  "before": [301, 302, 303, 304, 505, 604, 804, 1003],
   "terms": [
     ["IGMP", "Internet Group Management Protocol: how hosts join and leave multicast groups."],
     ["Membership report", "The message a host sends to join a group. Often called a join."],

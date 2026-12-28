@@ -3,7 +3,7 @@ const copyOf = x => JSON.parse(JSON.stringify(x));
 export const BOOT_TIME = 90;                        // seconds a restart takes in this game
 
 // ---- the running configuration, and the files on the switch
-const NOT_CONFIG = ['name', 'model', 'version', 'mac', 'files', 'log', 'back'];
+const NOT_CONFIG = ['name', 'model', 'version', 'mac', 'files', 'log', 'back', 'stack'];
 export const configOf = sw => copyOf(Object.fromEntries(Object.entries(sw).filter(([k]) => !NOT_CONFIG.includes(k))));
 export const newMonitor = () => ({ syslog: false, hosts: [], communities: [], traps: [] });
 
@@ -17,11 +17,13 @@ export function configBlocks(c) {
   const all = [...(c.igmp.global ? ['set igmp'] : []), ...(q.global ? ['set igmp querier'] : []), ...(q.address && q.address !== '0.0.0.0' ? ['set igmp querier address ' + q.address] : []),
     ...(m.syslog ? ['logging syslog'] : []), ...m.hosts.map(h => 'logging host ' + h.ip + ' ipv4 ' + h.port + ' ' + h.sev),
     ...m.communities.map(x => 'snmp-server community ' + quoted(x.name) + ' ' + x.access), ...m.traps.map(t => 'snmp-server host ' + t.ip + ' traps version 2 ' + quoted(t.name))];
+  if (c.stp) all.push(...(c.stp.on ? [] : ['no spanning-tree']), ...(c.stp.priority !== 32768 ? ['spanning-tree mst priority 0 ' + c.stp.priority] : []), ...(c.stp.guard ? ['spanning-tree bpduguard'] : []));
   return [['vlan database', vlan], ['configure', all], ...Object.entries(c.ports).map(([p, x]) => ['interface ' + p, portLines(x)])].filter(([, lines]) => lines.length);
 }
 const portLines = x => [...(x.admin ? [] : ['shutdown']), ...(x.desc ? ['description ' + quoted(x.desc)] : []), ...(x.pvid !== 1 ? ['vlan pvid ' + x.pvid] : []),
   ...(x.member.includes(1) ? [] : ['vlan participation exclude 1']), ...x.member.filter(v => v !== 1).sort((a, b) => a - b).map(v => 'vlan participation include ' + v),
-  ...[...x.tagged].sort((a, b) => a - b).map(v => 'vlan tagging ' + v), ...(x.fastLeave ? ['set igmp fast-leave'] : [])];
+  ...[...x.tagged].sort((a, b) => a - b).map(v => 'vlan tagging ' + v), ...(x.fastLeave ? ['set igmp fast-leave'] : []),
+  ...(x.lag ? ['addport ' + x.lag] : []), ...(x.edge ? ['spanning-tree edgeport'] : []), ...(x.static ? ['port-channel static'] : [])];
 export function configText(c, model) {
   const [first, ...rest] = configBlocks(c), out = ['!Current Configuration:', '!', '!System Description ' + quoted(model + ' simulated switch'), '!'];
   const vlanFirst = first && first[0] === 'vlan database', inside = vlanFirst ? rest : [first, ...rest].filter(Boolean);

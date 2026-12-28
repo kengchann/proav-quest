@@ -1,0 +1,177 @@
+{
+  "id": 1002,
+  "rev": 1,
+  "chapter": "show-day",
+  "title": "The test says normal",
+  "xp": 120,
+  "story": [
+    "11:20. All three pictures at the wall break into little blocks. The bar shows the same source, and its picture is perfect.",
+    "\"It cannot be the cable,\" says the house technician. \"The link light is on. And I tested it. The switch says normal.\"",
+    "Last night, somebody rolled a flight case over the cable duct."
+  ],
+  "facts": [
+    "The link between the two switches goes from port 0/10 to port 0/10.",
+    "Every frame carries a checksum at its end, the FCS. If it does not match, the frame was damaged on the way. The switch throws it away and counts it.",
+    "A switch only counts damaged frames that it receives. So look at the end where the video arrives.",
+    "The counters add up from the last time somebody cleared them. An old number says nothing about today. `clear counters` and a few minutes tell you more.",
+    "`newcable` and a port replaces a cable. It is a command of this game. In real life, you do it with your hands."
+  ],
+  "setup": {
+    "clock": "11:20",
+    "errors": { "WALL-SW2|0/10": 48211, "WALL-SW2|0/3": 312 },
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Control", "20": "AV-Video" },
+        "access": { "20": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": true,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20] }
+        },
+        "portConfig": { "0/10": { "member": [1, 10, 20], "tagged": [10, 20], "desc": "Link to the other switch" } }
+      },
+      {
+        "name": "WALL-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Control", "20": "AV-Video" },
+        "access": { "20": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": true,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.20.0.2", "interval": 60, "vlans": [] }
+        },
+        "portConfig": { "0/10": { "member": [1, 10, 20], "tagged": [10, 20], "desc": "Link to the other switch" } }
+      }
+    ],
+    "links": [{ "a": ["FOH-SW1", "0/10"], "b": ["WALL-SW2", "0/10"], "bad": true }],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:A0:00:00:20:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 200 }]
+      },
+      {
+        "name": "ENC-2",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/2",
+        "ip": "10.20.0.12",
+        "mac": "02:A0:00:00:20:12",
+        "sends": [{ "group": "239.1.1.2", "mbps": 200 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "FOH-SW1",
+        "port": "0/4",
+        "ip": "10.20.0.21",
+        "mac": "02:A0:00:00:20:21",
+        "wants": "239.1.1.1",
+        "screen": "Bar"
+      },
+      {
+        "name": "DEC-2",
+        "kind": "decoder",
+        "sw": "WALL-SW2",
+        "port": "0/1",
+        "ip": "10.20.0.22",
+        "mac": "02:A0:00:00:20:22",
+        "wants": "239.1.1.1",
+        "screen": "Wall left"
+      },
+      {
+        "name": "DEC-3",
+        "kind": "decoder",
+        "sw": "WALL-SW2",
+        "port": "0/2",
+        "ip": "10.20.0.23",
+        "mac": "02:A0:00:00:20:23",
+        "wants": "239.1.1.2",
+        "screen": "Wall centre"
+      },
+      {
+        "name": "DEC-4",
+        "kind": "decoder",
+        "sw": "WALL-SW2",
+        "port": "0/3",
+        "ip": "10.20.0.24",
+        "mac": "02:A0:00:00:20:24",
+        "wants": "239.1.1.1",
+        "screen": "Wall right"
+      }
+    ]
+  },
+  "goals": [
+    { "type": "answer", "text": "Send the port on WALL-SW2 where damaged frames arrive right now", "value": "0/10" },
+    { "type": "clean", "text": "All pictures are clean" },
+    {
+      "type": "errorfree",
+      "text": "You cleared the counters of that port, and for 5 minutes no new damaged frame arrived",
+      "sw": "WALL-SW2",
+      "port": "0/10",
+      "minutes": 5
+    }
+  ],
+  "commands": [
+    "streams",
+    "connect WALL-SW2",
+    "enable",
+    "show interface ethernet 0/10",
+    "show interface ethernet 0/3",
+    "cablestatus 0/10",
+    "clear counters all",
+    "newcable 0/10",
+    "clear counters 0/10",
+    "wait 5m"
+  ],
+  "hints": [
+    "The bar is good, and all of the wall is bad. What does every picture on its way to the wall pass, and the picture for the bar does not?",
+    "On WALL-SW2, type `enable`, `clear counters all`, `wait 1m`, and compare `show interface ethernet 0/10` with `show interface ethernet 0/3`. Only one of them grows. Replace that cable, clear the counter again, and wait.",
+    "`submit 0/10`, `connect WALL-SW2`, `newcable 0/10`, `enable`, `clear counters 0/10`, `wait 5m`."
+  ],
+  "debrief": [
+    "The link was up, the light was on, and the cable test said normal. The cable was still damaged. A cable test finds a wire that is broken or shorted. It does not find a cable that loses one frame in a thousand. The counter does.",
+    "Port 0/3 had errors as well: 312 of them, from some day in the past. After you cleared the counters, that number stayed at zero. A counter is only useful if you know when it started.",
+    "And the test after the repair was the same as the test before it: clear, wait, look. That is how you know that you fixed the fault, and did not only change something."
+  ],
+  "askCustomer": [
+    "Do the pictures break up on all screens, or only on those behind one cable?",
+    "Was there any work near the cables since the last time it was good?"
+  ]
+}

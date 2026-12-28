@@ -61,6 +61,12 @@ Nothing here has been tried on a real switch. When you try something, write down
 | 50 | The order of the lines in `show running-config` | From the example (p. 289), but the game shows fewer lines, and only settings that it knows |
 | 51 | The control page, the profiles Video and Control and what they set (904, 906) are made for this game | The CLI manual has no command for network profiles. That the AV web page has templates with ports, VLAN and name is in the [Dante guide](https://www.downloads.netgear.com/files/GDC/Managed_Switches/Documents/Configuring-Dante.pdf). Which settings each template writes is not confirmed |
 | 52 | A community `public` with write access on the switch (905) | Made up for the story. It is not said to be a default |
+| 53 | Words in `show switch` that the manual's example does not show: `Oper Stby` for the standby, `Unassigned` and `0.0.0.0` for a missing unit (1004, 1005) | `Mgmt Sw`, `Stack Mbr` and the columns are in the example (p. 40), `Not Present` in the list of states |
+| 54 | A unit without a way to the manager is `Not Present`, but its own ports keep working (1004) | Not in the manual. On a real stack, that unit may restart, or become the manager of its own small stack |
+| 55 | When the manager fails, the other units keep sending without a break (1005) | The manual says "at most a subsecond interruption" with nonstop forwarding (p. 53), which is on by default where the hardware supports it (p. 54). The game shows no break at all |
+| 56 | The unit with the lowest number becomes the next manager, and the old one comes back as a member (1005) | The manual has a priority and a standby that you can set (p. 30, 31). Which unit wins with the defaults is not there |
+| 57 | `cablestatus` says `Normal` for a cable that damages some frames (1002) | The manual lists the four results (p. 427), not how good the test is. That such a cable can pass comes from general experience |
+| 58 | The two stack ports of each unit, 0/9 and 0/10, and the speed in `show stack-port` (1004 to 1006) | Made up. The real ports and speeds depend on the model |
 
 Some settings are **on by default** on a real switch, and the missions say that they are off: IGMP Plus (p. 778), fast leave auto-assignment (p. 771), Auto-Trunk (p. 539), Auto-LAG (p. 669), proxy ARP (p. 920, mission 502), broadcast storm control (p. 655) and the PTP transparent clock (p. 594, missions 602, 603 and 606). With them on, several of these faults would not happen in the first place.
 
@@ -129,6 +135,12 @@ The manual disagrees with itself in two places:
 | `poe priority {crit, high, medium, low}`, default low, and the lower port number first | 1477 |
 | `poe usagethreshold`, default 90, M4250 form without a unit | 1479 |
 | `show poe`, `show poe port configuration` | 1480 to 1482 |
+| Stacking is only for the M4350 series, not for the M4250. Units 1 to 8. **Missions 1004 to 1006 depend on this** | 28, 43 |
+| When the manager fails, the backup unit takes over with the running configuration, and a LAG should use two or more units. **Mission 1005 depends on this** | 53 |
+| `show switch` (layout from the example), `show stack-port` (fields only) | 39, 40, 43 |
+| All units need the same firmware, or the stack brings them to the version of the manager | 40, 49 |
+| `show interface ethernet <port>` and its error counters, `clear counters <port>`, `clear counters all`. **Missions 1002 and 1006 depend on this** | 264 to 266, 324 |
+| `cablestatus <port>`: copper only, and the link can go down during the test | 426, 427 |
 
 ## 3. Output with no example in the manual
 
@@ -148,7 +160,8 @@ Fields the manual lists and the game leaves out, because it does not simulate th
 - `show port-channel all`: load balance and the timeouts
 - `show interfaces status err-disabled`: the time left is empty, because there is no auto recovery in the game
 - `show igmpsnooping`: Multicast Control Frame Count
-- `show interface <port>`: everything except the two rates. The manual's own example does not show the rates, only its list of fields does
+- `show interface ethernet <port>`: everything except the MAC errors, their parts, and the time since the counters were cleared. All damaged frames count as FCS errors
+- `show interface <port>`: everything except the two rates, and in 1002 and 1006 the packets with errors and the time since the counters were cleared. The manual's own example does not show the rates, only its list of fields does
 - `show interfaces cos-queue`: the WRED decay exponent
 - `show green-mode`: power consumption and energy saving, and the LPI and LLDP features
 - `show dot1as summary`: everything about the best clock and the local clock
@@ -210,6 +223,10 @@ These are choices, not claims about the switch. Later missions rely on them.
 | `ndi` and `setndi` | Commands of the game. On real devices, these settings are in the app or on the web page of the device | 803, 804, 806 |
 | Untagged frames from a device | They enter the port's PVID, but only if the port is a member of that VLAN | 202, 306 |
 | Restart | Takes 90 seconds, and all ports of the switch are down in that time. A real switch usually takes longer. The log in memory starts empty | 901 to 906 |
+| Damaged cables | A bad cable breaks up every picture that crosses it, and adds 7 damaged frames per second at the end that receives. A switch does not see damage on the way to a screen | 1002, 1006 |
+| Counters | Nobody has cleared them for 40 days at the start of a mission | 1002, 1006 |
+| Stack | Units find each other at once, and a unit that is turned on works at once. Real units need a few minutes. The stack cables are never full. Priority, `standby`, `member` and firmware are not simulated | 1004 to 1006 |
+| `unit`, `newcable`, and `pull`, `plug` and `patch` on a stack | Commands of the game | 1002, 1004 to 1006 |
 
 ## 5. Wording that is the game's own
 
@@ -254,6 +271,7 @@ Not settled:
   - The budgets of 110 W and 65 W in the missions are made up. They are not the values of a real model.
   - Not from a source: planning a link to about three quarters. It is a common habit.
 - **Change control, profiles and monitoring lectures.** Severities 0 to 7, port 514 and the default severity 2 for a logging host are in the manual (p. 297, 300). SNMP trap port 162 is there too (p. 165). Checked on the web in December 2026: severities in [RFC 5424](https://datatracker.ietf.org/doc/html/rfc5424), profile templates in [NETGEAR's overview](https://kb.netgear.com/000070430/Overview-of-preconfigured-AV-profile-templates). Polling, traps, SNMP version 3 and the advice about change control come from general knowledge.
+- **Stacking, silent failures and show day lectures.** Which models stack, the manager ("primary management unit"), the standby, nonstop forwarding and firmware come from the manual (p. 28 to 55), and so does a LAG over two or more units (p. 53). That a stack should be a ring, the length of a soak test, known good parts, the change freeze and escalation after ten minutes are common practice, not from a source.
 - **Default type of a new LAG.** Page 683 says in its text that a new port-channel is static, and lists "Default: Disabled" for static mode right below. The lecture only says to check the type.
 - **General facts** (how STP, RSTP, LACP, OSPF, NAT, QoS and Wi-Fi work) come from general knowledge. STP timers, RSTP port states, one flow per LAG member, DSCP and CoS ranges, longest prefix match and the 2.4 GHz channels were also checked against vendor documentation. The rest was not.
 - **Recovery time of RSTP** ("often less than a second, up to a few seconds") depends on the network.

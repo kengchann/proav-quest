@@ -1,0 +1,61 @@
+{
+  "mission": 1006,
+  "title": "The last two hours",
+  "scenes": [
+    {
+      "say": "On show day, the order matters more than speed. First repair what people see. Then look for what they do not see. Then stop.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "The order",
+          "items": [
+            { "term": "1. Seen", "text": "who is affected, what do they share?" },
+            { "term": "2. Not seen", "text": "go through the list" },
+            { "term": "3. Saved", "text": "on every switch" },
+            { "term": "4. Hands off", "text": "no changes until the end" }
+          ]
+        }
+      }
+    },
+    {
+      "say": "Each check has one command. You do not have to remember them if they are on a sheet of paper.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Question", "Command"],
+          "rows": [
+            { "cells": ["Damaged frames?", "show interface ethernet 0/3"], "tone": "data" },
+            { "cells": ["LAG complete?", "show port-channel all"], "tone": "data" },
+            { "cells": ["Querier there?", "show igmpsnooping querier vlan 20"], "tone": "data" },
+            { "cells": ["Stack a ring?", "show stack-port"], "tone": "data" }
+          ]
+        }
+      },
+      "try": "show port-channel all"
+    },
+    {
+      "say": "Then let everything run, for ten minutes at least. If you repair something after that, start the ten minutes again.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "title": "Doors at 18:00",
+          "head": ["Time", "What you do"],
+          "rows": [
+            { "cells": ["15:30", "repair, then the list"], "tone": "ask" },
+            { "cells": ["16:30", "save, then let it run"], "tone": "data" },
+            { "cells": ["17:00", "nobody changes anything"], "tone": "reply" }
+          ]
+        }
+      }
+    }
+  ],
+  "quiz": {
+    "q": "It is one hour before the show. Everything plays and is saved. You see a port with an ugly description. What do you do?",
+    "options": ["Fix it quickly, it is only a word", "Restart the switch to be safe", "Write it down, and fix it after the show"],
+    "answer": 2,
+    "why": "Every change is a risk, and this one helps nobody tonight. A note costs nothing."
+  }
+}

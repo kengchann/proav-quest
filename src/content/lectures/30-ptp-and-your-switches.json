@@ -1,6 +1,6 @@
 {
   "id": 30,
-  "order": 29,
+  "order": 30,
   "part": "Part 3: From networks to ProAV",
   "title": "PTP and your switches",
   "about": "Transparent clocks, boundary clocks, and why PTP needs IGMP too.",

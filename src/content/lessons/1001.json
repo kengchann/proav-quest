@@ -1,0 +1,62 @@
+{
+  "mission": 1001,
+  "title": "What do they share?",
+  "scenes": [
+    {
+      "say": "A fault report tells you a place: the wall is dark. That is only where somebody saw it. First, find out how far the fault reaches. This is its scope.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "Before you type anything",
+          "items": [
+            { "term": "What?", "text": "black, frozen, or little blocks?" },
+            { "term": "Who?", "text": "one screen, one switch, or everybody?" },
+            { "term": "Since when?", "text": "and what happened just before?" }
+          ]
+        }
+      }
+    },
+    {
+      "say": "Then compare. What do all the bad ones share, that no good one has? A cable, a switch, a VLAN, or a source.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "title": "Not the switch: the source",
+          "head": ["Screen", "Switch", "Source"],
+          "rows": [
+            { "cells": ["Black", "1", "ENC-2"], "tone": "ask" },
+            { "cells": ["Good", "2", "ENC-1"], "tone": "reply" },
+            { "cells": ["Black", "2", "ENC-2"], "tone": "ask" }
+          ]
+        }
+      },
+      "try": "streams"
+    },
+    {
+      "say": "Now you have one place to look at, and not ten. Start there with layer 1: is there a link, is the port on, does the device have power?",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "e", "kind": "encoder", "x": 120, "y": 210, "label": "ENC-2" },
+            { "id": "s", "kind": "switch", "x": 330, "y": 210, "label": "Switch" },
+            { "id": "x", "kind": "display", "x": 650, "y": 80, "label": "Bar" },
+            { "id": "y", "kind": "display", "x": 650, "y": 210, "label": "Foyer" },
+            { "id": "z", "kind": "display", "x": 650, "y": 340, "label": "Wall" }
+          ],
+          "links": [{ "a": "e", "b": "s", "off": true }, { "a": "s", "b": "x" }, { "a": "s", "b": "y" }, { "a": "s", "b": "z" }]
+        }
+      },
+      "try": "show port all"
+    }
+  ],
+  "quiz": {
+    "q": "Four screens on two switches are black. All four show the same source. Where do you look first?",
+    "options": ["At the four screens", "At the port of the source", "At the cable between the switches"],
+    "answer": 1,
+    "why": "The source is the only thing that all four share. So one fault there explains everything that you see."
+  }
+}

@@ -1,0 +1,173 @@
+{
+  "id": 1001,
+  "rev": 1,
+  "chapter": "show-day",
+  "title": "Who is affected?",
+  "xp": 110,
+  "story": [
+    "10:05 at Harbour Hall, the morning of the show. \"The switch at the wall is broken,\" says the stage manager. \"Two of its screens are black. I need a new one by noon!\"",
+    "You look around. One screen at the wall works, and it is on the same switch.",
+    "And in the foyer, on the other side of the building, a third screen is black. Nobody has told you about that one."
+  ],
+  "facts": [
+    "Three questions come before every command: what exactly do you see, who is affected, and since when?",
+    "Then look for the one thing that all dark screens share, and that no good screen has.",
+    "`streams` shows each screen with the group it wants. ENC-1 sends 239.1.1.1, ENC-2 sends 239.1.1.2, and so on.",
+    "ENC-1 to ENC-3 are on ports 0/1 to 0/3 of FOH-SW1. All video is in VLAN 20."
+  ],
+  "setup": {
+    "clock": "10:05",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Control", "20": "AV-Video" },
+        "access": { "20": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": true,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20] }
+        },
+        "portConfig": { "0/10": { "member": [1, 10, 20], "tagged": [10, 20], "desc": "Link to the other switch" }, "0/2": { "admin": false } }
+      },
+      {
+        "name": "WALL-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Control", "20": "AV-Video" },
+        "access": { "20": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": true,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.20.0.2", "interval": 60, "vlans": [] }
+        },
+        "portConfig": { "0/10": { "member": [1, 10, 20], "tagged": [10, 20], "desc": "Link to the other switch" } }
+      }
+    ],
+    "links": [{ "a": ["FOH-SW1", "0/10"], "b": ["WALL-SW2", "0/10"] }],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:A0:00:00:20:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 200 }]
+      },
+      {
+        "name": "ENC-2",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/2",
+        "ip": "10.20.0.12",
+        "mac": "02:A0:00:00:20:12",
+        "sends": [{ "group": "239.1.1.2", "mbps": 200 }]
+      },
+      {
+        "name": "ENC-3",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/3",
+        "ip": "10.20.0.13",
+        "mac": "02:A0:00:00:20:13",
+        "sends": [{ "group": "239.1.1.3", "mbps": 200 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "FOH-SW1",
+        "port": "0/4",
+        "ip": "10.20.0.21",
+        "mac": "02:A0:00:00:20:21",
+        "wants": "239.1.1.1",
+        "screen": "Bar"
+      },
+      {
+        "name": "DEC-2",
+        "kind": "decoder",
+        "sw": "FOH-SW1",
+        "port": "0/5",
+        "ip": "10.20.0.22",
+        "mac": "02:A0:00:00:20:22",
+        "wants": "239.1.1.2",
+        "screen": "Foyer"
+      },
+      {
+        "name": "DEC-3",
+        "kind": "decoder",
+        "sw": "WALL-SW2",
+        "port": "0/1",
+        "ip": "10.20.0.23",
+        "mac": "02:A0:00:00:20:23",
+        "wants": "239.1.1.2",
+        "screen": "Wall left"
+      },
+      {
+        "name": "DEC-4",
+        "kind": "decoder",
+        "sw": "WALL-SW2",
+        "port": "0/2",
+        "ip": "10.20.0.24",
+        "mac": "02:A0:00:00:20:24",
+        "wants": "239.1.1.3",
+        "screen": "Wall centre"
+      },
+      {
+        "name": "DEC-5",
+        "kind": "decoder",
+        "sw": "WALL-SW2",
+        "port": "0/3",
+        "ip": "10.20.0.25",
+        "mac": "02:A0:00:00:20:25",
+        "wants": "239.1.1.2",
+        "screen": "Wall right"
+      }
+    ]
+  },
+  "goals": [
+    { "type": "answer", "text": "Send the name of the device that all dark screens share", "value": "ENC-2" },
+    { "type": "held", "text": "All screens play for 5 minutes without a break", "minutes": 5 }
+  ],
+  "commands": ["streams", "enable", "show port all", "show mac-addr-table", "show igmpsnooping group", "configure", "interface 0/2", "no shutdown", "wait 5m"],
+  "hints": [
+    "Type `streams`. Do not look at the switch of each dark screen. Look at the group that it wants.",
+    "All three want 239.1.1.2, so all three wait for ENC-2. Its port is 0/2 on FOH-SW1. Start at layer 1: what does `enable` and then `show port all` say about it?",
+    "`submit ENC-2`, `enable`, `configure`, `interface 0/2`, `no shutdown`, `exit`, `exit`, `wait 5m`."
+  ],
+  "debrief": [
+    "The switch at the wall was fine. If you had replaced it, you would have lost two hours, and all three screens would still be black.",
+    "You asked who is affected. The answer was not \"the wall\", but \"everybody who watches ENC-2\". So there was one fault, not three, and it was at the other end of the cable.",
+    "People report the place where they see a fault. That is the symptom. The cause is where the bad ones meet. So ask about the screens that work, too."
+  ],
+  "askCustomer": ["Which screens still work, and what do the dark ones have in common?", "Since when is it like this, and what happened just before?"]
+}

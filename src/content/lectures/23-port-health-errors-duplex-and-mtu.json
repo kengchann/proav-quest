@@ -1,10 +1,10 @@
 {
   "id": 23,
-  "order": 20,
+  "order": 21,
   "part": "Part 2: Building real networks",
   "title": "Port health: errors, duplex and MTU",
   "about": "Reading the counters of a port, and when to use jumbo frames.",
-  "before": [],
+  "before": [1002, 1006],
   "terms": [
     ["CRC error", "A frame arrived damaged. The frame check sequence did not match."],
     ["Drop", "A good packet that the switch threw away, usually because a queue was full."],

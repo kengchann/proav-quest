@@ -1,0 +1,74 @@
+{
+  "mission": 1003,
+  "title": "Silent faults",
+  "scenes": [
+    {
+      "say": "Some faults are loud: a screen goes black, and the phone rings. Others are silent. Everything plays, and something is already broken.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "Broken, and nobody sees it",
+          "items": [
+            { "term": "Spare part", "text": "the second cable is dead" },
+            { "term": "Timer", "text": "it still runs, but not for long" },
+            { "term": "Memory", "text": "the fix was never saved" }
+          ]
+        }
+      }
+    },
+    {
+      "say": "A LAG with one dead cable still works. So look at its members. The last column says which of them are active.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "switch", "x": 200, "y": 210, "label": "Switch 1" },
+            { "id": "b", "kind": "switch", "x": 600, "y": 210, "label": "Switch 2" }
+          ],
+          "links": [{ "a": "a", "b": "b", "shift": -26 }, { "a": "a", "b": "b", "shift": 26, "off": true }],
+          "flows": [{ "path": ["a", "b"], "text": "video", "shift": -26 }],
+          "notes": [{ "x": 400, "y": 300, "text": "dead, and nobody knows", "tone": "ask" }]
+        }
+      },
+      "try": "show port-channel all"
+    },
+    {
+      "say": "Without a querier, the video plays until the group membership interval is over. Then all screens freeze. So ask who the querier is, for each video VLAN.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "title": "A VLAN without a querier",
+          "head": ["Time", "What you see"],
+          "rows": [{ "cells": ["0 to 4 minutes", "all good"], "tone": "reply" }, { "cells": ["260 seconds", "everything stops"], "tone": "ask" }]
+        }
+      },
+      "try": "show igmpsnooping querier vlan 20"
+    },
+    {
+      "say": "So make a list and go through it before each show, even if everything plays. And let the system run for longer than the longest timer.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "The list",
+          "items": [
+            { "term": "LAG", "text": "all members active?" },
+            { "term": "Querier", "text": "one for each video VLAN?" },
+            { "term": "Saved?", "text": "on every switch" },
+            { "term": "Time", "text": "ten minutes without a break" }
+          ]
+        }
+      },
+      "try": "changes"
+    }
+  ],
+  "quiz": {
+    "q": "All screens play. The system was switched on two minutes ago. Is it ready?",
+    "options": ["Yes, you can see that it is", "Not proven: a fault with a timer needs more time to show itself", "Only if the link lights are green"],
+    "answer": 1,
+    "why": "Without a querier, for example, the picture stops only after the membership interval. Two minutes are too short to notice."
+  }
+}

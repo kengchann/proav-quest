@@ -1,5 +1,6 @@
 // Layer 2: which port has a link, which VLAN a device is in, and how far a frame gets.
-import { cableAt, cableUp, farOf } from './tree.js';
+import { cableAt, cableUp, farOf, activeMembers } from './tree.js';
+import { unitOf, unitOn, sameStack } from './stack.js';
 import { booting } from './control.js';
 
 export const endpointsAt = (lab, sw, port) => lab.endpoints.filter(e => e.sw === sw && e.port === port);
@@ -40,7 +41,7 @@ export function fed(lab, name) {
 }
 export function portUp(lab, sw, port) {
   const { admin, guarded } = lab.switches[sw].ports[port];
-  if (!admin || guarded || booting(lab, sw)) return false;
+  if (!admin || guarded || booting(lab, sw) || !unitOn(lab.switches[sw], port)) return false;
   if (lab.tree && port.startsWith('lag')) return !!farOf(lab, sw, port);
   if (lab.tree && cableAt(lab, sw, port)) return cableUp(lab, sw, port);
   const far = linkAt(lab, sw, port);
@@ -67,12 +68,19 @@ export function across(lab, sw, port, vlan) {
   const v = lab.switches[sw].ports[port].tagged.includes(vlan) ? vlan : there.pvid;
   return carries(lab, far[0], far[1], v) ? { sw: far[0], vlan: v, from: far[1] } : null;
 }
+// In a stack, a frame between two units needs a way through the stack cables.
+export function acrossUnits(lab, sw, from, to) {
+  const s = lab.switches[sw];
+  if (!s.stack || from === null) return true;
+  const units = p => p.startsWith('lag') ? activeMembers(lab, sw, p).map(unitOf) : [unitOf(p)];
+  return units(from).some(a => units(to).some(b => a === b || sameStack(s, a, b)));
+}
 // Every switch a broadcast in this VLAN reaches, with the port it arrived on.
 export function reach(lab, start) {
   const seen = new Set([start.sw + '|' + start.vlan]), list = [start];
   for (const at of list) {
     for (const port of Object.keys(lab.switches[at.sw].ports)) {
-      if (port === at.from || !carries(lab, at.sw, port, at.vlan)) continue;
+      if (port === at.from || !carries(lab, at.sw, port, at.vlan) || !acrossUnits(lab, at.sw, at.from, port)) continue;
       const next = across(lab, at.sw, port, at.vlan);
       if (next && !seen.has(next.sw + '|' + next.vlan)) { seen.add(next.sw + '|' + next.vlan); list.push(next); }
     }
@@ -82,7 +90,7 @@ export function reach(lab, start) {
 export const reachFrom = (lab, ep) => { const vlan = vlanOf(lab, ep); return vlan === null ? [] : reach(lab, { sw: ep.sw, vlan, from: ep.port }); };
 // Can two devices talk to each other at layer 2, in both directions?
 export function connected(lab, a, b) {
-  const one = (x, y) => { const v = vlanOf(lab, y); return v !== null && (reachFrom(lab, x).some(at => at.sw === y.sw && at.vlan === v)); };
+  const one = (x, y) => { const v = vlanOf(lab, y); return v !== null && (reachFrom(lab, x).some(at => at.sw === y.sw && at.vlan === v && acrossUnits(lab, y.sw, at.from, y.port))); };
   return one(a, b) && one(b, a);
 }
 // The way from one device to another: each switch, with the port in and the port out. null if there is none.

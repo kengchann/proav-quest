@@ -1,6 +1,6 @@
 {
   "id": 24,
-  "order": 21,
+  "order": 22,
   "part": "Part 2: Building real networks",
   "title": "Protecting the network",
   "about": "Access lists, port security, DHCP snooping and storm control.",

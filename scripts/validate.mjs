@@ -37,6 +37,14 @@ export function missionProblems(m, chapters) {
       for (const p of list.flatMap(expandPorts)) need(has(sw.name, p), sw.name + ': VLAN ' + id + ' uses port ' + p + ', which does not exist');
     }
   }
+  // A stack: its cables join its own units, with ports that are not normal ports. It needs spanning tree, like every mission with LAGs.
+  for (const x of s.switches.filter(y => y.stack)) {
+    const { units = [], cables = [] } = x.stack, ends = cables.flatMap(c => [c.a, c.b]);
+    need(!!x.stp && units.length > 1 && expandPorts(x.ports).every(p => units.includes(Number(p.split('/')[0]))), x.name + ': a stack needs "stp", two or more units, and ports that begin with the number of a unit');
+    need(ends.every(p => units.includes(Number(String(p).split('/')[0])) && !has(x.name, p)) && new Set(ends).size === ends.length, x.name + ': a stack cable uses a port twice, a normal port, or a unit that does not exist');
+  }
+  for (const k of Object.keys(s.errors || {})) need(has(...k.split('|')), 'errors names ' + k + ', which does not exist');
+  need(!!s.errors || ![...(s.links || []), ...s.endpoints].some(x => x.bad), 'a damaged cable needs "errors" in the setup');
   for (const p of s.profiles || []) need(isText(p.name) && !/\s/.test(p.name) && isText(p.about) && s.switches.every(x => p.vlan === 1 || (x.vlans || {})[p.vlan]), 'a profile needs a name of one word, "about", and a VLAN that every switch has');
   for (const e of s.endpoints) need(has(e.sw, e.port), e.name + ' is on ' + e.sw + ' port ' + e.port + ', which does not exist');
   for (const l of s.links || []) for (const x of [l.a, l.b]) need(has(...x), 'a link uses ' + x.join(' port ') + ', which does not exist');
@@ -66,6 +74,8 @@ export function missionProblems(m, chapters) {
     for (const p of g.sw ? Array.isArray(g.ports) ? g.ports : Object.keys(g.ports || {}) : []) need(has(g.sw, p), 'the ' + g.type + ' goal uses ' + g.sw + ' port ' + p + ', which does not exist');
     const files = n => !!s.switches.find(x => x.name === n)?.files, reads = n => files(n) && !!s.switches.find(x => x.name === n).mgmt;
     if (['saved', 'restarted', 'safe'].includes(g.type)) need(g.sw ? files(g.sw) : s.switches.every(x => files(x.name)), 'the ' + g.type + ' goal needs a switch with "files"');
+    if (['ring', 'outlived', 'twounits'].includes(g.type)) need(s.switches.some(x => x.stack && (!g.sw || x.name === g.sw) && (!/^unit/.test(g.what || '') || x.stack.units.includes(Number(g.what.slice(5))))), 'the ' + g.type + ' goal needs a stack');
+    if (g.type === 'errorfree') need(!!s.errors && has(g.sw, g.port), 'the errorfree goal needs "errors" in the setup, and a port that exists');
     if (g.type === 'profiled') need((s.profiles || []).some(p => p.name === g.profile), 'the profiled goal names profile ' + g.profile + ', which does not exist');
     if (['syslog', 'snmp'].includes(g.type)) need((g.switches || [g.sw]).every(reads) && s.endpoints.some(e => e.ip === g.ip), 'the ' + g.type + ' goal needs switches with "files" and "mgmt", and a server with the address ' + g.ip);
     if (g.type === 'awake') need(s.endpoints.find(e => e.name === g.name)?.power?.at > 0, 'the awake goal needs a device with power.at and power.later');
@@ -108,6 +118,9 @@ function pictureProblems(see, lines, at, need) {
   const ids = (see.nodes || []).map(n => n.id);
   need(new Set(ids).size === ids.length, at + 'two devices share an id');
   for (const n of see.nodes || []) need(DEVICES.includes(n.kind) && n.x >= 60 && n.x <= 740 && n.y >= 50 && n.y <= 390, at + n.id + ' has an unknown kind or is off the picture');
+  // An option that the drawing does not know would be ignored without a word.
+  const known = { nodes: 'id kind x y label sub at to', links: 'a b at to off shift radio', flows: 'path text at to tone then shift', notes: 'x y text at to tone' };
+  for (const [part, words] of Object.entries(known)) for (const x of see[part] || []) for (const k of Object.keys(x)) need(words.split(' ').includes(k), at + 'the drawing does not know "' + k + '" in ' + part);
   for (const k of see.links || []) need(ids.includes(k.a) && ids.includes(k.b), at + 'a link uses a device that does not exist');
   for (const f of see.flows || []) need(f.path.length > 1 && f.path.every(p => ids.includes(p)) && isText(f.text), at + 'a flow uses a device that does not exist, or has no text');
 }

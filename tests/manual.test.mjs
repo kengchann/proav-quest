@@ -108,3 +108,9 @@ test('manual p. 786: with snooping off on the VLAN, its querier does nothing', (
   assert.match(play(on, ['show igmpsnooping querier vlan 20']).out, /State\.+ Querier$/m);
   assert.match(play(on, ['no set igmp 20', 'show igmpsnooping querier vlan 20']).out, /State\.+ Non-Querier$/m);
 });
+for (const [id, line, page] of [[1002, 'show interface ethernet 0/10', 264], [1002, 'clear counters 0/10', 324], [1002, 'clear counters all', 324], [1002, 'cablestatus 0/10', 426], [1004, 'show switch', 39], [1004, 'show stack-port', 43]])
+  test('manual p. ' + page + ': ' + line, () => assert.deepEqual(['user', 'priv', 'vlan', 'config'].filter(k => runLine(play(begin(mission(id)), MODE[k]).lab, line, {}).err === ''), ['priv']));
+test('manual p. 40: show switch has the columns of the example', () => {
+  const lines = play(begin(mission(1005)), ['connect HALL-STK', 'enable', 'show switch']).out.split('\n');
+  assert.deepEqual(lines.slice(0, 2).map(l => l.trim().split(/ {2,}/)), [['Management', 'Standby', 'Preconfig', 'Plugged-in', 'Switch', 'Code'], ['SW', 'Switch', 'Status', 'Model ID', 'Model ID', 'Status', 'Version']]);
+});

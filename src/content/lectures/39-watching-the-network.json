@@ -1,6 +1,6 @@
 {
   "id": 39,
-  "order": 38,
+  "order": 39,
   "part": "Part 3: From networks to ProAV",
   "title": "Watching the network: logs, syslog and SNMP",
   "about": "How a switch tells you about a problem before the customer does.",

@@ -11,6 +11,8 @@ import { groupsOf, timing } from './clock.js';
 import { copying, hearing } from './audio.js';
 import { ndiLoad, copiesOut, finds } from './video.js';
 import { endpointsAt, linkAt, portUp, hasLink, carries, vlanOf, reach, reachFrom, portRate } from './reach.js';
+import { choose } from './stack.js';
+import { damaged, wear } from './errors.js';
 import { leaseAll, forget, routerTalks, routerQueriers } from './routing.js';
 
 const DEFAULT_QUERY_INTERVAL = 60;
@@ -46,6 +48,7 @@ const interval = lab => Math.min(...lab.queriers.map(k => lab.switches[k.split('
 // Bring the lab up to date with its settings and the clock.
 function settle(lab) {
   let caught = [];
+  for (const sw of Object.values(lab.switches)) if (sw.stack) choose(sw.stack);
   if (lab.tree) {
     const r = refreshTree(lab);
     caught = r.caught;
@@ -80,6 +83,7 @@ export function evaluate(lab) {
   const storm = lab.tree ? lab.tree.storm : [];
   for (const sw of storm) for (const port of Object.keys(lab.switches[sw].ports)) if (portUp(lab, sw, port)) load[sw + '|' + port] = speedOf(lab, sw, port);
   const full = key => { const [sw, port] = key.split('|'); return load[key] > (port.startsWith('lag') ? lab.switches[sw].ports[port].speed : portRate(lab, sw, port)); };
+  const hurt = g => !!lab.errors && (!!damaged(lab, g.src.sw, g.src.port) || g.path.some(k => damaged(lab, ...k.split('|'))));
   const streams = lab.endpoints.filter(e => e.wants).map(ep => {
     const g = got[ep.name + '|' + ep.wants];
     let status = 'ok', reason = '';
@@ -87,6 +91,7 @@ export function evaluate(lab) {
     else if (ep.heal > lab.now) { status = 'none'; reason = 'new-path'; }          // spanning tree is changing over
     else if (storm.includes(g.from) || storm.includes(ep.sw)) { status = 'degraded'; reason = 'storm'; }
     else if (g.path.some(full)) { status = 'degraded'; reason = 'overload'; }
+    else if (hurt(g)) { status = 'degraded'; reason = 'damaged'; }
     else if (g.flood) { status = 'flooding'; reason = 'snooping-off'; }
     return { receiver: ep.name, group: ep.wants, status, reason, ...(lab.tree && { route: g ? g.route : '' }) };
   });
@@ -140,7 +145,9 @@ export function simulate(before, seconds = 0) {
   };
   look();
   while (lab.now < end) {
+    const was = lab.now;
     lab.now = Math.min(end, lab.nextQuery ?? Infinity, ...Object.values(lab.switches).map(s => s.back).filter(t => t > lab.now), ...lab.memberships.map(m => m.expires), ...lab.links.filter(l => l.from > lab.now).map(l => l.from), ...lab.endpoints.filter(e => e.heal > lab.now).map(e => e.heal), ...lab.endpoints.filter(e => e.power && e.power.at > lab.now).map(e => e.power.at));
+    if (lab.errors) wear(lab, result.load, (sw, p) => portUp(lab, sw, p), lab.now - was);
     look();
   }
   return { lab, events, ...result };
@@ -210,8 +217,12 @@ export function moveEndpoint(lab, name, port) {
 // Somebody moves one end of a cable between two switches to another port. Everybody is asked again on the new link.
 export function repatch(lab, end, port) {
   const [sw, old] = end, far = linkAt(lab, sw, old);
+  if (lab.tree) { end[1] = port; return askAgain(lab); }     // the switches find the new way by themselves
   lab.memberships = lab.memberships.filter(m => !(m.sw === sw && m.port === old) && !(m.sw === far[0] && m.port === far[1]));
   end[1] = port;
   lab.endpoints.forEach(ep => report(lab, ep));
 }
+// Something changed inside a stack or on a cable: every device asks for its video again.
+export function askAgain(lab) { refreshIt(lab); lab.endpoints.forEach(ep => report(lab, ep)); }
+const refreshIt = lab => { if (lab.tree) refreshTree(lab); };
 export function replugged(lab, sw, port) { endpointsAt(lab, sw, port).forEach(ep => report(lab, ep)); }

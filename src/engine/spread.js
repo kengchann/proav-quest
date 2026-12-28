@@ -1,6 +1,6 @@
 // Layer 2 multicast: the way of one stream through the switches.
 import { activeMembers } from './tree.js';
-import { endpointsAt, carries, vlanOf, across } from './reach.js';
+import { endpointsAt, carries, vlanOf, across, acrossUnits } from './reach.js';
 import { routedTo } from './routing.js';
 
 export function snoops(sw, vlan) {
@@ -20,12 +20,12 @@ export function spread(lab, src, group) {
     const sw = lab.switches[at.sw], snooping = snoops(sw, at.vlan);
     const flood = at.flood || !snooping;
     for (const port of Object.keys(sw.ports)) {
-      if (port === at.from || !carries(lab, at.sw, port, at.vlan)) continue;
+      if (port === at.from || !carries(lab, at.sw, port, at.vlan) || !acrossUnits(lab, at.sw, at.from, port)) continue;
       if (snooping && !lab.memberships.some(m => m.sw === at.sw && m.vlan === at.vlan && m.group === group && m.port === port)) continue;
       const own = at.sw + '|' + port, members = port.startsWith('lag') ? activeMembers(lab, at.sw, port) : [], key = members.length ? at.sw + '|' + pickMember(members, src, group) : own;
       const path = [...at.path, key], route = at.route + ' ' + own, steps = [...at.steps, { sw: at.sw, from: at.from, to: port }];
       hops.push(...new Set([own, key]));
-      for (const ep of endpointsAt(lab, at.sw, port)) if (vlanOf(lab, ep) === at.vlan && ep.ip !== '') got[ep.name] = { path, steps, route, flood, from: src.sw };
+      for (const ep of endpointsAt(lab, at.sw, port)) if (vlanOf(lab, ep) === at.vlan && ep.ip !== '') got[ep.name] = { src, path, steps, route, flood, from: src.sw };
       const next = across(lab, at.sw, port, at.vlan);
       if (next && !seen.has(next.sw + '|' + next.vlan)) { seen.add(next.sw + '|' + next.vlan); list.push({ ...next, path, steps, route, flood }); }
     }

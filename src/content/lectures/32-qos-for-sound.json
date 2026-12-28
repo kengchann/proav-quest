@@ -1,6 +1,6 @@
 {
   "id": 32,
-  "order": 31,
+  "order": 32,
   "part": "Part 3: From networks to ProAV",
   "title": "QoS for sound",
   "about": "Trust, queues and strict priority, and the two Dante commands of an M4250.",

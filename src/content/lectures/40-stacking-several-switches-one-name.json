@@ -1,0 +1,170 @@
+{
+  "id": 40,
+  "order": 16,
+  "part": "Part 2: Building real networks",
+  "title": "Stacking: several switches, one name",
+  "about": "What a stack is, what happens when a unit fails, and why the cables should make a ring.",
+  "before": [1004, 1005, 1006],
+  "terms": [
+    ["Stack", "Several switches that work and are managed as one."],
+    ["Unit", "One switch in a stack. It has a number."],
+    ["Manager", "The unit that leads the stack and holds the configuration. The manual also calls it the primary management unit."],
+    ["Standby", "The unit that takes over when the manager fails."],
+    ["Stack port", "A port that joins the units. No normal devices go there."],
+    ["Ring", "The last unit is also connected to the first one, so there are always two ways."]
+  ],
+  "scenes": [
+    {
+      "say": [
+        "King: I have three switches in one rack. So I log in three times, and I type everything three times!",
+        "You do not have to. If your model can do it, you make a stack.",
+        "Then three switches work as one."
+      ],
+      "see": { "type": "title", "big": "Stacking", "small": "Several switches, one name" }
+    },
+    {
+      "say": [
+        "The switches are joined with cables between their stack ports.",
+        "Each switch is now a unit, with a number. There is one name, one IP address and one configuration.",
+        "King: So I log in once, and I see the ports of all three?",
+        "Exactly. And a port gets a third number in front. That is the unit."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "p", "kind": "laptop", "x": 120, "y": 90, "label": "You", "at": 3 },
+          { "id": "a", "kind": "switch", "x": 400, "y": 90, "label": "Unit 1" },
+          { "id": "b", "kind": "switch", "x": 190, "y": 310, "label": "Unit 2" },
+          { "id": "c", "kind": "switch", "x": 610, "y": 310, "label": "Unit 3" }
+        ],
+        "links": [{ "a": "a", "b": "b" }, { "a": "b", "b": "c" }, { "a": "p", "b": "a", "at": 3 }],
+        "notes": [
+          { "x": 530, "y": 98, "text": "1/0/5", "at": 4, "tone": "reply" },
+          { "x": 190, "y": 240, "text": "2/0/5", "at": 4, "tone": "reply" },
+          { "x": 610, "y": 240, "text": "3/0/5", "at": 4, "tone": "reply" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "One unit is the manager. It holds the configuration, and it leads the others.",
+        "Another unit is the standby. It keeps a copy.",
+        "King: And if the manager dies?",
+        "Then the standby takes over. And with nonstop forwarding, the other units keep the traffic moving meanwhile."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "switch", "x": 400, "y": 90, "label": "Unit 1" },
+          { "id": "b", "kind": "switch", "x": 190, "y": 310, "label": "Unit 2" },
+          { "id": "c", "kind": "switch", "x": 610, "y": 310, "label": "Unit 3" }
+        ],
+        "links": [{ "a": "a", "b": "b", "to": 2 }, { "a": "a", "b": "b", "at": 3, "off": true }, { "a": "b", "b": "c" }],
+        "notes": [
+          { "x": 560, "y": 98, "text": "manager", "at": 1, "to": 2, "tone": "reply" },
+          { "x": 520, "y": 98, "text": "off", "at": 3, "tone": "ask" },
+          { "x": 170, "y": 240, "text": "standby", "at": 2, "to": 3, "tone": "data" },
+          { "x": 120, "y": 240, "text": "the new manager", "at": 4, "tone": "reply" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "King: Great! Then a stack survives everything.",
+        "Careful. It survives the loss of a unit. But each device that is plugged into that unit is dark.",
+        "And if both cables of a LAG end on the same unit, the whole LAG is gone.",
+        "So put one cable on one unit, and one cable on another. To the other side, it is still one LAG."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "f", "kind": "switch", "x": 130, "y": 210, "label": "Access switch" },
+          { "id": "a", "kind": "switch", "x": 610, "y": 100, "label": "Unit 1" },
+          { "id": "b", "kind": "switch", "x": 610, "y": 320, "label": "Unit 2" }
+        ],
+        "links": [
+          { "a": "a", "b": "b" },
+          { "a": "f", "b": "a", "shift": 14, "at": 3, "to": 3, "off": true },
+          { "a": "f", "b": "a", "shift": -14, "at": 3, "to": 3, "off": true },
+          { "a": "f", "b": "a", "at": 4 },
+          { "a": "f", "b": "b", "at": 4 }
+        ],
+        "notes": [{ "x": 610, "y": 50, "text": "unit 1 is off", "at": 2, "to": 3, "tone": "ask" }],
+        "flows": [{ "path": ["f", "b"], "text": "video", "at": 4, "tone": "reply" }]
+      }
+    },
+    {
+      "say": [
+        "Now the cables between the units. If you go from one to two and from two to three, that is a chain.",
+        "One broken cable, and unit three is alone. It has power, its lights are on, but the stack has lost it.",
+        "King: So I add one more cable, from three back to one!",
+        "And that is a ring. One cable may break, and there is still a way round."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "switch", "x": 400, "y": 90, "label": "Unit 1" },
+          { "id": "b", "kind": "switch", "x": 190, "y": 310, "label": "Unit 2" },
+          { "id": "c", "kind": "switch", "x": 610, "y": 310, "label": "Unit 3" }
+        ],
+        "links": [{ "a": "a", "b": "b" }, { "a": "b", "b": "c", "to": 1 }, { "a": "b", "b": "c", "at": 2, "off": true }, { "a": "a", "b": "c", "at": 3 }],
+        "flows": [{ "path": ["b", "a", "c"], "text": "video", "at": 4, "tone": "reply" }],
+        "notes": [{ "x": 610, "y": 240, "text": "alone", "at": 2, "to": 2, "tone": "ask" }]
+      }
+    },
+    {
+      "say": [
+        "Two things to check before you buy. Not every switch can stack. In the NETGEAR manual, the M4350 series can. The M4250 series cannot.",
+        "And all units need the same firmware version. If one is different, the stack may refuse it.",
+        "King: And if I have M4250 switches?",
+        "Then you use what you already know: a star, with LAGs to the core."
+      ],
+      "see": {
+        "type": "table",
+        "title": "Check first",
+        "head": ["Question", "Answer"],
+        "rows": [
+          { "at": 1, "cells": ["M4350 series", "can stack"], "tone": "reply" },
+          { "at": 1, "cells": ["M4250 series", "cannot stack"], "tone": "ask" },
+          { "at": 2, "cells": ["Firmware", "the same on every unit"], "tone": "data" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Last: when a unit has been away and comes back, it joins as a normal member. The new manager stays the manager.",
+        "That is good. A second change would only be a second risk.",
+        "King: Never change a running stack. I will put that on a T-shirt."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Remember",
+        "items": [
+          { "at": 1, "term": "One name", "text": "many units, one configuration" },
+          { "at": 1, "term": "Spread", "text": "each LAG over two units" },
+          { "at": 2, "term": "Ring", "text": "never only a chain" }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "What does the port number 2/0/7 tell you?",
+      "options": ["Port 2 on switch 7", "Unit 2, slot 0, port 7", "VLAN 2 on port 7"],
+      "answer": 1,
+      "why": "In a stack, the first number is the unit."
+    },
+    {
+      "q": "Why connect the units in a ring?",
+      "options": ["It makes the stack faster to start", "The switches need it for their address", "One stack cable may break, and no unit is cut off"],
+      "answer": 2,
+      "why": "A ring has two ways to every unit. A chain has only one."
+    },
+    {
+      "q": "Both cables of a LAG end on unit 1. Unit 1 fails. What happens?",
+      "options": ["The whole LAG is down", "The standby takes over both cables", "One cable keeps working"],
+      "answer": 0,
+      "why": "The standby takes over the management. It cannot use the sockets of a unit that is off."
+    }
+  ]
+}

@@ -9,7 +9,9 @@ import { timed, TIME_LIMIT } from '../clock.js';
 import { listeners, SYSTEMS } from '../audio.js';
 import { viewers, finds, setMode } from '../video.js';
 import { applyProfile, configOf, configDiff, unsaved, NO_FILES } from '../control.js';
-import { evaluate, moveEndpoint, changeSource, repatch, replugged } from '../traffic.js';
+import { evaluate, moveEndpoint, changeSource, repatch, replugged, askAgain } from '../traffic.js';
+import { stackCable, newStackDrill } from '../stack.js';
+import { damaged, NO_ERRORS } from '../errors.js';
 
 const LOOKS = { ok: 'playing', degraded: 'breaking up', flooding: 'playing' };
 export const looks = (status, had) => LOOKS[status] || (had ? 'FROZEN' : 'no picture');
@@ -17,10 +19,20 @@ export function duration(sec) {
   const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60;
   return [h && h + ' h', m && m + ' min', s && s + ' s'].filter(Boolean).join(' ') || '0 s';
 }
+// Less than a minute is no test.
+const tooShort = lab => { if (lab.stackDrill.at !== null && lab.now - lab.stackDrill.at < 60) lab.stackDrill = newStackDrill(); };
 // The cables between switches: pull one out, or put it back.
 const cable = (lab, port, out) => {
   const { sw } = lab.console;
   if (!lab.tree) return { err: 'In this mission, the cables between the switches stay where they are.' };
+  const own = stackCable(lab.switches[sw], port);
+  if (own) {
+    if (own.cable.out === out) return { err: 'That cable is already ' + (out ? 'out.' : 'in.') };
+    own.cable.out = out;
+    if (out) lab.stackDrill = { at: lab.now, what: 'cable' }; else tooShort(lab);
+    askAgain(lab);
+    return { out: 'The stack cable from ' + port + ' to ' + own.far + ' is ' + (out ? 'out. Put it back with: plug ' + port : 'in.') };
+  }
   const link = lab.links.find(l => [l.a, l.b].some(e => e[0] === sw && e[1] === port) && (l.from === undefined || lab.now >= l.from));
   if (!link) return { err: 'No cable to another switch on port ' + port + ' of ' + sw + '.' };
   if (!!link.out === out) return { err: 'That cable is already ' + (out ? 'out.' : 'in.') };
@@ -139,7 +151,7 @@ export const GAME = [
   } },
   { words: 'patch <port> <port>', about: 'Move the cable to another switch from one port to another, at the switch you are on: patch 0/10 0/11', run: ({ lab }, [from, to]) => {
     const { sw } = lab.console, { ports } = lab.switches[sw];
-    if (lab.tree || ports[from]?.fixed === undefined) return { err: lab.tree || ports[from] ? 'In this mission, the cables between the switches stay where they are.' : 'There is no port ' + from + ' on ' + sw + '.' };
+    if (!lab.switches[sw].stack && (lab.tree || ports[from]?.fixed === undefined)) return { err: lab.tree || ports[from] ? 'In this mission, the cables between the switches stay where they are.' : 'There is no port ' + from + ' on ' + sw + '.' };
     const end = lab.links.flatMap(l => [l.a, l.b]).find(e => e[0] === sw && e[1] === from);
     if (!end) return { err: 'No cable to another switch on port ' + from + ' of ' + sw + '.' };
     if (!ports[to]) return { err: 'There is no port ' + to + ' on ' + sw + '.' };
@@ -163,6 +175,29 @@ export const GAME = [
   } },
   { words: 'pull <port>', about: 'Unplug a cable between two switches, at the switch you are on', run: ({ lab }, [p]) => cable(lab, p, true) },
   { words: 'plug <port>', about: 'Put that cable back', run: ({ lab }, [p]) => cable(lab, p, false) },
+  { words: 'unit <name> <number>', usage: 'unit <off or on> <number>', about: 'Turn one switch of a stack off or on: unit off 2', run: ({ lab, sw }, [what, n]) => {
+    const on = what.toLowerCase() === 'on';
+    if (!sw.stack) return { err: sw.name + ' is not a stack.' };
+    if (!on && what.toLowerCase() !== 'off') return { err: 'Use it like this: unit off 2, or unit on 2' };
+    if (!sw.stack.units[n]) return { err: sw.name + ' has no unit ' + n + '. Here: ' + Object.keys(sw.stack.units).join(', ') + '.' };
+    if (sw.stack.units[n].on === on) return { err: 'Unit ' + n + ' is already ' + (on ? 'on.' : 'off.') };
+    if (!on && Object.values(sw.stack.units).filter(u => u.on).length === 1) return { err: 'That is the last unit that is still on.' };
+    sw.stack.units[n].on = on;
+    if (on) tooShort(lab); else lab.stackDrill = { at: lab.now, what: 'unit ' + n };
+    askAgain(lab);
+    return { out: 'Unit ' + n + ' of ' + sw.name + ' is ' + (on ? 'on again. A real switch needs a few minutes to start.' : 'off. Turn it on with: unit on ' + n) };
+  } },
+  { words: 'newcable <port>', about: 'Replace the cable on a port, or on a stack port, with a new one', run: ({ lab, sw }, [port]) => {
+    const own = stackCable(sw, port), hit = !own && damaged(lab, sw.name, port);
+    if (!own && !lab.errors) return NO_ERRORS;
+    if (!own && !sw.ports[port]) return { err: 'There is no port ' + port + ' on ' + sw.name + '.' };
+    if (own) { own.cable.bad = false; askAgain(lab); return { out: 'A new stack cable goes from ' + port + ' to ' + own.far + '.' }; }
+    const link = lab.links.find(l => [l.a, l.b].some(e => e[0] === sw.name && e[1] === port)), dev = lab.endpoints.find(e => e.sw === sw.name && e.port === port);
+    if (!link && !dev) return { err: 'There is no cable in port ' + port + ' of ' + sw.name + '.' };
+    if (hit) hit.bad = false;
+    replugged(lab, sw.name, port);
+    return { out: 'Port ' + port + ' of ' + sw.name + ' has a new cable, to ' + (dev ? dev.name : (link.a[0] === sw.name ? link.b : link.a).join(' port ')) + '.' };
+  } },
   { words: 'submit <text>', about: 'Answer a goal that asks for one', run: ({ game }, [a]) => game.submit(a) },
   { words: 'hint', about: 'Show the next hint', run: ({ game }) => game.hint() },
   { words: 'lesson', about: 'Watch the lesson again', run: ({ game }) => game.lesson() }

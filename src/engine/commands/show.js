@@ -11,6 +11,8 @@ import { clockText } from '../state.js';
 import { corrects } from '../clock.js';
 import { QUEUES } from '../audio.js';
 import { NO_PTP, NO_QOS, NO_AVB, NO_BUDGET } from './config.js';
+import { stackPorts, stackPortUp, standbyOf, unitsFrom, unitOf } from '../stack.js';
+import { countOf, NO_ERRORS } from '../errors.js';
 import { bridgeId, portId, rootSeen, activeMembers } from '../tree.js';
 
 const row = (label, value) => label.padEnd(47, '.') + ' ' + value;
@@ -59,6 +61,11 @@ const trustOut = qosShow((ctx, p, x) => row('Class of Service Trust Mode', TRUST
 const queueOut = qosShow((ctx, p, x) => (p ? row('Interface', p) : 'Global Configuration') + '\n' + row('Interface Shaping Rate', 0) + '\n\n' +
   table([['Queue Id', 'Minimum Bandwidth', 'Maximum Bandwidth', 'Scheduler Type', 'Queue Management Type']], Array.from({ length: QUEUES }, (_, q) => [q, 0, 0, x.strict.includes(q) ? 'Strict' : 'Weighted', 'Tail Drop'])));
 const avbShow = fn => ctx => ctx.sw.avb ? { out: fn(ctx) } : NO_AVB;
+
+// Counters and stacks: only where the mission has them.
+const ago = s => Math.floor(s / 86400) + ' day ' + Math.floor(s / 3600) % 24 + ' hr ' + Math.floor(s / 60) % 60 + ' min ' + s % 60 + ' sec';
+const errorRows = (lab, sw, p) => { const c = countOf(lab, sw.name, p); return [row('Packets Received With Error', c.n), row('Time Since Counters Last Cleared', ago(lab.now - c.since))]; };
+export const NO_STACK = { err: 'This switch is not a stack. The manual: M4350 switches can stack, M4250 switches cannot.' };
 
 const fileShow = fn => (ctx, args) => { if (!ctx.sw.files) return NO_FILES; const r = fn(ctx, args); return typeof r === 'string' ? { out: r } : r; };
 const showFile = which => fileShow(({ sw }) => sw.files[which].ports ? configText(sw.files[which], sw.model) : { err: 'There is no ' + which + '-config on ' + sw.name + ' yet.' });
@@ -170,9 +177,30 @@ export const SHOW = [
   { modes, words: 'show interface <port>', about: 'How much one port is sending and receiving', run: ({ lab, sw }, [p]) => {
     if (!sw.ports[p]) return { err: 'There is no port ' + p + ' on ' + sw.name + '.' };
     const { tx, rx } = rates(lab, sw.name, p);
-    return { out: row('Received Rate (Mbps)', rx) + '\n' + row('Transmitted Rate (Mbps)', tx) };
+    return { out: [row('Received Rate (Mbps)', rx), row('Transmitted Rate (Mbps)', tx), ...(lab.errors && !p.startsWith('lag') ? errorRows(lab, sw, p) : [])].join('\n') };
   } },
 
+  { modes: ['priv'], words: 'show interface ethernet <port>', about: 'The counters of one port in detail: damaged frames that arrived here', run: ({ lab, sw }, [p]) => {
+    if (!lab.errors) return NO_ERRORS;
+    if (!sw.ports[p]) return noPort(sw, p);
+    const c = countOf(lab, sw.name, p);
+    return { out: [row('Total Packets Received with MAC Errors', c.n), row('Jabbers Received', 0), row('Fragments/Undersize Received', 0), row('Alignment Errors', 0), row('FCS Errors', c.n), row('Overruns', 0), row('Time Since Counters Last Cleared', ago(lab.now - c.since))].join('\n') };
+  } },
+  { modes: ['priv'], words: 'cablestatus <port>', about: 'Test the copper cable on a port. The link can go down during the test', run: ({ lab, sw }, [p]) => {
+    if (!lab.errors) return NO_ERRORS;
+    if (!sw.ports[p]) return noPort(sw, p);
+    const used = lab.endpoints.some(e => e.sw === sw.name && e.port === p) || lab.links.some(l => !l.out && [l.a, l.b].some(e => e[0] === sw.name && e[1] === p));
+    return { out: row('Cable Status', used ? 'Normal' : 'Open') + '\n' + row('Cable Length', 'Unknown') };
+  } },
+  { modes: ['priv'], words: 'show switch', about: 'All units of a stack: which one is the manager, and which one is missing', run: ({ sw }) => {
+    if (!sw.stack) return NO_STACK;
+    const { units, manager } = sw.stack, here = unitsFrom(sw.stack, manager), spare = standbyOf(sw.stack);
+    return { out: table([['', 'Management', 'Standby', 'Preconfig', 'Plugged-in', 'Switch', 'Code'], ['SW', 'Switch', 'Status', 'Model ID', 'Model ID', 'Status', 'Version']], Object.keys(units).map(Number).map(u => here.includes(u)
+      ? [u, u === manager ? 'Mgmt Sw' : 'Stack Mbr', u === spare ? 'Oper Stby' : '', sw.model, sw.model, 'OK', sw.version || '1.0.0.0'] : [u, 'Unassigned', '', sw.model, '', 'Not Present', '0.0.0.0'])) };
+  } },
+  { modes: ['priv'], words: 'show stack-port', about: 'The ports that hold a stack together, and their links', run: ({ sw }) => !sw.stack ? NO_STACK : { out: table(
+    [['', '', 'Configured', 'Running', '', ''], ['', '', 'Stack', 'Stack', 'Link', 'Link'], ['Unit', 'Interface', 'Mode', 'Mode', 'Status', 'Speed (Gb/s)']],
+    stackPorts(sw).filter(p => unitsFrom(sw.stack, sw.stack.manager).includes(unitOf(p))).map(p => { const up = stackPortUp(sw, p); return [unitOf(p), p.slice(p.indexOf('/') + 1), 'Stack', 'Stack', 'Link ' + (up ? 'Up' : 'Down'), up ? 10 : 0]; })) } },
   { modes: anyMode, words: 'show ip interface brief', about: 'The routing interfaces: address, mask, and if they work', run: l3Show(({ sw }) =>
     table([['Interface', 'State', 'IP Address', 'IP Mask', 'Method']], facesOf(sw).map(v => { const f = sw.l3.vlans[v]; return [face(v), faceUp(sw, v) ? 'Up' : 'Down', f.ip || '0.0.0.0', f.mask || '0.0.0.0', f.ip ? 'Manual' : 'None']; }))) },
   { modes: anyMode, words: 'show ip route', about: 'The routing table: the networks this switch can reach', run: l3Show(({ lab, sw }) => ['Route Codes: R - RIP Derived, C - Connected, S - Static', '',

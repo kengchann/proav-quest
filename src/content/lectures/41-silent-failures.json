@@ -1,0 +1,164 @@
+{
+  "id": 41,
+  "order": 40,
+  "part": "Part 3: From networks to ProAV",
+  "title": "Silent failures: broken, and nobody knows",
+  "about": "Faults that give no warning, and how to find them before the show.",
+  "before": [1003, 1006],
+  "terms": [
+    ["Silent failure", "Something is broken, but everything still seems to work."],
+    ["Redundancy", "Having a spare part or a spare path that is already in place."],
+    ["Latent fault", "A fault that is already there and waits for its moment."],
+    ["Soak test", "Letting the whole system run for a long time to see if it stays good."],
+    ["Failover test", "Breaking one part on purpose, to see if the spare one takes over."]
+  ],
+  "scenes": [
+    {
+      "say": [
+        "King: All screens play. All lights are green. I am done!",
+        "Are you sure? Some faults are loud. The screen goes black, and your phone rings.",
+        "But the dangerous ones are silent."
+      ],
+      "see": { "type": "title", "big": "Silent failures", "small": "Broken, and nobody knows" }
+    },
+    {
+      "say": [
+        "Think of a LAG with two cables. One of them died in March.",
+        "King: Nobody told me!",
+        "Nobody noticed. The other cable carried everything. That is the job of redundancy: it hides a fault.",
+        "But now you have no spare any more. The next fault is the one that people see."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "switch", "x": 180, "y": 210, "label": "Switch 1" },
+          { "id": "b", "kind": "switch", "x": 620, "y": 210, "label": "Switch 2" }
+        ],
+        "links": [{ "a": "a", "b": "b", "shift": -26 }, { "a": "a", "b": "b", "shift": 26, "off": true }],
+        "flows": [{ "path": ["a", "b"], "text": "video", "at": 3, "to": 3, "shift": -26 }],
+        "notes": [{ "x": 400, "y": 300, "text": "dead since March", "at": 1, "tone": "ask" }]
+      }
+    },
+    {
+      "say": [
+        "The second kind has a timer. A VLAN has no querier, for example.",
+        "You switch the system on, and everybody has a picture. You go home happy.",
+        "About four minutes later, the group memberships run out, and all screens freeze.",
+        "King: So my test of two minutes was too short."
+      ],
+      "see": {
+        "type": "table",
+        "title": "No querier",
+        "head": ["After", "The screens"],
+        "rows": [
+          { "at": 2, "cells": ["1 minute", "play"], "tone": "reply" },
+          { "at": 2, "cells": ["4 minutes", "play"], "tone": "reply" },
+          { "at": 3, "cells": ["260 seconds", "freeze"], "tone": "ask" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "The third kind waits for a restart. A setting works, but nobody saved it.",
+        "It can wait for a whole year. Then there is a power cut, and the old settings come back.",
+        "We call this a latent fault: it is already there, and it waits for its moment.",
+        "King: That one got me on a Tuesday. I remember."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "switch", "x": 170, "y": 210, "label": "Running" },
+          { "id": "b", "kind": "server", "x": 630, "y": 210, "label": "Startup" }
+        ],
+        "links": [{ "a": "a", "b": "b", "off": true }],
+        "notes": [
+          { "x": 170, "y": 120, "text": "new settings", "at": 1, "tone": "reply" },
+          { "x": 630, "y": 120, "text": "old settings", "at": 1, "tone": "ask" },
+          { "x": 400, "y": 310, "text": "power cut", "at": 2, "tone": "ask" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "King: So how do I find something that nobody can see?",
+        "You ask for it. Make a list, and go through it when everything works.",
+        "Are all members of the LAG active? Is there one querier for each video VLAN? Is the stack a ring?",
+        "Do any error counters grow? And is every switch saved?"
+      ],
+      "see": {
+        "type": "points",
+        "title": "Ask when everything works",
+        "items": [
+          { "at": 3, "term": "LAG", "text": "all members active?" },
+          { "at": 3, "term": "Querier", "text": "one in each video VLAN?" },
+          { "at": 3, "term": "Ring", "text": "no stack cable open?" },
+          { "at": 4, "term": "Counters", "text": "do errors grow?" },
+          { "at": 4, "term": "Saved", "text": "every switch?" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Then do a failover test. Pull one cable of the LAG, and watch the screens for a minute.",
+        "King: On purpose? My heart!",
+        "Better now than at nine in the evening. And then put it back, and check that it is really active again."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "a", "kind": "switch", "x": 180, "y": 210, "label": "Switch 1" },
+          { "id": "b", "kind": "switch", "x": 620, "y": 210, "label": "Switch 2" }
+        ],
+        "links": [
+          { "a": "a", "b": "b", "shift": -26 },
+          { "a": "a", "b": "b", "shift": 26, "to": 2, "off": true },
+          { "a": "a", "b": "b", "shift": 26, "at": 3 }
+        ],
+        "flows": [{ "path": ["a", "b"], "text": "video", "at": 1, "tone": "reply", "shift": -26 }],
+        "notes": [
+          { "x": 400, "y": 300, "text": "pulled", "at": 1, "to": 2, "tone": "ask" },
+          { "x": 400, "y": 300, "text": "back in, and active?", "at": 3, "tone": "data" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Last, the soak test. Let everything run, with all screens on, for longer than the longest timer.",
+        "Ten minutes find a missing querier. A whole night finds a device that becomes too hot.",
+        "And if you change something afterwards, the clock starts again.",
+        "King: So \"it works\" is not a moment. It is a time.",
+        "I could not say it better."
+      ],
+      "see": {
+        "type": "table",
+        "title": "How long?",
+        "head": ["Soak test", "It also finds"],
+        "rows": [
+          { "at": 2, "cells": ["10 minutes", "a missing querier"], "tone": "reply" },
+          { "at": 2, "cells": ["One night", "a device that is too hot"], "tone": "reply" },
+          { "at": 3, "cells": ["After a change", "start again"], "tone": "ask" }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "One cable of a LAG has been dead for months. Why did nobody notice?",
+      "options": ["The other cable carried the traffic", "The switch repaired it", "LAGs do not need cables"],
+      "answer": 0,
+      "why": "Redundancy hides the first fault. So check the members, not only the picture."
+    },
+    {
+      "q": "Everything plays for two minutes after power on. What have you not tested yet?",
+      "options": ["If the link lights work", "Anything with a longer timer, such as a missing querier", "If the screens are on"],
+      "answer": 1,
+      "why": "Memberships run out only after minutes. Let the system run for longer than that."
+    },
+    {
+      "q": "What is a failover test?",
+      "options": ["Reading the manual once more", "Restarting everything at the same time", "Breaking one part on purpose, to see the spare one take over"],
+      "answer": 2,
+      "why": "A spare part that nobody has ever tested is only a hope."
+    }
+  ]
+}

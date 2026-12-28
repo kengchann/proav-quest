@@ -1,0 +1,180 @@
+{
+  "id": 1005,
+  "rev": 1,
+  "chapter": "show-day",
+  "title": "The manager goes home",
+  "xp": 140,
+  "story": [
+    "14:00. HALL-STK runs well, as a ring. But a fan in unit 1 is making a terrible noise, and a new unit is already here. Somebody must swap it at 15:00.",
+    "\"Unit 1 is the manager,\" says the technician. \"If I turn it off, does the whole hall go dark?\"",
+    "You do not guess. You look at what is plugged into unit 1."
+  ],
+  "facts": [
+    "All sources are on FOH-SW1. They reach the stack through LAG 1.",
+    "On FOH-SW1, the members are 0/9 and 0/10. They go to 1/0/7 and 1/0/8 of the stack: both on unit 1.",
+    "The screens are on units 2 and 3. Port 2/0/8 is free.",
+    "When the manager fails, another unit takes over. It already has the configuration. `show switch` calls it the standby.",
+    "`patch 1/0/8 2/0/8` moves a cable to another port of the stack. A port must also be in the LAG: `addport lag 1`.",
+    "`unit off 1` turns unit 1 off, and `unit on 1` turns the new one on. All three are commands of this game, except `addport`."
+  ],
+  "setup": {
+    "clock": "14:00",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Control", "20": "AV-Video" },
+        "access": { "20": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": true,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [20] }
+        },
+        "stp": {  },
+        "files": { "startup": {  } },
+        "mac": "02:10:00:00:00:01",
+        "lags": { "1": { "ports": ["0/9-0/10"], "member": [1, 10, 20], "tagged": [10, 20] } }
+      },
+      {
+        "name": "HALL-STK",
+        "model": "M4350-style",
+        "ports": "1/0/1-1/0/8,2/0/1-2/0/8,3/0/1-3/0/8",
+        "speed": 1000,
+        "stp": {  },
+        "mac": "02:10:00:00:00:03",
+        "vlans": { "10": "Control", "20": "AV-Video" },
+        "access": { "20": ["2/0/1-2/0/6", "3/0/1-3/0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.3" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": true,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.20.0.3", "interval": 60, "vlans": [] }
+        },
+        "stack": { "units": [1, 2, 3], "cables": [{ "a": "1/0/10", "b": "2/0/9" }, { "a": "2/0/10", "b": "3/0/9" }, { "a": "3/0/10", "b": "1/0/9" }] },
+        "files": { "startup": { "access": { "10": ["3/0/2"], "20": ["2/0/1-2/0/6", "3/0/1", "3/0/3-3/0/6"] } } },
+        "lags": { "1": { "ports": ["1/0/7-1/0/8"], "member": [1, 10, 20], "tagged": [10, 20] } }
+      }
+    ],
+    "links": [{ "a": ["FOH-SW1", "0/9"], "b": ["HALL-STK", "1/0/7"] }, { "a": ["FOH-SW1", "0/10"], "b": ["HALL-STK", "1/0/8"] }],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:A0:00:00:20:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 200 }]
+      },
+      {
+        "name": "ENC-2",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/2",
+        "ip": "10.20.0.12",
+        "mac": "02:A0:00:00:20:12",
+        "sends": [{ "group": "239.1.1.2", "mbps": 200 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "HALL-STK",
+        "port": "2/0/1",
+        "ip": "10.20.0.21",
+        "mac": "02:A0:00:00:20:21",
+        "wants": "239.1.1.1",
+        "screen": "Hall left"
+      },
+      {
+        "name": "DEC-2",
+        "kind": "decoder",
+        "sw": "HALL-STK",
+        "port": "2/0/2",
+        "ip": "10.20.0.22",
+        "mac": "02:A0:00:00:20:22",
+        "wants": "239.1.1.2",
+        "screen": "Hall right"
+      },
+      {
+        "name": "DEC-3",
+        "kind": "decoder",
+        "sw": "HALL-STK",
+        "port": "3/0/1",
+        "ip": "10.20.0.23",
+        "mac": "02:A0:00:00:20:23",
+        "wants": "239.1.1.1",
+        "screen": "Balcony left"
+      },
+      {
+        "name": "DEC-4",
+        "kind": "decoder",
+        "sw": "HALL-STK",
+        "port": "3/0/2",
+        "ip": "10.20.0.24",
+        "mac": "02:A0:00:00:20:24",
+        "wants": "239.1.1.2",
+        "screen": "Balcony right"
+      }
+    ]
+  },
+  "goals": [
+    { "type": "outlived", "text": "Unit 1 was off for a minute or more, and no picture stopped", "what": "unit 1" },
+    {
+      "type": "twounits",
+      "text": "Unit 1 is back, and the LAG works with cables to two different units",
+      "between": ["FOH-SW1", "HALL-STK"],
+      "sw": "HALL-STK"
+    },
+    { "type": "saved", "text": "HALL-STK is saved", "sw": "HALL-STK" }
+  ],
+  "commands": [
+    "connect HALL-STK",
+    "enable",
+    "show switch",
+    "show port-channel all",
+    "changes",
+    "patch 1/0/8 2/0/8",
+    "configure",
+    "interface 2/0/8",
+    "addport lag 1",
+    "streams"
+  ],
+  "hints": [
+    "What happens if you turn unit 1 off now? Look at `show port-channel all` on HALL-STK. Both members of the LAG begin with the same number.",
+    "Move one cable of the LAG to unit 2, and add its new port to LAG 1. Then turn unit 1 off, wait two minutes, turn it on again, and save.",
+    "`connect HALL-STK`, `patch 1/0/8 2/0/8`, `enable`, `configure`, `interface 2/0/8`, `addport lag 1`, `exit`, `exit`, `unit off 1`, `wait 2m`, `unit on 1`, `write memory`."
+  ],
+  "debrief": [
+    "The manager was never the problem. Another unit took over. The problem was the LAG: two cables, for safety, and both of them in the same switch. When that switch goes off, both are gone.",
+    "So spread the cables of a LAG over two units. Then the LAG survives a broken cable, a broken port and a whole broken switch.",
+    "Did you look at `show switch` afterwards? Unit 2 is still the manager. The old one comes back as a normal member, because changing again would only be one more risk. A real unit needs a few minutes to start, so plan time for that."
+  ],
+  "askCustomer": ["If this one switch goes off, which cables, sources and screens go off with it?", "Is each LAG spread over two switches of the stack?"]
+}

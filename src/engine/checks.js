@@ -8,6 +8,8 @@ import { clone } from './state.js';
 import { ipNum, sameNet } from './ip.js';
 import { unsaved, profileOf } from './control.js';
 import { talks } from './routing.js';
+import { isRing, unitOf } from './stack.js';
+import { countOf } from './errors.js';
 import { queries, evaluate, answers } from './traffic.js';
 
 const device = (lab, name) => lab.endpoints.find(e => e.name === name);
@@ -114,6 +116,14 @@ export const GOALS = {
   syslog: { needs: ['switches', 'ip', 'severity'], test: (lab, g) => g.switches.every(n => { const { mon } = lab.switches[n]; return mon.syslog && mon.hosts.some(h => h.ip === g.ip && h.port === 514 && h.sev >= g.severity) && answers(lab, n, g.ip); }) },
   // the monitoring program can read this switch and gets its traps, and nobody can change the switch with a community
   snmp: { needs: ['sw', 'ip', 'community'], test: (lab, g) => { const { communities: all, traps } = lab.switches[g.sw].mon; return all.some(c => c.name === g.community) && all.every(c => c.access === 'ro' && c.name !== 'public') && traps.some(t => t.ip === g.ip && t.name === g.community) && answers(lab, g.sw, g.ip); } },
+  // the stack is a ring: all units are on, and any one stack cable may break
+  ring: { needs: ['sw'], test: (lab, g) => isRing(lab.switches[g.sw]) },
+  // the LAG between these two switches works on two or more units of the stack "sw"
+  twounits: { needs: ['between', 'sw'], test: (lab, g) => { const e = lagBetween(lab, ...g.between); return !!e && new Set(e.members.map(m => unitOf(m[e.a[0] === g.sw ? 0 : 1]))).size > 1; } },
+  // somebody pulled a stack cable ("cable"), or turned off this unit ("unit 1"), for a minute or more, and no picture stopped
+  outlived: { needs: ['what'], test: (lab, g) => { const { at, what } = lab.stackDrill; return what === g.what && at !== null && lab.now - at >= 60 && lab.okSince !== null && lab.okSince <= at; } },
+  // the counters of this port were cleared, and for this long no damaged frame arrived, while everything played
+  errorfree: { needs: ['sw', 'port', 'minutes'], test: (lab, g) => { const c = countOf(lab, g.sw, g.port); return c.n === 0 && lab.now - c.since >= g.minutes * 60 && lab.okSince !== null && lab.okSince <= c.since + 60; } },
   // answered with "submit"; the game remembers the right answer
   answer: { needs: ['value'], test: () => false },
   // a querier is running for this VLAN on at least one switch

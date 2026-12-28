@@ -1,0 +1,164 @@
+{
+  "id": 1003,
+  "rev": 1,
+  "chapter": "show-day",
+  "title": "Nobody complained",
+  "xp": 130,
+  "story": [
+    "16:30. The system was switched on a moment ago. Every screen plays. The stage manager smiles. \"For once, no problems. You can go and eat.\"",
+    "You stay. Everything that you can see is good. But some faults do not show themselves. They wait.",
+    "Doors are at 18:00, and the show is two hours long."
+  ],
+  "facts": [
+    "Faults that nobody sees: a member of a LAG that does nothing, a spare cable that is not plugged in, a VLAN without a querier, settings that nobody saved.",
+    "FOH-SW1 and WALL-SW2 are joined by LAG 1, with ports 0/9 and 0/10 on both sides. Both cables should carry traffic.",
+    "Without a querier, nobody asks the screens if they still want their video. After the group membership interval, here 260 seconds, the switches stop it.",
+    "All video is in VLAN 20. FOH-SW1 should be the querier."
+  ],
+  "setup": {
+    "clock": "16:30",
+    "switches": [
+      {
+        "name": "FOH-SW1",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Control", "20": "AV-Video" },
+        "access": { "20": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.1" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": true,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": true, "address": "10.20.0.1", "interval": 60, "vlans": [] }
+        },
+        "stp": {  },
+        "files": { "startup": {  } },
+        "mac": "02:10:00:00:00:01",
+        "lags": { "1": { "ports": ["0/9-0/10"], "member": [1, 10, 20], "tagged": [10, 20] } }
+      },
+      {
+        "name": "WALL-SW2",
+        "model": "M4250-style",
+        "ports": "0/1-0/10",
+        "speed": 1000,
+        "vlans": { "10": "Control", "20": "AV-Video" },
+        "access": { "20": ["0/1-0/6"] },
+        "mgmt": { "vlan": 1, "ip": "10.10.0.2" },
+        "igmp": {
+          "global": true,
+          "vlans": {
+            "20": {
+              "snooping": true,
+              "fastLeave": true,
+              "membership": 260,
+              "maxResponse": 120,
+              "mrouterExpiry": 0,
+              "reportSuppression": false,
+              "reportFlood": false,
+              "excludeMrouter": false,
+              "plus": false
+            }
+          },
+          "querier": { "global": false, "address": "10.20.0.2", "interval": 60, "vlans": [] }
+        },
+        "stp": {  },
+        "files": { "startup": { "access": { "10": ["0/2"], "20": ["0/1", "0/3-0/6"] } } },
+        "mac": "02:10:00:00:00:02",
+        "lags": { "1": { "ports": ["0/9-0/10"], "member": [1, 10, 20], "tagged": [10, 20] } },
+        "portConfig": { "0/9": { "admin": false } }
+      }
+    ],
+    "links": [{ "a": ["FOH-SW1", "0/9"], "b": ["WALL-SW2", "0/9"] }, { "a": ["FOH-SW1", "0/10"], "b": ["WALL-SW2", "0/10"] }],
+    "endpoints": [
+      {
+        "name": "ENC-1",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/1",
+        "ip": "10.20.0.11",
+        "mac": "02:A0:00:00:20:11",
+        "sends": [{ "group": "239.1.1.1", "mbps": 200 }]
+      },
+      {
+        "name": "ENC-2",
+        "kind": "encoder",
+        "sw": "FOH-SW1",
+        "port": "0/2",
+        "ip": "10.20.0.12",
+        "mac": "02:A0:00:00:20:12",
+        "sends": [{ "group": "239.1.1.2", "mbps": 200 }]
+      },
+      {
+        "name": "DEC-1",
+        "kind": "decoder",
+        "sw": "FOH-SW1",
+        "port": "0/5",
+        "ip": "10.20.0.21",
+        "mac": "02:A0:00:00:20:21",
+        "wants": "239.1.1.1",
+        "screen": "Bar"
+      },
+      {
+        "name": "DEC-2",
+        "kind": "decoder",
+        "sw": "WALL-SW2",
+        "port": "0/1",
+        "ip": "10.20.0.22",
+        "mac": "02:A0:00:00:20:22",
+        "wants": "239.1.1.1",
+        "screen": "Wall left"
+      },
+      {
+        "name": "DEC-3",
+        "kind": "decoder",
+        "sw": "WALL-SW2",
+        "port": "0/2",
+        "ip": "10.20.0.23",
+        "mac": "02:A0:00:00:20:23",
+        "wants": "239.1.1.2",
+        "screen": "Wall right"
+      }
+    ]
+  },
+  "goals": [
+    { "type": "answer", "text": "Send the port of LAG 1 on WALL-SW2 that carries nothing", "value": "0/9" },
+    { "type": "bundle", "text": "Both cables of the LAG between the switches carry traffic", "between": ["FOH-SW1", "WALL-SW2"], "members": 2 },
+    { "type": "held", "text": "All screens play for 30 minutes without a break", "minutes": 30 },
+    { "type": "saved", "text": "Both switches are saved" }
+  ],
+  "commands": [
+    "streams",
+    "enable",
+    "show port-channel all",
+    "show igmpsnooping querier vlan 20",
+    "changes",
+    "write memory",
+    "configure",
+    "connect WALL-SW2",
+    "wait 30m"
+  ],
+  "hints": [
+    "Work through the list in What you know, on each switch. `enable`, then `show port-channel all` shows which members are active. `show igmpsnooping querier vlan 20` shows if anybody asks.",
+    "On WALL-SW2, port 0/9 is turned off. On FOH-SW1, the querier is on for the switch, but not for VLAN 20. You set that in VLAN mode. Then save both switches.",
+    "`submit 0/9`, `enable`, `vlan database`, `set igmp querier 20`, `exit`, `write memory`, `connect WALL-SW2`, `enable`, `configure`, `interface 0/9`, `no shutdown`, `exit`, `exit`, `write memory`, `wait 30m`."
+  ],
+  "debrief": [
+    "There were three faults, and nobody complained. Without the querier, every screen would have gone dark four minutes later. The LAG would have worked all evening, until somebody kicked the one cable that was left.",
+    "And port 0/2 on WALL-SW2? Somebody had moved it to VLAN 20 this morning and never saved it. After a power cut, the right screen would have been black.",
+    "A spare part that has failed looks exactly like a spare part that works. Redundancy hides its own faults. So you have to ask for them, again and again.",
+    "And \"it plays now\" is a photo, not a film. Let the system run longer than the longest timer before you believe it. Here, that is 260 seconds. Ten minutes is a good habit."
+  ],
+  "askCustomer": ["When did somebody last test the spare parts: pull one cable, and watch?", "How long did the system run without a break in the last test?"]
+}

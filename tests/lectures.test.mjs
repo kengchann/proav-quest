@@ -72,6 +72,7 @@ test('mistakes in a lecture stop the build', () => {
   assert.match(bad(l => { l.scenes[1].see.nodes[0].at = 9; }), /does not exist/);
   assert.match(bad(l => { l.scenes[2].see.flows[0].path = ['a', 'zz']; }), /flow uses a device/);
   assert.match(bad(l => { l.scenes[2].see.links[0].b = 'zz'; }), /link uses a device/);
+  assert.match(bad(l => { l.scenes[2].see.links[0].bend = 9; }), /does not know "bend"/);
   assert.match(bad(l => { l.questions.pop(); }), /3 questions/);
   assert.match(bad(l => { l.questions[0].answer = 7; }), /3 questions/);
   assert.match(bad(l => { l.before = [999]; }), /999/);

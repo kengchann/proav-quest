@@ -1,8 +1,9 @@
 // Cables, LAGs, loops and spanning tree. Used only in missions whose switches have "stp" settings; there, lab.tree
 // keeps the result of the last look. Simplifications are listed in docs/VERIFY.md.
+import { unitOn } from './stack.js';
 const portAt = (lab, [sw, port]) => lab.switches[sw].ports[port];
 const live = (lab, l) => !l.out && (l.from === undefined || lab.now >= l.from);
-const lit = (lab, end) => { const p = portAt(lab, end); return p.admin && !p.guarded; };
+const lit = (lab, end) => { const p = portAt(lab, end), sw = lab.switches[end[0]]; return p.admin && !p.guarded && unitOn(sw, end[1]) && !(sw.back > lab.now); };
 export const newTree = () => ({ edges: [], blocked: [], roots: [], roles: [], storm: [], sig: '' });
 export const newDrill = () => ({ at: null, lag: false });
 

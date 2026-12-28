@@ -1,0 +1,61 @@
+{
+  "mission": 1005,
+  "title": "When one unit fails",
+  "scenes": [
+    {
+      "say": "When the manager fails, the standby takes over. It already has a copy of the configuration. With nonstop forwarding, the other units keep the traffic moving meanwhile.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "switch", "x": 400, "y": 90, "label": "Unit 1" },
+            { "id": "b", "kind": "switch", "x": 190, "y": 310, "label": "Unit 2" },
+            { "id": "c", "kind": "switch", "x": 610, "y": 310, "label": "Unit 3" }
+          ],
+          "links": [{ "a": "a", "b": "b", "off": true }, { "a": "a", "b": "c", "off": true }, { "a": "b", "b": "c" }],
+          "notes": [{ "x": 520, "y": 98, "text": "off", "tone": "ask" }, { "x": 120, "y": 240, "text": "the new manager", "tone": "reply" }]
+        }
+      },
+      "try": "show switch"
+    },
+    {
+      "say": "But everything that is plugged into the failed unit is gone. A stack does not save a device with one cable.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Plugged into unit 1", "When unit 1 fails"],
+          "rows": [
+            { "cells": ["a screen, one cable", "dark"], "tone": "ask" },
+            { "cells": ["a LAG, both cables", "gone"], "tone": "ask" },
+            { "cells": ["a LAG, one cable of two", "still works"], "tone": "reply" }
+          ]
+        }
+      }
+    },
+    {
+      "say": "So spread each LAG over two units. One cable goes to unit 1, and one to unit 2. To the other switch, it is still one LAG.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "f", "kind": "switch", "x": 130, "y": 210, "label": "FOH" },
+            { "id": "a", "kind": "switch", "x": 620, "y": 100, "label": "Unit 1" },
+            { "id": "b", "kind": "switch", "x": 620, "y": 320, "label": "Unit 2" }
+          ],
+          "links": [{ "a": "f", "b": "a" }, { "a": "f", "b": "b" }, { "a": "a", "b": "b" }],
+          "flows": [{ "path": ["f", "b"], "text": "video", "tone": "reply" }]
+        }
+      },
+      "try": "show port-channel all"
+    }
+  ],
+  "quiz": {
+    "q": "A LAG has two cables, and both go to unit 1 of a stack. Unit 1 loses power. What is left of the LAG?",
+    "options": ["Nothing", "One cable", "Both cables, because the standby takes over"],
+    "answer": 0,
+    "why": "The standby takes over the management, not the sockets of the dead unit. Spread the cables over two units."
+  }
+}

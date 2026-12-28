@@ -1,0 +1,158 @@
+{
+  "id": 42,
+  "order": 41,
+  "part": "Part 3: From networks to ProAV",
+  "title": "Show day: the last hours",
+  "about": "What to check, what to have with you, and when to take your hands off.",
+  "before": [1001, 1006],
+  "terms": [
+    ["Scope", "Who is affected: one device, one switch, or everyone."],
+    ["Common point", "The one thing that all bad devices share."],
+    ["Checklist", "A written list that you go through every time, in the same order."],
+    ["Known good", "A part or a state that you have tested, and that really works."],
+    ["Escalation", "Asking the next person for help, at a time that you decided before."],
+    ["Handover", "Giving the network to the next person, with everything they must know."]
+  ],
+  "scenes": [
+    {
+      "say": [
+        "King: Carol, it is show day. The doors open at six. I am a little nervous.",
+        "That is normal. So let us not trust our memory. Let us make a plan for the last hours."
+      ],
+      "see": { "type": "title", "big": "Show day", "small": "The last hours before the doors open" }
+    },
+    {
+      "say": [
+        "Somebody runs in and says: the wall is broken!",
+        "King: So I run to the wall.",
+        "First, ask for the scope. Which screens are bad, and which ones are good?",
+        "Then look for the common point. What do all bad screens share, that no good screen has?",
+        "Here it is not the wall. All bad screens show encoder two."
+      ],
+      "see": {
+        "type": "net",
+        "nodes": [
+          { "id": "e", "kind": "encoder", "x": 110, "y": 110, "label": "Encoder 1" },
+          { "id": "f", "kind": "encoder", "x": 110, "y": 310, "label": "Encoder 2" },
+          { "id": "s", "kind": "switch", "x": 360, "y": 210, "label": "Switch" },
+          { "id": "x", "kind": "display", "x": 660, "y": 80, "label": "Bar" },
+          { "id": "y", "kind": "display", "x": 660, "y": 210, "label": "Foyer" },
+          { "id": "z", "kind": "display", "x": 660, "y": 340, "label": "Wall" }
+        ],
+        "links": [
+          { "a": "e", "b": "s" },
+          { "a": "f", "b": "s", "to": 4 },
+          { "a": "f", "b": "s", "at": 5, "off": true },
+          { "a": "s", "b": "x" },
+          { "a": "s", "b": "y" },
+          { "a": "s", "b": "z" }
+        ],
+        "flows": [{ "path": ["e", "s", "x"], "text": "video", "at": 3, "tone": "reply" }],
+        "notes": [
+          { "x": 540, "y": 285, "text": "bad", "at": 3, "tone": "ask" },
+          { "x": 540, "y": 110, "text": "good", "at": 3, "tone": "reply" },
+          { "x": 110, "y": 230, "text": "the common point", "at": 5, "tone": "ask" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "If you think that it is the cable, swap it for one that is known good.",
+        "King: I have a box full of cables. They are probably good.",
+        "Probably is not known good. A tested cable has a label.",
+        "Swap one part, then look. If nothing changes, put the old part back."
+      ],
+      "see": {
+        "type": "points",
+        "title": "Swap to find out",
+        "items": [
+          { "at": 1, "term": "Known good", "text": "a part that you have tested" },
+          { "at": 4, "term": "One part", "text": "then look" },
+          { "at": 4, "term": "No change?", "text": "put the old part back" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "When all visible faults are gone, take your checklist. Pilots do that before every flight.",
+        "King: Even after twenty years?",
+        "Especially then. Everybody forgets one thing when somebody is shouting.",
+        "Links, counters, LAGs, querier, clock, power, and saved on every switch."
+      ],
+      "see": {
+        "type": "table",
+        "title": "The checklist",
+        "head": ["Check", "Good is"],
+        "rows": [
+          { "at": 4, "cells": ["Links and counters", "up, and no new errors"], "tone": "reply" },
+          { "at": 4, "cells": ["LAGs and spare paths", "all members active"], "tone": "reply" },
+          { "at": 4, "cells": ["Querier, clock, power", "there, with a reserve"], "tone": "reply" },
+          { "at": 4, "cells": ["Saved", "every switch"], "tone": "reply" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Now decide the time of the change freeze. For example, one hour before the doors open.",
+        "After that, nobody changes anything. No tidying up, and no updates.",
+        "King: But if something breaks?",
+        "Then you repair it, and only that. That is why you know the last good state, and why it is saved."
+      ],
+      "see": {
+        "type": "table",
+        "title": "Doors at 18:00",
+        "head": ["Time", "What you do"],
+        "rows": [
+          { "at": 1, "cells": ["15:30", "repair, then the checklist"], "tone": "data" },
+          { "at": 1, "cells": ["16:30", "save, and let it run"], "tone": "data" },
+          { "at": 2, "cells": ["17:00", "change freeze"], "tone": "ask" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "Also plan the bad case. If you have found nothing after ten minutes, call for help.",
+        "That is escalation. It is not a weakness. It is part of the plan.",
+        "King: And what do I tell them?",
+        "The scope, since when, what you have already tried, and what changed. Then they can start at once."
+      ],
+      "see": {
+        "type": "points",
+        "title": "When you call for help",
+        "items": [
+          { "at": 4, "term": "Scope", "text": "who is affected, who is not" },
+          { "at": 4, "term": "Since when", "text": "and what changed" },
+          { "at": 4, "term": "Tried", "text": "and what happened then" }
+        ]
+      }
+    },
+    {
+      "say": [
+        "After the show comes the handover. Write down what broke, what you did, and what still needs a proper repair.",
+        "King: The lights go down. All screens play. And nobody thinks about the network.",
+        "That is the best applause a network can get."
+      ],
+      "see": { "type": "title", "big": "Nobody noticed", "small": "The best applause for a network" }
+    }
+  ],
+  "questions": [
+    {
+      "q": "Three screens are black, one on each switch. What do you ask first?",
+      "options": ["Which switch is the oldest?", "What do these three share, and the good ones do not?", "Who is to blame?"],
+      "answer": 1,
+      "why": "The common point is where one fault explains all three."
+    },
+    {
+      "q": "What is a known good cable?",
+      "options": ["A new cable from the shop", "The longest one in the box", "One that somebody has tested, and marked"],
+      "answer": 2,
+      "why": "New does not mean tested. With a cable that you can trust, a swap gives you a real answer."
+    },
+    {
+      "q": "It is thirty minutes before the show. Everything works. A firmware update is ready. What do you do?",
+      "options": ["Nothing now. Plan it for after the show", "Install it quickly", "Install it on one switch only"],
+      "answer": 0,
+      "why": "After the change freeze, you only repair what is broken."
+    }
+  ]
+}

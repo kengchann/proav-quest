@@ -4,6 +4,7 @@ import { newQueues, QUEUES } from '../audio.js';
 import { replugged } from '../traffic.js';
 import { PRIORITIES, fed } from '../reach.js';
 import { configOf, restart, BOOT_TIME, NO_FILES } from '../control.js';
+import { NO_ERRORS } from '../errors.js';
 import { newFace, newPool, sameNet, isHost } from '../ip.js';
 
 const mode = (m, ports = []) => ({ lab }) => { lab.console.mode = m; lab.console.ports = ports; return {}; };
@@ -162,6 +163,17 @@ export const CONFIG = [
   { modes: ['priv'], words: 'copy nvram:startup-config nvram:backup-config', about: 'Keep a copy of the saved configuration on the switch', run: copyFile('startup', 'backup') },
   { modes: ['priv'], words: 'copy nvram:backup-config nvram:startup-config', about: 'Bring that copy back. It counts after a reload', run: copyFile('backup', 'startup') },
   { modes: ['priv'], words: 'reload', about: 'Restart the switch. Everything stops for a moment, and what is not saved is lost', run: needFiles(({ lab, sw }) => { restart(lab, sw); return { out: sw.name + ' restarts. A real switch asks first if you are sure.', wait: BOOT_TIME }; }) },
+  { modes: ['priv'], words: 'clear counters <port>', about: 'Set the counters of one port to zero, to see what is new', run: ({ lab, sw }, [p]) => {
+    if (!lab.errors) return NO_ERRORS;
+    if (!sw.ports[p]) return { err: 'There is no port ' + p + ' on ' + sw.name + '.' };
+    lab.errors[sw.name + '|' + p] = { n: 0, since: lab.now };
+    return {};
+  } },
+  { modes: ['priv'], words: 'clear counters all', about: 'The same, for all ports of this switch', run: ({ lab, sw }) => {
+    if (!lab.errors) return NO_ERRORS;
+    for (const p of Object.keys(sw.ports)) if (!p.startsWith('lag')) lab.errors[sw.name + '|' + p] = { n: 0, since: lab.now };
+    return {};
+  } },
   { modes: ['priv'], words: 'vlan database', about: 'Go to VLAN mode', run: mode('vlan') },
   { modes: ALL, words: 'exit', about: 'Go back one mode', run: ctx => mode(UP[ctx.lab.console.mode])(ctx) },
   { modes: ALL.slice(1), words: '^z', about: 'Ctrl-Z: back to privileged mode, or from there to user mode', run: ctx => mode(ctx.lab.console.mode === 'priv' ? 'user' : 'priv')(ctx) },

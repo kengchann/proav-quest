@@ -1,0 +1,75 @@
+{
+  "mission": 1002,
+  "title": "Damaged frames",
+  "scenes": [
+    {
+      "say": "Each frame ends with a checksum, the FCS: frame check sequence. The receiver calculates it again. If the numbers differ, the frame was damaged on the way.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "net",
+          "nodes": [
+            { "id": "a", "kind": "switch", "x": 160, "y": 210, "label": "Switch 1" },
+            { "id": "b", "kind": "switch", "x": 640, "y": 210, "label": "Switch 2" }
+          ],
+          "links": [{ "a": "a", "b": "b" }],
+          "flows": [{ "path": ["a", "b"], "text": "frame", "tone": "ask" }],
+          "notes": [{ "x": 640, "y": 120, "text": "FCS does not match", "tone": "ask" }]
+        }
+      }
+    },
+    {
+      "say": "The receiver throws a damaged frame away, and counts it. Video over multicast does not send it again. So you see little blocks in the picture.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Counter", "What it tells you"],
+          "rows": [
+            { "cells": ["MAC errors", "damaged frames that arrived here"], "tone": "ask" },
+            { "cells": ["FCS errors", "the checksum was wrong"], "tone": "ask" }
+          ]
+        }
+      },
+      "try": "show interface ethernet 0/10"
+    },
+    {
+      "say": "The counter runs until somebody clears it. A big number can be a year old. So clear it, wait a few minutes, and look again. Only a number that grows is a fault today.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "points",
+          "title": "Read a counter",
+          "items": [
+            { "term": "1. Clear", "text": "clear counters" },
+            { "term": "2. Wait", "text": "a few minutes, with traffic" },
+            { "term": "3. Look", "text": "does it grow?" }
+          ]
+        }
+      },
+      "try": "clear counters all"
+    },
+    {
+      "say": "A switch can also test a copper cable. That finds a broken wire. But normal does not mean good: a cable can pass the test, and still damage some frames.",
+      "see": {
+        "type": "pic",
+        "pic": {
+          "type": "table",
+          "head": ["Cable test says", "It means"],
+          "rows": [
+            { "cells": ["Open", "nothing there, or a broken wire"], "tone": "ask" },
+            { "cells": ["Short", "two wires touch"], "tone": "ask" },
+            { "cells": ["Normal", "no big fault found"], "tone": "reply" }
+          ]
+        }
+      },
+      "try": "cablestatus 0/10"
+    }
+  ],
+  "quiz": {
+    "q": "A port shows 9,000 FCS errors. What do you do first?",
+    "options": ["Replace the switch", "Clear the counters and see if the number grows", "Nothing, because the link is up"],
+    "answer": 1,
+    "why": "The errors may be from last year. Only a number that grows now tells you that the cable is bad today."
+  }
+}

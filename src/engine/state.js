@@ -4,11 +4,14 @@ import { newTree, newDrill, refreshTree } from './tree.js';
 import { newL3, newFace, newPool } from './ip.js';
 import { newQueues } from './audio.js';
 import { configOf, newMonitor } from './control.js';
+import { newStack, newStackDrill } from './stack.js';
+import { newErrors } from './errors.js';
 
 export const clone = x => JSON.parse(JSON.stringify(x));
 
-// "0/1-0/10" -> ["0/1", ..., "0/10"]. A single port gives a list of one.
+// "0/1-0/10" -> ["0/1", ..., "0/10"]. A single port gives a list of one, and a comma joins several lists.
 export function expandPorts(text) {
+  if (String(text).includes(',')) return String(text).split(',').flatMap(expandPorts);
   const [a, b] = String(text).split('-');
   if (!b) return [a];
   const cut = p => [p.slice(0, p.lastIndexOf('/') + 1), Number(p.slice(p.lastIndexOf('/') + 1))];
@@ -58,7 +61,7 @@ function buildSwitch(spec) {
   for (const [p, change] of Object.entries(spec.portConfig || {})) Object.assign(ports[p], clone(change));
   // ready: ports that already trust DSCP and serve queues 5 and 6 first
   for (const p of (spec.qos?.ready || []).flatMap(expandPorts)) Object.assign(ports[p], { trust: 'ip-dscp', strict: [5, 6] });
-  return { name: spec.name, model: spec.model, ports, vlans, igmp: clone(spec.igmp), ...(spec.files && { mon: { ...newMonitor(), ...clone(spec.mon || {}) } }), ...(spec.mgmt && { mgmt: clone(spec.mgmt) }),
+  return { name: spec.name, model: spec.model, ports, vlans, igmp: clone(spec.igmp), ...(spec.stack && { stack: newStack(spec.stack) }), ...(spec.files && { mon: { ...newMonitor(), ...clone(spec.mon || {}) } }), ...(spec.mgmt && { mgmt: clone(spec.mgmt) }),
     ...(spec.poe && spec.poe.budget && { power: { budget: spec.poe.budget, threshold: 90 } }), ...(spec.version && { version: spec.version }), ...(spec.mac && { mac: spec.mac }),
     ...(spec.stp && { stp: { on: true, priority: 32768, guard: false, ...clone(spec.stp) } }), ...(spec.guest && { guest: true }),
     ...(spec.l3 && { l3: newL3(clone(spec.l3)) }), ...(spec.ptp && { ptp: { on: spec.ptp.on !== false } }),
@@ -75,6 +78,8 @@ export function makeLab(mission) {
     startClock: s.clock || '18:00',
     switches,
     ...(s.profiles && { profiles: clone(s.profiles) }),   // the network profiles of the control page
+    ...(s.errors && { errors: newErrors(switches, s.errors) }),   // counters of damaged frames
+    ...(s.switches.some(x => x.stack) && { stackDrill: newStackDrill() }),
     links: clone(s.links || []),  // [{ a: [switch, port], b: [switch, port] }]
     endpoints: s.endpoints.map(e => Object.assign({ sends: [], wants: null, had: false, status: null, ...((e.ptp || e.plays) && { sound: null }), ...(e.power && { on: null }), ...(stp && e.wants && { route: '', heal: 0 }), ...(l3 && { ip: '', mask: '', gw: '', dhcp: 0, server: '' }) }, clone(e))),
     memberships: [],              // { sw, vlan, group, port, expires }
